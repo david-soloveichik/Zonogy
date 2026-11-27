@@ -189,7 +189,7 @@ extension AppController {
 
     private func collapseToOneZoneShortcut() {
         if let (screenId, floatingWindow) = floatingActiveCollapseContext() {
-            applyFloatingActiveCollapse(on: screenId, floatingWindow: floatingWindow)
+            collapseToOneZone(promoting: floatingWindow, on: screenId, reason: "collapse-floating-active")
             return
         }
 
@@ -341,7 +341,7 @@ extension AppController {
         }
     }
 
-    // MARK: - Floating-Active Collapse (Control-Cmd-0 variant)
+    // MARK: - Collapse Promoting a Floating Window (Control-Cmd-0 variant)
 
     /// Returns the screen and floating-zone window when the frontmost managed window is that screen's floating occupant.
     private func floatingActiveCollapseContext() -> (screenId: CGDirectDisplayID, window: ManagedWindow)? {
@@ -359,7 +359,10 @@ extension AppController {
         return nil
     }
 
-    private func applyFloatingActiveCollapse(on screenId: CGDirectDisplayID, floatingWindow: ManagedWindow) {
+    /// Collapses `screenId` to a single tiling zone holding `floatingWindow`, that display's
+    /// floating-zone occupant, and minimizes its tiled windows: Control-Cmd-0 with the floating
+    /// window active, and the reaction to a floating window filling its display.
+    internal func collapseToOneZone(promoting floatingWindow: ManagedWindow, on screenId: CGDirectDisplayID, reason: String) {
         guard let context = screenContexts[screenId] else {
             return
         }
@@ -372,11 +375,10 @@ extension AppController {
         )
 
         Logger.debug(
-            "Shortcut collapse (floating active) on screen \(screenIndex): " +
-            "promote window \(floatingWindow.windowId) to zone 1, minimize tiled windows \(plan.removedWindowIds)"
+            "Collapse to one zone (\(reason)) on screen \(screenIndex): " +
+            "promote floating window \(floatingWindow.windowId) to zone 1, minimize tiled windows \(plan.removedWindowIds)"
         )
 
-        let reason = "collapse-floating-active"
         let preCollapseTargetWasOnThisDisplay = targetedZoneManager.targetedDestination?.screenId == screenId
         endUnderCovers(on: screenId, reason: reason, recreatePlaceholders: false)
         clearRememberedManualResizeSizes(on: screenId, reason: reason)
@@ -427,7 +429,7 @@ extension AppController {
 
         if let updatedContext = screenContexts[screenId] {
             Logger.debug(
-                "Shortcut collapse (floating active) finished on screen \(screenIndex) " +
+                "Collapse to one zone (\(reason)) finished on screen \(screenIndex) " +
                 "with \(updatedContext.zoneController.allZones.count) zone(s)"
             )
         }

@@ -69,6 +69,9 @@ enum GuardrailTests {
         if !FloatingZoneOverlapPolicyTests.run() {
             allPassed = false
         }
+        if !FloatingZoneFillPolicyTests.run() {
+            allPassed = false
+        }
         if !FullScreenPlacementPolicyTests.run() {
             allPassed = false
         }

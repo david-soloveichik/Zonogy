@@ -635,6 +635,7 @@ extension AppController {
         guard let zoneIndex = managed.zoneIndex else {
             Logger.debug("Window \(windowId) manual resize ended outside tiled zone; ignoring snapback tracking")
             manualResizeDetachedWindowIds.remove(windowId)
+            promoteFloatingWindowIfItFillsDisplay(windowId: windowId)
             return
         }
 
@@ -859,6 +860,8 @@ extension AppController {
         // However the drag resolves, it may have changed the arrangement WinShot records (the
         // floating window's frame, or occupancy without a zone sync).
         defer { evaluateWinShotAutoSave() }
+        // A window the drag leaves floating may now fill its display.
+        defer { promoteFloatingWindowIfItFillsDisplay(windowId: windowId) }
         if finishFloatingDragIfActive(windowId: windowId, finalFrame: finalFrame) {
             return
         }
@@ -939,6 +942,7 @@ extension AppController {
             windowId: windowId,
             accessibilityFrame: frame
         )
+        promoteFloatingWindowIfItFillsDisplay(windowId: windowId)
         // The move may have changed the arrangement WinShot records (the floating window's frame).
         evaluateWinShotAutoSave()
     }

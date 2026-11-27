@@ -90,6 +90,8 @@ extension AppController {
         // a stale chord-held mark that swallows every later press of that hotkey.
         cancelShortcutHoldFollowUp(reason: reason)
         hotkeyService.resetHoldInputState()
+        // A lost mouse release would leave what waits for it to run on some later click.
+        windowController.discardLeftMouseUpAction()
         // Just-minimized marks are stale across sleep/lock, and modifier releases while the
         // session is locked never reach the monitors; drop the marks and their gestures.
         recentUserMinimizeTracker.clearAllMarks()
