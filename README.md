@@ -76,7 +76,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 <img src="docs/images/dockmenus.png" alt="DockMenus" width="356" />
 
 - **ActiveFit** — windows that can't shrink to fit their zone are automatically shifted into view when focused (outside of their zone's bounds), then slide back when you move on.
-- **Floating zones** — a window in the floating zone stays on top of tiling zone windows: it auto-minimizes when a tiling window it overlaps is focused. If an overlapping tiling zone empties, the floating window is promoted into it. If the floating window is zoomed to fill the display, it is promoted into a single zone covering the display. Drop a window onto the floating zone to put it in that spot.
+- **Floating zones** — a window in the floating zone stays on top of tiling zone windows: it auto-minimizes when a tiling window it overlaps is focused. If an overlapping tiling zone empties, the floating window is promoted into it. Drop a window onto the floating zone to put it in that spot.
 - **UnderCovers mode** — reveal the desktop and unmanaged windows.
 - **Keyboard Zone Navigation** — the geometric arrangement of zones makes navigation of zones and windows unambiguous via keyboard.
 - **Restores straight into zones** — macOS has no API to place a window before it unminimizes, so with most window managers a restored window first appears in its old spot and then jumps into place. Zonogy instead moves the window into the destination zone before it appears whenever you reopen it through Zonogy (the Launcher, CmdTab, or a Dock click, which DockMenus intercepts) or from its app's notification banner or alert.
@@ -108,7 +108,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 | --- | --- |
 | `Control-Cmd-=` | Add a zone |
 | `Control-Cmd--` | Remove zone (preferring empty, keeping current window open) |
-| `Control-Cmd-0` | Collapse to one zone (same as pressing remove zone repeatedly until one tiling zone remains) |
+| `Control-Cmd-0` | Collapse to one zone (same as pressing remove zone repeatedly until one tiling zone remains); zooming a window to fill the display does the same |
 | `Cmd-M` | Minimize active window (hold to also remove the zone it emptied); with Launcher open, `Cmd-M` or `Cmd-W` removes the zone (so `Cmd-M` twice = minimize + remove zone, and `Cmd-W` twice = close + remove zone) |
 | `Cmd-Tab` | CmdTab window switcher (<code>Cmd-\`</code> cycles current app's windows) |
 | `Control-Cmd-/` | Save WinShot snapshot |

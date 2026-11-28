@@ -137,7 +137,9 @@ Removing a zone reindexes the survivors sequentially and re-tiles them. In the s
 
 Pressing Control-Cmd-0 effectively performs that same shortcut-removal action repeatedly on the active display until only one tiling zone remains. On a display that already has a single zone, the shortcut simply snaps its window back to the full zone.
 
-If the currently active (key) managed window is a floating-zone occupant, Control-Cmd-0 collapses that window's display to a single tiling zone (minimizing every tiled occupant on that display) and promotes the floating window into tiling zone 1 on that display. Collapsing expresses focus on this display, so a target that was on it settles on its now-empty floating zone instead of following the move rule to another display; a target elsewhere stays put. A floating window that comes to fill its display behaves as if Control-Cmd-0 was pressed (see **Promotion to tiling zone**).
+If the currently active (key) managed window is a floating-zone occupant, Control-Cmd-0 collapses that window's display to a single tiling zone (minimizing every tiled occupant on that display) and promotes the floating window into tiling zone 1 on that display. Collapsing expresses focus on this display, so a target that was on it settles on its now-empty floating zone instead of following the move rule to another display; a target elsewhere stays put.
+
+A window in any zone that comes to fill its display's visible area (the display minus the menu bar and Dock, give or take 20 points at each edge), for example through its zoom button, behaves as if Control-Cmd-0 was pressed with that window active.
 
 The minimum number of zones is 1. In other words, we cannot remove the last zone. The maximum number of zones is 3 in the single-bar layouts and 4 in the both-sides layout.
 
@@ -270,8 +272,6 @@ When a tiling zone on a display becomes empty and that display has a floating-zo
 When a new tiling zone is created on a display, promote the floating-zone occupant into that zone if its current frame overlaps the new zone's frame (ignoring tiny overlaps). If there is no overlap, the floating-zone occupant stays as is. (When a new zone is created as part of a drag/drop onto the add-zone indicator, do not auto-promote the floating occupant since the dragged window is taking that new zone.)
 
 If an empty-zone placeholder is activated and that tiling zone's frame overlaps the floating-zone occupant (on the same display), promote the floating window into that tiling zone.
-
-When a floating window comes to fill its display's visible area (the display minus the menu bar and Dock, give or take 20 points at each edge), for example through its zoom button, Zonogy reacts as if Control-Cmd-0 were pressed with that window active: the display collapses to a single tiling zone holding the window.
 
 ### Resizing Zones
 

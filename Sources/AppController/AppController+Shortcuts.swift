@@ -203,14 +203,7 @@ extension AppController {
         Logger.debug("Shortcut collapse to one zone started on screen \(screenIndex)")
 
         let protectedWindowIds = protectedWindowIdsForShortcutCollapse(on: screenId, zones: zones)
-        let targetedIndex = targetedZoneKey?.screenId == screenId ? targetedZoneKey?.index : nil
-        let plan = ZoneCollapsePlanner.plan(
-            zones: zones.map { ZoneCollapsePlanner.ZoneSnapshot(index: $0.index, occupantWindowId: $0.occupantWindowId) },
-            protectedWindowIds: protectedWindowIds,
-            targetedIndex: targetedIndex
-        )
-
-        guard plan.finalZones.count < zones.count else {
+        guard collapseToOneZone(on: screenId, protecting: protectedWindowIds) else {
             // Already collapsed as far as policy allows (typically a single zone). The press still
             // reads as "reset this display's tiling", so perform the part of a collapse that remains
             // meaningful: return this display's manually resized windows to their zone frames,
@@ -228,8 +221,28 @@ extension AppController {
             refreshResizeHandles()
             return
         }
+    }
 
+    /// Collapses `screenId` to a single tiling zone as far as shortcut policy allows, never removing
+    /// a zone holding one of `protectedWindowIds`, and minimizes the windows of removed zones.
+    /// Returns false, changing nothing, when no zone can be removed.
+    @discardableResult
+    internal func collapseToOneZone(on screenId: CGDirectDisplayID, protecting protectedWindowIds: Set<Int>) -> Bool {
+        guard let context = screenContexts[screenId] else {
+            return false
+        }
+        let zones = context.zoneController.allZones.sorted { $0.index < $1.index }
+        let targetedIndex = targetedZoneKey?.screenId == screenId ? targetedZoneKey?.index : nil
+        let plan = ZoneCollapsePlanner.plan(
+            zones: zones.map { ZoneCollapsePlanner.ZoneSnapshot(index: $0.index, occupantWindowId: $0.occupantWindowId) },
+            protectedWindowIds: protectedWindowIds,
+            targetedIndex: targetedIndex
+        )
+        guard plan.finalZones.count < zones.count else {
+            return false
+        }
         applyShortcutCollapsePlan(plan, on: screenId, initialTargetedIndex: targetedIndex)
+        return true
     }
 
     private func protectedWindowIdsForShortcutCollapse(
@@ -262,6 +275,7 @@ extension AppController {
             "final zone count \(plan.finalZones.count), removed windows \(plan.removedWindowIds)"
         )
 
+        cancelZoneNavigationForTopologyChange(reason: "collapse-to-one-zone")
         endUnderCovers(on: screenId, reason: "collapse-to-one-zone", recreatePlaceholders: false)
         clearRememberedManualResizeSizes(on: screenId, reason: "collapse-to-one-zone")
         placeholderCoordinator.clearPlaceholdersForScreen(screenId)
@@ -380,6 +394,7 @@ extension AppController {
         )
 
         let preCollapseTargetWasOnThisDisplay = targetedZoneManager.targetedDestination?.screenId == screenId
+        cancelZoneNavigationForTopologyChange(reason: reason)
         endUnderCovers(on: screenId, reason: reason, recreatePlaceholders: false)
         clearRememberedManualResizeSizes(on: screenId, reason: reason)
         placeholderCoordinator.clearPlaceholdersForScreen(screenId)

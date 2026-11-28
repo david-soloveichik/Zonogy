@@ -1,8 +1,8 @@
 import Foundation
 import CoreGraphics
 
-/// Simple assertions for FloatingZoneFillPolicy behavior.
-enum FloatingZoneFillPolicyTests {
+/// Simple assertions for DisplayFillPolicy behavior.
+enum DisplayFillPolicyTests {
     @discardableResult
     static func run() -> Bool {
         var allPassed = true
@@ -13,9 +13,9 @@ enum FloatingZoneFillPolicyTests {
         let visibleArea = CGRect(x: 45, y: 33, width: 1467, height: 949)
 
         func check(_ frame: CGRect, _ expected: Bool, label: String) {
-            let actual = FloatingZoneFillPolicy.fillsVisibleArea(frame, visibleArea: visibleArea)
+            let actual = DisplayFillPolicy.fillsVisibleArea(frame, visibleArea: visibleArea)
             guard actual == expected else {
-                print("FloatingZoneFillPolicyTests: \(label) failed\n  expected: \(expected)\n  actual:   \(actual)")
+                print("DisplayFillPolicyTests: \(label) failed\n  expected: \(expected)\n  actual:   \(actual)")
                 allPassed = false
                 return
             }
@@ -45,7 +45,7 @@ enum FloatingZoneFillPolicyTests {
         check(CGRect(x: 45, y: 33, width: 1440, height: 949), false, label: "one-edge-short-does-not-fill")
 
         if allPassed {
-            print("FloatingZoneFillPolicyTests: all tests passed")
+            print("DisplayFillPolicyTests: all tests passed")
         }
         return allPassed
     }

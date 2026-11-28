@@ -1,8 +1,8 @@
 import CoreGraphics
 
-/// Pure policy deciding when a floating window fills its display, which promotes it into tiling
-/// zone 1 (see `AppController+FloatingZoneFill.swift`).
-enum FloatingZoneFillPolicy {
+/// Pure policy deciding when a window fills its display, which collapses the display to one zone
+/// holding it (see `AppController+DisplayFill.swift`).
+enum DisplayFillPolicy {
     /// How far each window edge may lie from the matching edge of the display's visible area.
     /// Smaller than the menu bar (24 points or taller), so while the menu bar is shown, a window
     /// covering it, as a full-screen presentation does, never counts.
