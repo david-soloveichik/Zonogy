@@ -272,20 +272,27 @@ extension WindowController {
         }
 
         let windowNumStr = String(cgWindowId)
-
-        // Check minimized state first - minimized windows skip the subrole check
-        // (some apps like PDF Expert report AXDialog subrole for their document windows)
-        let isMinimized = ManagedWindow.isMinimizedPerAccessibility(element)
-
-        guard isStandardWindow(element, pid: pid, cgWindowId: cgWindowId, skipSubroleCheck: isMinimized) else {
-            Logger.debug("captureWindowIfNeeded: Window (CGWindowID: \(windowNumStr)) is not a standard window for pid \(pid)")
-            return nil
-        }
-
         let identifier = ExternalWindowIdentifier(pid: pid, cgWindowId: Int(cgWindowId))
-        let existing = managedWindow(matching: element)
-        if existing != nil {
+
+        // The management criteria decide only whether Zonogy starts tracking a window, so a
+        // tracked window is not checked against them again.
+        let existing = managedWindow(matching: element, identifier: identifier)
+        let isMinimized: Bool
+        if let existing {
             tally?.alreadyTracked += 1
+            // Only the native-tab check below uses a tracked window's minimized state, and it
+            // skips placed windows.
+            isMinimized = !existing.isPlacedInZone && ManagedWindow.isMinimizedPerAccessibility(element)
+        } else {
+            switch checkManagementCriteria(element, pid: pid, cgWindowId: cgWindowId) {
+            case .met(let minimized):
+                isMinimized = minimized
+            case .unmet:
+                return nil
+            case .unanswered:
+                needsRetry?.pointee = true
+                return nil
+            }
         }
 
         if let existing,

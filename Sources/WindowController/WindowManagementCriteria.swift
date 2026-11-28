@@ -1,0 +1,118 @@
+import ApplicationServices
+import Foundation
+
+/// Zonogy's window management criteria (see "Window Management Criteria" in SPECIFICATION.md),
+/// evaluated purely from what was read about a window. Every criterion is evaluated, even after
+/// one fails, so the log can show each outcome.
+enum WindowManagementCriteria {
+    /// What Zonogy reads about a window to check it against the criteria.
+    struct Facts {
+        /// Nil when the role cannot be read.
+        var role: String?
+        /// Nil when the window has no subrole or it cannot be read.
+        var subrole: String?
+        /// Empty when the window has no title or it cannot be read.
+        var title: String
+        var isMinimized: Bool
+        var isMovable: Bool
+        var zoomButton: ZoomButton
+        /// Nil when the size cannot be read.
+        var height: CGFloat?
+    }
+
+    enum ZoomButton {
+        case none
+        case present
+        /// Grayed out. Read only for applications whose exception requires an enabled zoom button.
+        case disabled
+    }
+
+    /// One criterion's outcome: the value read and whether it passes. `note` says what decided an
+    /// outcome other than the value alone: an exception, or for the subrole, a minimized window.
+    struct Outcome: Equatable {
+        let criterion: String
+        let value: String
+        let passes: Bool
+        var note: String?
+    }
+
+    static let minimumHeight: CGFloat = 250
+
+    static func evaluate(_ facts: Facts, exceptions rule: ApplicationExceptionRule?) -> [Outcome] {
+        let managesNonStandard = rule?.manageNonStandardWindows == true
+
+        // An unreadable role fails even for an exception that manages non-standard windows, so a
+        // failed read cannot widen the criteria.
+        let role: Outcome
+        if let value = facts.role {
+            let isStandard = value == kAXWindowRole as String
+            role = Outcome(
+                criterion: "role",
+                value: value,
+                passes: isStandard || managesNonStandard,
+                note: !isStandard && managesNonStandard ? "exception" : nil
+            )
+        } else {
+            role = Outcome(criterion: "role", value: "unreadable", passes: false)
+        }
+
+        // Some applications report AXDialog for minimized windows, so their subrole is not
+        // checked. A missing or unreadable subrole passes.
+        let isStandardSubrole = facts.subrole.map { $0 == kAXStandardWindowSubrole as String } ?? true
+        let subroleNote = isStandardSubrole ? nil : facts.isMinimized ? "minimized" : managesNonStandard ? "exception" : nil
+        let subrole = Outcome(
+            criterion: "subrole",
+            value: facts.subrole ?? "none",
+            passes: isStandardSubrole || subroleNote != nil,
+            note: subroleNote
+        )
+
+        let title: Outcome
+        if facts.title.isEmpty {
+            let isDisallowed = rule?.disallowEmptyTitleWindows == true
+            title = Outcome(criterion: "title", value: "empty", passes: !isDisallowed, note: isDisallowed ? "exception" : nil)
+        } else {
+            let isExcluded = rule?.excludedWindowTitles?.contains(facts.title) == true
+            title = Outcome(criterion: "title", value: "\(private: facts.title)", passes: !isExcluded, note: isExcluded ? "excluded" : nil)
+        }
+
+        let movable = Outcome(criterion: "movable", value: facts.isMovable ? "yes" : "no", passes: facts.isMovable)
+
+        let zoomButton: Outcome
+        switch facts.zoomButton {
+        case .present:
+            zoomButton = Outcome(criterion: "zoom button", value: "present", passes: true)
+        case .none:
+            let isIgnored = rule?.ignoreZoomButtonRequirement == true
+            zoomButton = Outcome(criterion: "zoom button", value: "none", passes: isIgnored, note: isIgnored ? "exception" : nil)
+        case .disabled:
+            zoomButton = Outcome(criterion: "zoom button", value: "disabled", passes: false, note: "exception")
+        }
+
+        // An unreadable height fails even for an exception that ignores the height requirement.
+        let height: Outcome
+        if let value = facts.height {
+            let isTallEnough = value >= minimumHeight
+            let isIgnored = !isTallEnough && rule?.ignoreHeightRequirement == true
+            height = Outcome(
+                criterion: "height",
+                // Not Int(value): an application can report a height that is not a finite number.
+                value: String(format: "%g", Double(value)),
+                passes: isTallEnough || isIgnored,
+                note: isIgnored ? "exception" : nil
+            )
+        } else {
+            height = Outcome(criterion: "height", value: "unreadable", passes: false)
+        }
+
+        return [role, subrole, title, movable, zoomButton, height]
+    }
+
+    /// The outcomes in one log line, such as `role AXWindow ✓, subrole AXDialog ✓ (minimized), …`.
+    static func logDescription(_ outcomes: [Outcome]) -> String {
+        outcomes.map { outcome in
+            let note = outcome.note.map { " (\($0))" } ?? ""
+            return "\(outcome.criterion) \(outcome.value) \(outcome.passes ? "✓" : "✗")\(note)"
+        }.joined(separator: ", ")
+    }
+}

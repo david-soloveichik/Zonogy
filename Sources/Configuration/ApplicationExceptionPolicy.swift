@@ -102,7 +102,8 @@ struct ApplicationExceptionPolicy {
 
     static let empty = ApplicationExceptionPolicy()
 
-    private func rule(forBundleIdentifier bundleIdentifier: String) -> ApplicationExceptionRule? {
+    /// The rule an app follows: its most specific entry's (see `BundleIdentifierPatternMap`), if any.
+    func rule(forBundleIdentifier bundleIdentifier: String) -> ApplicationExceptionRule? {
         entries[bundleIdentifier]?.rule
     }
 
@@ -113,14 +114,6 @@ struct ApplicationExceptionPolicy {
 
     func ignoresActivationPolicy(forBundleIdentifier bundleIdentifier: String) -> Bool {
         rule(forBundleIdentifier: bundleIdentifier)?.ignoreActivationPolicy ?? false
-    }
-
-    func ignoresZoomButtonRequirement(forBundleIdentifier bundleIdentifier: String) -> Bool {
-        rule(forBundleIdentifier: bundleIdentifier)?.ignoreZoomButtonRequirement ?? false
-    }
-
-    func ignoresHeightRequirement(forBundleIdentifier bundleIdentifier: String) -> Bool {
-        rule(forBundleIdentifier: bundleIdentifier)?.ignoreHeightRequirement ?? false
     }
 
     /// Returns true if the app prefers its "main window" (lowest CGWindowID) when multiple windows exist
@@ -145,32 +138,10 @@ struct ApplicationExceptionPolicy {
         rule(forBundleIdentifier: bundleIdentifier)?.disableMouseGestures ?? false
     }
 
-    /// Returns true if windows with empty titles should be ignored for this bundle.
-    /// By default, empty-title windows are managed; set this to opt out.
-    func disallowsEmptyTitleWindows(forBundleIdentifier bundleIdentifier: String) -> Bool {
-        rule(forBundleIdentifier: bundleIdentifier)?.disallowEmptyTitleWindows ?? false
-    }
-
     /// Returns true if the app opts into the `AXUnknown` full-width full-screen heuristic.
     /// By default, this heuristic is disabled since it can produce false positives during animations.
     func treatsAXUnknownFullWidthAsFullScreen(forBundleIdentifier bundleIdentifier: String) -> Bool {
         rule(forBundleIdentifier: bundleIdentifier)?.treatAXUnknownFullWidthAsFullScreen ?? false
     }
 
-    /// Returns true if the app requires the zoom button to be enabled (not grayed out)
-    /// for Zonogy to manage its windows.
-    func requiresActiveZoomButton(forBundleIdentifier bundleIdentifier: String) -> Bool {
-        rule(forBundleIdentifier: bundleIdentifier)?.requireActiveZoomButton ?? false
-    }
-
-    /// Returns true if Zonogy should manage this app's windows even when they report a
-    /// non-standard accessibility role (e.g., `AXUnknown`) or subrole (e.g., `AXDialog`).
-    func managesNonStandardWindows(forBundleIdentifier bundleIdentifier: String) -> Bool {
-        rule(forBundleIdentifier: bundleIdentifier)?.manageNonStandardWindows ?? false
-    }
-
-    /// Returns the list of window titles to exclude from management for this bundle.
-    func excludedWindowTitles(forBundleIdentifier bundleIdentifier: String) -> [String] {
-        rule(forBundleIdentifier: bundleIdentifier)?.excludedWindowTitles ?? []
-    }
 }

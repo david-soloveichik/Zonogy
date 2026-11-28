@@ -100,8 +100,8 @@ extension AppController {
             for: unsafeBitCast(windowObject, to: AXUIElement.self)
         )
 
-        if let tracked = windowController.managedWindow(matching: focusedWindow),
-           tracked.zoneIndex != nil || isWindowInFloatingZone(tracked.windowId) {
+        let tracked = windowController.managedWindow(matching: focusedWindow)
+        if let tracked, tracked.zoneIndex != nil || isWindowInFloatingZone(tracked.windowId) {
             return .managed(window: tracked, pid: pid, focusedElement: focusedWindow)
         }
 
@@ -118,20 +118,27 @@ extension AppController {
             return .unmanaged(screenId: screenId, pid: pid, focusedElement: focusedWindow, reason: "app-fails-management-criteria")
         }
 
+        // The management criteria decide only whether Zonogy starts tracking a window, so a
+        // tracked window in no zone is on its way into one.
+        guard tracked == nil else {
+            return .unresolved(pid: pid, focusedElement: focusedWindow, reason: "window-appears-manageable")
+        }
+
         guard let externalIdentifier = windowController.externalIdentifier(for: focusedWindow) else {
             return .unresolved(pid: pid, focusedElement: focusedWindow, reason: "missing-cgwindowid")
         }
 
-        let isMinimized = ManagedWindow.isMinimizedPerAccessibility(focusedWindow)
-        let passesNonWindowIdCriteria = windowController.isStandardWindow(
+        switch windowController.checkManagementCriteria(
             focusedWindow,
             pid: pid,
-            cgWindowId: CGWindowID(externalIdentifier.cgWindowId),
-            skipSubroleCheck: isMinimized
-        )
-
-        guard !passesNonWindowIdCriteria else {
+            cgWindowId: CGWindowID(externalIdentifier.cgWindowId)
+        ) {
+        case .met:
             return .unresolved(pid: pid, focusedElement: focusedWindow, reason: "window-appears-manageable")
+        case .unanswered:
+            return .unresolved(pid: pid, focusedElement: focusedWindow, reason: "management-criteria-unanswered")
+        case .unmet:
+            break
         }
 
         guard let screenId = detectScreenId(for: focusedWindow) else {

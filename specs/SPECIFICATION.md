@@ -68,6 +68,8 @@ We manage a window if it passes **all** of the following conditions (see `winman
 - **Height: >= 250px** (window must be at least 250 pixels tall)
 - **_AXUIElementGetWindow** returns a valid `CGWindowID` for the window
 
+We check these conditions only before we start managing a window: a managed window that later fails one stays managed.
+
 ### Window Identifiers
 
 Every managed window (from other applications) receives a sequential `windowId` used as the source of truth for zone assignments, even when the window also has a `CGWindowID` (obtained via `_AXUIElementGetWindow`). Placeholder windows do not have windowIds—they are owned directly by zones. Always log both identifiers when the CGWindowID value exists.
@@ -620,4 +622,4 @@ Fields:
 
 **Bundle identifier patterns:** In `ignoredBundleIdentifiers` and `bundleExceptions`, a bundle identifier ending in `*` covers every app whose bundle identifier starts with the text before the `*`, such as `com.adobe.PremierePro*` for every version of Premiere Pro. An app covered by several entries follows only the most specific one, both for whether it is ignored and for its exceptions: the entry with its own bundle identifier, else the longest pattern. This way an entry for one app can exempt it from a pattern.
 
-For every window considered, Zonogy logs which eligibility checks passed or failed (role, subrole, title, movability, zoom button, height ≥ 250px, and CGWindowID). These logs, combined with `bundleExceptions`, should be used to decide when a “weird” app needs a tailored exception. Unknown fields in `bundleExceptions` objects should be ignored so the schema can evolve without breaking existing configs.
+For every window it checks, Zonogy logs each criterion's outcome and any exception that decided it. These logs, combined with `bundleExceptions`, should be used to decide when a “weird” app needs a tailored exception. Unknown fields in `bundleExceptions` objects should be ignored so the schema can evolve without breaking existing configs.

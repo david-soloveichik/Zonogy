@@ -171,7 +171,7 @@ enum GuardrailTests {
         if !ApplicationExceptionPolicyTests.run() {
             allPassed = false
         }
-        if !StandardWindowEligibilityTests.run() {
+        if !WindowManagementCriteriaTests.run() {
             allPassed = false
         }
         if !ExceptionsPreferencesEntryTests.run() {

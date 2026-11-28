@@ -44,12 +44,13 @@ extension WindowController {
     }
 
     /// Find a managed window matching an accessibility element.
-    internal func managedWindow(matching element: AXUIElement) -> ManagedWindow? {
+    /// Pass `identifier` when the element's CGWindowID is already known, to save reading it again.
+    internal func managedWindow(matching element: AXUIElement, identifier: ExternalWindowIdentifier? = nil) -> ManagedWindow? {
         let elementKey = AccessibilityElementKey(element: element)
         if let existing = externalWindowsByElement[elementKey] {
             return existing
         }
-        if let identifier = externalIdentifier(for: element),
+        if let identifier = identifier ?? externalIdentifier(for: element),
            let managed = externalWindows[identifier] {
             externalWindowsByElement[elementKey] = managed
             return managed
@@ -395,38 +396,21 @@ extension WindowController {
         // This commonly happens when macOS fires AXWindowCreated after an unminimize,
         // providing a fresh AXUIElement for the same window. We must rebind to keep
         // the stored element reference current for future AX operations (minimize, etc).
+        // An unplaced native-tab candidate goes through capture instead, which resolves it.
+        var isTrackedNativeTabCandidate = false
         if let identifier = externalIdentifier(for: element),
            let existing = externalWindows[identifier] {
             let isMinimized = ManagedWindow.isMinimizedPerAccessibility(element)
-            if NativeTabReplacementPolicy.shouldEvaluateIncomingWindow(
+            guard NativeTabReplacementPolicy.shouldEvaluateIncomingWindow(
                 isPlacedInZone: existing.isPlacedInZone,
                 isMinimized: isMinimized,
                 nativeTabHandlingDisabled: nativeTabHandlingDisabled
-            ) {
-                var needsCaptureRetry = false
-                let capturedWindow = captureWindowIfNeeded(
-                    element: element,
-                    pid: pid,
-                    appElement: appElement,
-                    allowReturningExisting: true,
-                    notifyDelegate: true,
-                    needsRetry: &needsCaptureRetry
-                )
-                if capturedWindow == nil {
-                    accessibilityWatcher.registerWindowNotifications(for: element, pid: pid)
-                }
+            ) else {
+                rebindElement(for: existing, newElement: element, appElement: appElement)
                 delegate?.windowElementDidCreate(element: element, pid: pid)
-
-                if capturedWindow == nil {
-                    Logger.debug("AXWindowCreated: Failed to resolve already-tracked unplaced native-tab candidate '\(windowTitle)' for pid \(pid), requesting capture retry")
-                    delegate?.windowCreationFailedRetryNeeded(forPid: pid)
-                }
                 return
             }
-
-            rebindElement(for: existing, newElement: element, appElement: appElement)
-            delegate?.windowElementDidCreate(element: element, pid: pid)
-            return
+            isTrackedNativeTabCandidate = true
         }
 
         var needsCaptureRetry = false
@@ -434,7 +418,7 @@ extension WindowController {
             element: element,
             pid: pid,
             appElement: appElement,
-            allowReturningExisting: false,
+            allowReturningExisting: isTrackedNativeTabCandidate,
             notifyDelegate: true,
             needsRetry: &needsCaptureRetry
         )
@@ -444,10 +428,10 @@ extension WindowController {
         }
         delegate?.windowElementDidCreate(element: element, pid: pid)
 
-        if capturedWindow == nil {
-            Logger.debug("AXWindowCreated: Failed to capture window '\(windowTitle)' for pid \(pid), requesting capture retry")
-            // If the window couldn't be captured (likely due to .cannotComplete errors),
-            // notify delegate to schedule a retry
+        // A window that fails the management criteria fails them again, so only a transient
+        // failure, or a notification registration the application could not complete, is retried.
+        if needsCaptureRetry || accessibilityWatcher.hasPendingWindowRegistrations(for: pid) {
+            Logger.debug("AXWindowCreated: capture of window '\(windowTitle)' for pid \(pid) needs a retry")
             delegate?.windowCreationFailedRetryNeeded(forPid: pid)
         }
     }
