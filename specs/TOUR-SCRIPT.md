@@ -40,7 +40,7 @@ carried into the sources; pages and captions are then re-checked to still fit.
 
 ## What limits the wording
 
-- **Window height.** The window is as tall as the tour's tallest page, in any chapter. Heights now, in points: Welcome 206, 516, 526, 529, 544, 552, 274, 76; Keyboard 555, 529, 529, 581, 583; WinShot Snapshots 512, 252, 428. The scene takes 378 of that on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. A line of body text is about 16 points, and holds about 88 characters.
+- **Window height.** The window is as tall as the tour's tallest page, in any chapter. Heights now (with both permissions granted; a missing one adds the hint line below its banners, about 20 points), in points: Welcome 206, 516, 526, 529, 544, 552, 274, 76; Keyboard 555, 529, 529, 581, 583; WinShot Snapshots 512, 252, 428. The scene takes 378 of that on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. A line of body text is about 16 points, and holds about 88 characters.
 - **Captions** sit on one line under the picture. The longest now is 70 characters; much longer will not fit.
 - **Labels** are placed by hand around the picture. Keep them about as short as they are.
 - **Shared text.** Two things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
@@ -287,6 +287,7 @@ Hold {chooser hold} and tap {chooser tap} to open the chooser on the active disp
 - Screen Recording, granted: Screen Recording permission granted (for WinShot Snapshots)
 - Screen Recording, missing: Screen Recording permission not granted (for WinShot Snapshots)
 - Button on each: Open Settings…
+- Small gray line below the banners, while one is missing: Already on in System Settings? Remove Zonogy with − and add it again.
 
 ### Scene descriptions (read by VoiceOver, never shown)
 

@@ -1,6 +1,7 @@
 /// The Accessibility and Screen Recording permission banners, shown in Preferences (General tab) and in the
-/// tour. Each says whether its permission is granted and opens its System Settings pane. macOS posts no
-/// notification when a permission changes, so the banners poll while their owner has them on screen.
+/// tour. Each says whether its permission is granted and opens its System Settings pane; while one is
+/// missing, a hint below covers System Settings showing it on anyway. macOS posts no notification when a
+/// permission changes, so the banners poll while their owner has them on screen.
 import AppKit
 import ApplicationServices
 
@@ -25,6 +26,9 @@ final class PermissionBannersView: NSView {
 
     private let accessibilityBanner = Banner(settingsPane: "Privacy_Accessibility")
     private let screenRecordingBanner = Banner(settingsPane: "Privacy_ScreenCapture")
+    /// macOS can keep showing a permission as on after Zonogy is replaced (seen when installing a new
+    /// version), yet not apply it until Zonogy is removed from the list and added again.
+    private let reAddHint = NSTextField(labelWithString: "Already on in System Settings? Remove Zonogy with \u{2212} and add it again.")
     private var pollingTimer: Timer?
 
     init(showing permissions: Permissions = .all) {
@@ -33,9 +37,17 @@ final class PermissionBannersView: NSView {
         let banners = [(Permissions.accessibility, accessibilityBanner), (.screenRecording, screenRecordingBanner)]
             .filter { permissions.contains($0.0) }
             .map(\.1)
-        let stack = NSStackView(views: banners)
+        // Smaller and lighter than other hints, so it stays out of the way of first-time setup.
+        reAddHint.font = NSFont.systemFont(ofSize: 10)
+        reAddHint.textColor = .tertiaryLabelColor
+        // The stack drops the hint while it is hidden.
+        let stack = NSStackView(views: banners + [reAddHint])
         stack.orientation = .vertical
+        stack.alignment = .leading
         stack.spacing = 10
+        if let lastBanner = banners.last {
+            stack.setCustomSpacing(6, after: lastBanner)
+        }
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
@@ -92,6 +104,8 @@ final class PermissionBannersView: NSView {
         screenRecordingBanner.show(
             isGranted: hasScreenRecording,
             text: "Screen Recording permission \(hasScreenRecording ? "granted" : "not granted") (for WinShot Snapshots)")
+        reAddHint.isHidden = !(permissions.contains(.accessibility) && !hasAccessibility
+            || permissions.contains(.screenRecording) && !hasScreenRecording)
     }
 }
 

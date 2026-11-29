@@ -124,7 +124,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 ## Installation
 
 1. Download `Zonogy-<version>.dmg` from the [latest release](https://github.com/david-soloveichik/Zonogy/releases/latest), open it, and drag Zonogy into Applications. The app is signed and notarized.
-2. On first launch, Zonogy opens a tour that walks you through granting Accessibility (necessary) and Screen Recording Permissions (optional for WinShot snapshots), then introduces the main features. Reopen it any time from Help > Zonogy Tour... in the menu bar menu.
+2. On first launch, Zonogy opens a tour that walks you through granting Accessibility (necessary) and Screen Recording Permissions (optional for WinShot snapshots), then introduces the main features. Reopen it any time from Help > Zonogy Tour... in the menu bar menu. If System Settings shows a permission on but Zonogy still asks for it, remove Zonogy from that list with − and add it again.
 3. Zonogy checks for new versions daily (unless turned off).
 
 ## Requirements
