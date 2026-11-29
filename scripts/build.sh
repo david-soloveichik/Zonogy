@@ -59,6 +59,13 @@ cp -R "$PROJECT_DIR/Resources/Tour" "$APP_BUNDLE/Contents/Resources/"
 # Bundle the optional experimental feature's tools. No system-wide installation or login service.
 bash "$PROJECT_DIR/scripts/build-instant-minimize.sh" "$APP_BUNDLE/Contents/Helpers/InstantMinimize"
 
+# Embed Sparkle, which installs software updates. Its XPC services serve only sandboxed apps,
+# so they are left out (along with their top-level symlink).
+SPARKLE_FRAMEWORK="$APP_BUNDLE/Contents/Frameworks/Sparkle.framework"
+mkdir -p "$APP_BUNDLE/Contents/Frameworks"
+ditto "$PROJECT_DIR/.build/release/Sparkle.framework" "$SPARKLE_FRAMEWORK"
+rm -rf "$SPARKLE_FRAMEWORK/XPCServices" "$SPARKLE_FRAMEWORK/Versions/B/XPCServices"
+
 # Create app icon from PNG
 echo "Creating app icon..."
 ICONSET_DIR="$PROJECT_DIR/.build/AppIcon.iconset"

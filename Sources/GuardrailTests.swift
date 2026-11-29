@@ -198,15 +198,6 @@ enum GuardrailTests {
         if !LogLineFormatterTests.run() {
             allPassed = false
         }
-        if !UpdateCheckPreferencesStoreTests.run() {
-            allPassed = false
-        }
-        if !UpdateVersionComparisonTests.run() {
-            allPassed = false
-        }
-        if !UpdateCheckStateTests.run() {
-            allPassed = false
-        }
         if !ModifierCombinationPreferencesTests.run() {
             allPassed = false
         }

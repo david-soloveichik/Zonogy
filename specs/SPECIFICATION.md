@@ -285,7 +285,7 @@ If an ActiveFit window in reveal mode would overlap a zone resize bar, the bars 
 
 If the front-most managed window on a display would overlap a zone resize bar, the bars adapt so they do not interfere with that active window: each bar is shortened (or hidden if fully covered) so it stays outside the front-most window. Ignore small overlaps (e.g., window shadows) when computing these intersections. Recompute these bar adjustments immediately when the active/front-most window changes (including app activation) and after a resize drag completes.
 
-Bars also stay outside Zonogy's own Preferences and tour windows in the same way, no matter the active application.
+Bars also stay outside Zonogy's own windows (e.g., Preferences, tour, software update) in the same way, no matter the active application.
 
 When the floating zone is occupied on a display, hide the zone resize bars that the floating zone window would overlap. Bars that do not intersect the floating window remain visible. (During an active resize drag, the dragged bar is never hidden by this rule.)
 
@@ -472,20 +472,20 @@ The Help submenu holds the tour, the repository link, and two ways to send feedb
 
 ## Software Updates
 
-Zonogy can check GitHub Releases for a newer version. (The check requests only the latest release's metadata; nothing about the user or system is sent.) The process for publishing a release is documented in [SPECIFICATION-RELEASE.md](SPECIFICATION-RELEASE.md).
+Zonogy updates itself with Sparkle, the widely used update framework for Mac apps distributed outside the App Store. Sparkle reads the update feed attached to the latest GitHub release. (The check fetches only that feed; nothing about the user or system is sent.) Every update needs the user's approval. The process for publishing a release is documented in [SPECIFICATION-RELEASE.md](SPECIFICATION-RELEASE.md).
 
 - **Manual checks:** Choosing "Check for Updates..." checks immediately and reports the result.
-- **Automatic checks:** When "Automatically check for updates" is enabled in Preferences → General (default on), Zonogy checks shortly after launch and once a day. It shows the new-version alert only if that version has not already been shown this run, including by a manual check.
-- **New-version alert:** Offers "View Release" (opens the release page in the browser), "Later", and "Skip This Version".
-- While a newer, non-skipped version is known, the "Check for Updates..." item instead reads "Update Available (version)..." and choosing it opens the release page directly.
-- **Skipping:** "Skip This Version" suppresses the automatic alert and the menu hint for that version only; a later release triggers normally. A manual check still reports a skipped version.
-- **Version comparison:** The release tag (with any leading "v" removed) is compared to the installed version numerically per dot-separated component, so 1.10 is newer than 1.9. Missing components count as zero. A version may carry a pre-release suffix after a hyphen (such as `1.0-beta.1`); such a version orders before the same version without the suffix (so `1.0-beta.2` is older than `1.0`), and two pre-releases of the same version order by their dot-separated identifiers (numeric identifiers compared as numbers, so `beta.10` is newer than `beta.2`). This lets successive betas supersede one another and the final release supersede them all.
+- **Automatic checks:** When "Automatically check for updates" is enabled in Preferences → General (default on), Zonogy checks once a day.
+- **Update alert:** Shows the release notes and offers "Install Update", "Remind Me Later", and "Skip This Version". Installing downloads the update, verifies its signature, replaces the app, and relaunches Zonogy; macOS permissions carry over. "Remind Me Later" closes the alert until a later check.
+- While an update alert is open, the "Check for Updates..." item reads "Update Available (version)..." and choosing it brings the alert forward.
+- **Skipping:** "Skip This Version" stops automatic checks from offering that version; a later release triggers normally. A manual check still offers a skipped version.
+- **Version order:** Updates are ordered by build number (the commit count stamped at packaging), so each release supersedes the previous one, betas included.
 
 ## Disabling Minimize / Restore Animation System-wide (Experimental feature)
 
 Zonogy can patch the Dock process to disable minimize and restore animations across all applications. This is controlled by the "Disable minimize and restore animations system-wide" toggle in "Experimental" Preferences tab. It requires a compatible Apple Silicon macOS 27 configuration with System Integrity Protection (SIP) partially disabled, using the same setup as yabai. The tab links to [yabai’s SIP instructions](https://github.com/asmvik/yabai/wiki/Disabling-System-Integrity-Protection). Administrator approval is required to enable the feature. The preference is remembered between launches.
 
-Turning the toggle off restarts the current user's Dock to restore animations, as does quitting Zonogy unless the "Keep animations disabled after quitting (until Dock restarts)" sub-option (off by default) is on. Dock restarts during use reapply the feature. (If activation fails, Zonogy restarts Dock to prevent incomplete patching; automatic attempts stop after a failure to avoid a restart loop.) Toggle feature off and on to retry.
+Turning the toggle off restarts the current user's Dock to restore animations, as does quitting Zonogy unless the "Keep animations disabled after quitting (until Dock restarts)" sub-option (off by default) is on. Relaunching to install an update keeps an active patch whatever that sub-option says: the relaunched Zonogy resumes it, and a Dock restart would unminimize every window. Dock restarts during use reapply the feature. (If activation fails, Zonogy restarts Dock to prevent incomplete patching; automatic attempts stop after a failure to avoid a restart loop.) Toggle feature off and on to retry.
 
 Quitting with that sub-option on, like a Zonogy crash, leaves the effect active until Dock next restarts. On relaunch, Zonogy recognizes a previous patch if the same Dock process is still running, and restores the enabled checkbox and "Active" status without patching Dock again.
 

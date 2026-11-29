@@ -30,10 +30,6 @@ enum UserDefaultsKeys {
     static let tourShown = "Zonogy.tour.shown"
     static let tourResumePage = "Zonogy.tour.resumePage"
 
-    // MARK: - Software Update
-    static let updateAutomaticCheckEnabled = "Zonogy.update.automaticCheckEnabled"
-    static let updateSkippedVersion = "Zonogy.update.skippedVersion"
-
     // MARK: - Experimental
     static let instantMinimizeEnabled = "Zonogy.experimental.instantMinimizeEnabled"
     static let instantMinimizeKeepAfterQuit = "Zonogy.experimental.instantMinimizeKeepAfterQuit"

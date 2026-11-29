@@ -8,6 +8,7 @@ protocol MenuBarManagerDelegate: AnyObject {
     func menuBarManagerDidRequestTour()
     func menuBarManagerDidRequestSaveSnapshot()
     func menuBarManagerDidRequestClearAllSnapshots()
+    func menuBarManagerCanCheckForUpdates() -> Bool
     func menuBarManagerDidRequestCheckForUpdates()
 }
 
@@ -143,8 +144,8 @@ class MenuBarManager: NSObject {
         delegate?.menuBarManagerDidRequestCheckForUpdates()
     }
 
-    /// Retitles the update item when a newer version is known, so the menu doubles as a
-    /// passive update hint. Pass nil to restore the plain "Check for Updates..." item.
+    /// Retitles the update item while an update awaits the user, so the menu doubles as a
+    /// reminder. Pass nil to restore the plain "Check for Updates..." item.
     func setAvailableUpdateVersion(_ version: String?) {
         checkForUpdatesItem?.title = version.map { "Update Available (\($0))..." } ?? "Check for Updates..."
     }
@@ -203,5 +204,13 @@ extension MenuBarManager: NSMenuDelegate {
     /// The Save Snapshot shortcut can change in Preferences, so refresh it each time the menu opens.
     func menuNeedsUpdate(_ menu: NSMenu) {
         updateSaveSnapshotShortcut()
+    }
+}
+
+extension MenuBarManager: NSMenuItemValidation {
+    /// The update item is unavailable while a check cannot start (or with no updater at all).
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard menuItem === checkForUpdatesItem else { return true }
+        return delegate?.menuBarManagerCanCheckForUpdates() ?? false
     }
 }

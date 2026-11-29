@@ -241,6 +241,8 @@ final class GeneralPreferencesViewController: NSViewController {
     private func syncUpdateCheckCheckbox() {
         let enabled = AppController.shared.isAutomaticUpdateCheckEnabledInSettings
         updateCheckCheckbox?.state = enabled ? .on : .off
+        // Unbundled runs (`swift run`) have no updater.
+        updateCheckCheckbox?.isEnabled = AppController.shared.isSoftwareUpdaterAvailable
     }
 
     private func syncSecondsInputs() {

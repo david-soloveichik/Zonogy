@@ -125,7 +125,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 
 1. Download `Zonogy-<version>.dmg` from the [latest release](https://github.com/david-soloveichik/Zonogy/releases/latest), open it, and drag Zonogy into Applications. The app is signed and notarized.
 2. On first launch, Zonogy opens a tour that walks you through granting Accessibility (necessary) and Screen Recording Permissions (optional for WinShot snapshots), then introduces the main features. Reopen it any time from Help > Zonogy Tour... in the menu bar menu.
-3. Zonogy checks for new versions automatically (unless turned off). To update, replace the app with the freshly downloaded version; permissions carry over.
+3. Zonogy checks for new versions daily (unless turned off).
 
 ## Requirements
 
@@ -170,7 +170,7 @@ Zonogy is designed to add negligible CPU cost and not to delay other apps:
 
 Zonogy has no analytics, telemetry, or accounts.
 
-- **Network:** Zonogy's only automatic request is the update check, which asks GitHub for the latest release (GitHub sees your IP address and Zonogy's version). Turn it off in *Preferences* > *General*.
+- **Network:** Zonogy's only automatic request is the daily update check, which downloads the update feed attached to the latest GitHub release (GitHub sees your IP address and Zonogy's version). Turn it off in *Preferences* > *General*.
 - **Permissions:** Accessibility lets Zonogy read and arrange windows (their titles appear in the Launcher, CmdTab, and DockMenus) and watch for its shortcuts; it never records what you type in other apps. Screen Recording is used only for WinShot thumbnails, which stay in memory only. Automation is used only to open a dropped link in a new browser window.
 - **Stored locally:** settings, per-app exceptions, and Launcher history (your searches, what you picked, and recently used apps, used for ranking), in `~/Library/Application Support/Zonogy` and Zonogy's preferences.
 - **Logs:** Zonogy logs through the macOS unified log, which keeps most lines in memory for minutes and failures on disk for days. The log names apps, but window titles and the files and links you open through Zonogy appear as `<private>` unless you turn them on in *Preferences* > *Debug*.

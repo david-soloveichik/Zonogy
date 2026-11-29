@@ -1,5 +1,6 @@
-/// Zonogy's own content windows: Preferences and the tour. Unlike its panels and overlays, they are
-/// ordinary windows the user reads and clicks in, so zone resize bars keep clear of them.
+/// Zonogy's own content windows: Preferences, the tour, and the software update windows. Unlike its
+/// panels and overlays, they are ordinary windows the user reads and clicks in, so zone resize bars
+/// keep clear of them.
 import AppKit
 
 enum OwnContentWindows {
@@ -13,6 +14,9 @@ enum OwnContentWindows {
         var candidate: NSWindow? = window
         while let current = candidate {
             if let identifier = current.identifier, identifiers.contains(identifier) {
+                return true
+            }
+            if SoftwareUpdater.ownsWindow(current) {
                 return true
             }
             candidate = current.sheetParent

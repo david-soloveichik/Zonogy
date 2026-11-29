@@ -49,7 +49,7 @@ So the launcher automatically dismisses when:
 - A window is placed into a zone (so the user can interact with it)
 - An unmanaged window appears beneath the Launcher (see "Covered unmanaged windows"). Windows already beneath the Launcher when it opened or moved are tolerated (the user may have opened the Launcher over them deliberately).
 - A zone is removed (see "Zone removal behavior")
-- Zonogy opens its own Preferences window or an update-check alert (so the Launcher does not cover them)
+- Zonogy opens its own Preferences window, or the user chooses "Check for Updates..." (so the Launcher does not cover the window that opens)
 
 ## Positioning
 

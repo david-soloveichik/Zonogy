@@ -28,9 +28,16 @@ let package = Package(
             targets: ["FullScreenLab"]
         )
     ],
+    dependencies: [
+        // Software updates.
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1")
+    ],
     targets: [
         .executableTarget(
             name: "Zonogy",
+            dependencies: [
+                .product(name: "Sparkle", package: "Sparkle")
+            ],
             path: "Sources",
             linkerSettings: [
                 // `swift run Zonogy` has no app bundle, so embed its AutoFill policy.
@@ -39,7 +46,15 @@ let package = Package(
                     "-Xlinker", "__TEXT",
                     "-Xlinker", "__info_plist",
                     "-Xlinker", debugInfoPlistPath
-                ], .when(configuration: .debug))
+                ], .when(configuration: .debug)),
+                // Sparkle.framework sits beside the binary in .build, and in Contents/Frameworks
+                // inside Zonogy.app (see scripts/build.sh).
+                .unsafeFlags([
+                    "-Xlinker", "-rpath",
+                    "-Xlinker", "@loader_path",
+                    "-Xlinker", "-rpath",
+                    "-Xlinker", "@executable_path/../Frameworks"
+                ])
             ]
         ),
         .executableTarget(

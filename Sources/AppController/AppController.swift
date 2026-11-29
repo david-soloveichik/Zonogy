@@ -211,7 +211,7 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
     internal let addIndicatorTracker = EdgeIndicatorTracker<AddZonePillKey>()
     internal let floatingIndicatorTracker = EdgeIndicatorTracker<CGDirectDisplayID>()
     internal let menuBarManager = MenuBarManager()
-    internal let updateChecker = UpdateChecker()
+    internal let softwareUpdater = SoftwareUpdater()
     internal let launcherInstallWatchService = LauncherInstallWatchService()
     internal let winShotManager = WinShotManager()
     internal let winShotAutoSaveScheduler = WinShotAutoSaveScheduler()
@@ -483,11 +483,13 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
             object: nil
         )
 
-        // Zone resize bars keep clear of our content windows (Preferences, the tour), so
-        // refresh them when one of those, or a sheet on it, appears or closes (its occlusion
-        // state changes), moves, or ends a sheet. None of these depends on Zonogy being active.
+        // Zone resize bars keep clear of our content windows (Preferences, the tour, the update
+        // windows), so refresh them when one of those, or a sheet on it, appears or closes (its
+        // occlusion state changes), moves, resizes (the update alert can), or ends a sheet. None
+        // of these depends on Zonogy being active.
         for name in [
-            NSWindow.didChangeOcclusionStateNotification, NSWindow.didMoveNotification, NSWindow.didEndSheetNotification,
+            NSWindow.didChangeOcclusionStateNotification, NSWindow.didMoveNotification,
+            NSWindow.didResizeNotification, NSWindow.didEndSheetNotification,
         ] {
             NotificationCenter.default.addObserver(
                 self,
@@ -548,7 +550,7 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
         syncEventTapGates()
         startDockMenusIfConfigured()
         startNotificationGestures()
-        startUpdateChecker()
+        startSoftwareUpdater()
 
         Logger.debug("AppController initialized with multi-screen support across \(screenContexts.count) display(s)")
 

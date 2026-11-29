@@ -1,4 +1,4 @@
-/// Shared links for Zonogy support, releases, and feature setup, opened through the system.
+/// Shared links for Zonogy support and feature setup, opened through the system.
 import Foundation
 import AppKit
 
@@ -13,10 +13,6 @@ enum AppLinks {
     static let additionalSuggestions = URL(string: "https://github.com/\(repositorySlug)#additional-suggestions")!
     /// New issue form, for feedback the user is happy to file in public.
     static let feedbackIssue = URL(string: "https://github.com/\(repositorySlug)/issues/new")!
-    /// Release page offered by the update check.
-    static let latestReleasePage = URL(string: "https://github.com/\(repositorySlug)/releases/latest")!
-    /// Metadata the update check reads to learn the newest published version.
-    static let latestReleaseAPI = URL(string: "https://api.github.com/repos/\(repositorySlug)/releases/latest")!
     /// New message to the maintainer, for feedback the user would rather keep private.
     static let feedbackEmail = URL(string: "mailto:vulpine-minds-0d@icloud.com?subject=Zonogy%20Feedback")!
 

@@ -26,8 +26,11 @@ extension AppController {
         Logger.debug("Experimental: keep animations disabled after quitting=\(keep)")
     }
 
+    /// An update relaunch keeps the patch whatever the setting: the relaunched Zonogy resumes it,
+    /// and restarting Dock would unminimize every window.
     internal func shutdownInstantMinimize() {
         instantMinimizeController.shutdown(
-            keepingActivePatch: ExperimentalPreferencesStore.loadInstantMinimizeKeepAfterQuit())
+            keepingActivePatch: softwareUpdater.isRelaunchingForUpdate
+                || ExperimentalPreferencesStore.loadInstantMinimizeKeepAfterQuit())
     }
 }
