@@ -720,6 +720,15 @@ final class LauncherController {
                 }
                 return false
 
+            case 0:  // A key
+                // Cmd-A selects the whole search string (Zonogy has no Edit menu to supply Select All).
+                guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
+                      let fieldEditor = window?.firstResponder as? NSTextView else {
+                    return false
+                }
+                fieldEditor.selectAll(nil)
+                return true
+
             default:
                 // Forward specific shortcuts to the menu bar owner app
                 if forwardShortcutIfNeeded(event) {
