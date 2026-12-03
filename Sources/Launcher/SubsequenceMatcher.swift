@@ -5,9 +5,8 @@ import Foundation
 struct MatchResult {
     let isMatch: Bool
     let score: Double  // 0.0 to 1.0, normalized match quality
-    let matchedRanges: [Range<String.Index>]
 
-    static let noMatch = MatchResult(isMatch: false, score: 0, matchedRanges: [])
+    static let noMatch = MatchResult(isMatch: false, score: 0)
 }
 
 enum SubsequenceMatcher {
@@ -21,41 +20,57 @@ enum SubsequenceMatcher {
     private static let gapPenaltyExtension: Double = -1
     private static let firstCharMultiplier: Double = 2
 
+    /// A candidate's characters as matched, with case and accents folded away, and as written.
+    /// Folding can change how many characters there are ("ß" becomes "ss"); the written characters
+    /// then no longer line up with the folded ones and are left out.
+    private struct CandidateCharacters {
+        let folded: [Character]
+        let written: [Character]?
+
+        init(_ candidate: String) {
+            folded = Array(fold(candidate))
+            let writtenCharacters = Array(candidate)
+            written = writtenCharacters.count == folded.count ? writtenCharacters : nil
+        }
+    }
+
     /// Returns detailed match result with quality score
     static func scoreMatch(query: String, candidate: String) -> MatchResult {
         guard !query.isEmpty else {
-            return MatchResult(isMatch: true, score: 1.0, matchedRanges: [])
+            return MatchResult(isMatch: true, score: 1.0)
         }
         guard !candidate.isEmpty else {
             return .noMatch
         }
 
-        let normalizedQuery = query.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        let normalizedCandidate = candidate.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+        let normalizedQuery = Array(fold(query))
+        let characters = CandidateCharacters(candidate)
 
-        var matchedIndices: [String.Index] = []
-        var candidateSearchStart = normalizedCandidate.startIndex
-        var prevMatchIndex: String.Index?
+        // The query matches exactly when it is a subsequence of the candidate. Which occurrence each
+        // character takes only affects the score, so the search below stays within these bounds.
+        guard let latestIndices = latestMatchIndices(of: normalizedQuery, in: characters.folded) else {
+            return .noMatch
+        }
+
+        var candidateSearchStart = 0
+        var prevMatchIndex: Int?
         var isFirstChar = true
         var rawScore: Double = 0
         var inGap = false
 
-        for queryChar in normalizedQuery {
+        for (queryChar, latestIndex) in zip(normalizedQuery, latestIndices) {
             // Find best match for this query character
-            guard let matchIndex = findBestMatch(
+            let matchIndex = findBestMatch(
                 for: queryChar,
-                in: normalizedCandidate,
-                original: candidate,
+                in: characters,
                 startingFrom: candidateSearchStart,
-                isConsecutivePreferred: prevMatchIndex != nil && candidateSearchStart == normalizedCandidate.index(after: prevMatchIndex!)
-            ) else {
-                return .noMatch
-            }
+                through: latestIndex,
+                isConsecutivePreferred: !isFirstChar
+            )
 
             // Calculate gap penalty
             if let prev = prevMatchIndex {
-                let gapStart = normalizedCandidate.index(after: prev)
-                let gapLength = normalizedCandidate.distance(from: gapStart, to: matchIndex)
+                let gapLength = matchIndex - prev - 1
                 if gapLength > 0 {
                     if !inGap {
                         rawScore += gapPenaltyStart
@@ -70,13 +85,12 @@ enum SubsequenceMatcher {
             }
 
             // Calculate match bonus based on position
-            let bonus = bonusFor(candidate: candidate, normalizedCandidate: normalizedCandidate, at: matchIndex)
+            let bonus = bonusFor(characters, at: matchIndex)
             let charScore = scoreMatch + (isFirstChar ? bonus * firstCharMultiplier : bonus)
 
             rawScore += charScore
-            matchedIndices.append(matchIndex)
             prevMatchIndex = matchIndex
-            candidateSearchStart = normalizedCandidate.index(after: matchIndex)
+            candidateSearchStart = matchIndex + 1
             isFirstChar = false
         }
 
@@ -86,56 +100,65 @@ enum SubsequenceMatcher {
             + max(0, queryLength - 1) * bonusConsecutive
         let normalizedScore = max(0, min(1, rawScore / maxScore))
 
-        // Convert indices to ranges
-        let ranges = matchedIndices.map { idx in idx..<normalizedCandidate.index(after: idx) }
-
-        return MatchResult(isMatch: true, score: normalizedScore, matchedRanges: ranges)
+        return MatchResult(isMatch: true, score: normalizedScore)
     }
 
+    private static func fold(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+    }
+
+    /// The latest position each query character can take with the rest of the query still fitting
+    /// after it, or nil when the query is not a subsequence of the candidate.
+    private static func latestMatchIndices(of query: [Character], in candidate: [Character]) -> [Int]? {
+        var latestIndices: [Int] = []
+        var end = candidate.endIndex
+        for queryChar in query.reversed() {
+            guard let index = candidate[..<end].lastIndex(of: queryChar) else {
+                return nil
+            }
+            latestIndices.append(index)
+            end = index
+        }
+        return latestIndices.reversed()
+    }
+
+    /// The occurrence of `char` with the best bonus from `start` through `latest`, which is itself
+    /// an occurrence.
     private static func findBestMatch(
         for char: Character,
-        in candidate: String,
-        original: String,
-        startingFrom start: String.Index,
+        in characters: CandidateCharacters,
+        startingFrom start: Int,
+        through latest: Int,
         isConsecutivePreferred: Bool
-    ) -> String.Index? {
-        var bestMatch: String.Index?
+    ) -> Int {
+        var bestMatch = latest
         var bestBonus: Double = -.infinity
 
-        var index = start
-        while index < candidate.endIndex {
-            if candidate[index] == char {
-                let bonus = bonusFor(candidate: original, normalizedCandidate: candidate, at: index)
+        for index in start...latest where characters.folded[index] == char {
+            let bonus = bonusFor(characters, at: index)
 
-                // Strong preference for consecutive matches when continuing a run
-                let effectiveBonus = isConsecutivePreferred && index == start ? bonus + 100 : bonus
+            // Strong preference for consecutive matches when continuing a run
+            let effectiveBonus = isConsecutivePreferred && index == start ? bonus + 100 : bonus
 
-                if effectiveBonus > bestBonus {
-                    bestBonus = effectiveBonus
-                    bestMatch = index
-                }
-
-                // If we found a boundary match, stop searching (good enough)
-                if bonus >= bonusBoundary { break }
+            if effectiveBonus > bestBonus {
+                bestBonus = effectiveBonus
+                bestMatch = index
             }
-            index = candidate.index(after: index)
+
+            // If we found a boundary match, stop searching (good enough)
+            if bonus >= bonusBoundary { break }
         }
 
         return bestMatch
     }
 
-    private static func bonusFor(
-        candidate: String,
-        normalizedCandidate: String,
-        at index: String.Index
-    ) -> Double {
+    private static func bonusFor(_ characters: CandidateCharacters, at index: Int) -> Double {
         // Start of string
-        if index == normalizedCandidate.startIndex {
+        if index == 0 {
             return bonusBoundaryWhite
         }
 
-        let prevIndex = normalizedCandidate.index(before: index)
-        let prevChar = normalizedCandidate[prevIndex]
+        let prevChar = characters.folded[index - 1]
 
         // After whitespace
         if prevChar.isWhitespace {
@@ -147,17 +170,13 @@ enum SubsequenceMatcher {
             return bonusBoundary
         }
 
-        // camelCase: check original string for case transitions
-        let originalPrevIndex = candidate.index(before: index)
-        let originalPrevChar = candidate[originalPrevIndex]
-        let currChar = candidate[index]
-
-        if originalPrevChar.isLowercase && currChar.isUppercase {
+        // Number boundary
+        if !prevChar.isNumber && characters.folded[index].isNumber {
             return bonusCamel
         }
 
-        // Number boundary
-        if !originalPrevChar.isNumber && currChar.isNumber {
+        // camelCase: a case transition in the written characters
+        if let written = characters.written, written[index - 1].isLowercase && written[index].isUppercase {
             return bonusCamel
         }
 
