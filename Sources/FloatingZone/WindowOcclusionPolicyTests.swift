@@ -3,14 +3,10 @@ import CoreGraphics
 
 /// Simple assertions for WindowOcclusionPolicy behavior.
 enum WindowOcclusionPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assertEqual(_ actual: Bool, _ expected: Bool, label: String) {
+    static func run() {
+        func assertEqual(_ actual: Bool, _ expected: Bool, label: String, line: UInt = #line) {
             guard actual == expected else {
-                print("WindowOcclusionPolicyTests: \(label) failed\n  expected: \(expected)\n  actual:   \(actual)")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected)\n  actual:   \(actual)", line: line)
                 return
             }
         }
@@ -114,10 +110,5 @@ enum WindowOcclusionPolicyTests {
             )
             assertEqual(occluded, false, label: "zone-frame-controls-occlusion-region")
         }
-
-        if allPassed {
-            print("WindowOcclusionPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

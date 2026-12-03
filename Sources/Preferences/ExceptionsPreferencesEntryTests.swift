@@ -2,17 +2,7 @@ import Foundation
 
 /// Lightweight runtime assertions for Preferences > Exceptions row composition and persistence.
 enum ExceptionsPreferencesEntryTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("ExceptionsPreferencesEntryTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         do {
             let entries = ExceptionsPreferencesEntry.buildEntries(
                 rules: [
@@ -21,11 +11,11 @@ enum ExceptionsPreferencesEntryTests {
                 ignoredBundleIdentifiers: ["com.example.ignored", "com.example.rule"]
             )
 
-            assert(entries.count == 2, "should include existing rules plus ignored-only apps")
-            assert(entries[0].bundleIdentifier == "com.example.ignored", "entries should be sorted by bundle identifier for display")
-            assert(entries[0].persistedRule == nil, "ignored-only entry should not invent an empty persisted rule")
-            assert(entries[1].bundleIdentifier == "com.example.rule", "rule-backed entry should still be present after sorting")
-            assert(entries[1].isIgnored == true, "rule-backed entry should reflect ignored state")
+            check(entries.count == 2, "should include existing rules plus ignored-only apps")
+            check(entries[0].bundleIdentifier == "com.example.ignored", "entries should be sorted by bundle identifier for display")
+            check(entries[0].persistedRule == nil, "ignored-only entry should not invent an empty persisted rule")
+            check(entries[1].bundleIdentifier == "com.example.rule", "rule-backed entry should still be present after sorting")
+            check(entries[1].isIgnored == true, "rule-backed entry should reflect ignored state")
         }
 
         do {
@@ -37,7 +27,7 @@ enum ExceptionsPreferencesEntryTests {
                 ignoredBundleIdentifiers: ["com.example.middle"]
             )
 
-            assert(
+            check(
                 entries.map(\.bundleIdentifier) == ["com.example.alpha", "com.example.middle", "com.example.zed"],
                 "loaded entries should interleave rule-backed and ignored-only bundles in one alphabetical list"
             )
@@ -57,11 +47,11 @@ enum ExceptionsPreferencesEntryTests {
             ]
 
             let persisted = ExceptionsPreferencesEntry.splitForPersistence(entries)
-            assert(
+            check(
                 persisted.ignoredBundleIdentifiers == ["com.example.ignored", "com.example.both"],
                 "ignored bundle identifiers should round-trip in entry order"
             )
-            assert(
+            check(
                 persisted.rules.map(\.bundleIdentifier) == ["com.example.empty", "com.example.both"],
                 "persistence should keep a non-ignored entry's empty rule but create none for an ignored entry"
             )
@@ -78,15 +68,15 @@ enum ExceptionsPreferencesEntryTests {
                 entries[row].isIgnored = false
             }
             let persisted = ExceptionsPreferencesEntry.splitForPersistence(entries)
-            assert(persisted.ignoredBundleIdentifiers == ["com.example.*"], "only the pattern should stay ignored")
-            assert(persisted.rules.map(\.bundleIdentifier) == ["com.example.editor"], "the un-ignored entry should persist as an empty rule")
+            check(persisted.ignoredBundleIdentifiers == ["com.example.*"], "only the pattern should stay ignored")
+            check(persisted.rules.map(\.bundleIdentifier) == ["com.example.editor"], "the un-ignored entry should persist as an empty rule")
 
             let policy = ApplicationExceptionPolicy(
                 rules: persisted.rules,
                 ignoredBundleIdentifiers: persisted.ignoredBundleIdentifiers
             )
-            assert(!policy.ignoresApplication(forBundleIdentifier: "com.example.editor"), "the un-ignored app should no longer be ignored")
-            assert(policy.ignoresApplication(forBundleIdentifier: "com.example.other"), "the pattern should still ignore other apps")
+            check(!policy.ignoresApplication(forBundleIdentifier: "com.example.editor"), "the un-ignored app should no longer be ignored")
+            check(policy.ignoresApplication(forBundleIdentifier: "com.example.other"), "the pattern should still ignore other apps")
         }
 
         do {
@@ -99,12 +89,7 @@ enum ExceptionsPreferencesEntryTests {
                 isIgnored: true
             ).summary
 
-            assert(summary == "ignored, preferMain, excl:1", "summary should surface ignored state first")
+            check(summary == "ignored, preferMain, excl:1", "summary should surface ignored state first")
         }
-
-        if allPassed {
-            print("ExceptionsPreferencesEntryTests: all tests passed")
-        }
-        return allPassed
     }
 }

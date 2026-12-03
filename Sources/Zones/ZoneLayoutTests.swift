@@ -3,51 +3,44 @@ import CoreGraphics
 
 /// Simple assertions for ZoneLayout geometry across the layout styles
 enum ZoneLayoutTests {
-    @discardableResult
-    static func run() -> Bool {
+    static func run() {
         let screen = CGRect(x: 100, y: 40, width: 1200, height: 900)
-        var allPassed = true
         let tolerance: CGFloat = 0.5
 
-        func assertEqual(_ actual: CGRect, _ expected: CGRect, label: String) {
+        func assertEqual(_ actual: CGRect, _ expected: CGRect, label: String, line: UInt = #line) {
             if !actual.equalTo(expected) {
-                print("ZoneLayoutTests: \(label) failed\n  expected: \(expected)\n  actual:   \(actual)")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected)\n  actual:   \(actual)", line: line)
             }
         }
 
-        func assertApproximatelyEqual(_ actual: CGFloat, _ expected: CGFloat, label: String) {
+        func assertApproximatelyEqual(_ actual: CGFloat, _ expected: CGFloat, label: String, line: UInt = #line) {
             if abs(actual - expected) > tolerance {
-                print("ZoneLayoutTests: \(label) failed\n  expected: \(expected)\n  actual:   \(actual)")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected)\n  actual:   \(actual)", line: line)
             }
         }
 
-        func assertTrue(_ condition: Bool, label: String) {
+        func assertTrue(_ condition: Bool, label: String, line: UInt = #line) {
             if !condition {
-                print("ZoneLayoutTests: \(label) failed")
-                allPassed = false
+                fail("\(label) failed", line: line)
             }
         }
 
-        func assertRectWithinScreen(_ rect: CGRect, label: String) {
+        func assertRectWithinScreen(_ rect: CGRect, label: String, line: UInt = #line) {
             if rect.minX < screen.minX - tolerance ||
                 rect.maxX > screen.maxX + tolerance ||
                 rect.minY < screen.minY - tolerance ||
                 rect.maxY > screen.maxY + tolerance {
-                print("ZoneLayoutTests: \(label) out of bounds\n  screen: \(screen)\n  rect:   \(rect)")
-                allPassed = false
+                fail("\(label) out of bounds\n  screen: \(screen)\n  rect:   \(rect)", line: line)
             }
         }
 
-        func assertNoOverlaps(_ frames: [CGRect], label: String) {
+        func assertNoOverlaps(_ frames: [CGRect], label: String, line: UInt = #line) {
             for i in 0..<frames.count {
                 for j in (i + 1)..<frames.count {
                     let intersection = frames[i].intersection(frames[j])
                     let overlapArea = max(intersection.width, 0) * max(intersection.height, 0)
                     if overlapArea > tolerance {
-                        print("ZoneLayoutTests: \(label) overlap between frames \(i) and \(j): \(intersection)")
-                        allPassed = false
+                        fail("\(label) overlap between frames \(i) and \(j): \(intersection)", line: line)
                     }
                 }
             }
@@ -245,10 +238,5 @@ enum ZoneLayoutTests {
         assertTrue(ZoneLayoutStyle.leftBar.fixedSides(zoneCount: 3) == [.right, .left, .left], label: "left-bar fixed sides")
         assertTrue(ZoneLayoutStyle.dualBar.fixedSides(zoneCount: 3) == nil, label: "dual-bar sides are stateful")
         assertTrue(ZoneLayoutStyle.dualBar.canonicalSides(zoneCount: 4) == [.left, .right, .right, .left], label: "dual-bar canonical fill")
-
-        if allPassed {
-            print("ZoneLayoutTests: all tests passed")
-        }
-        return allPassed
     }
 }

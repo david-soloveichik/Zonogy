@@ -3,18 +3,8 @@ import Foundation
 /// Guardrail tests for how snap-exception windows tell user edge drags from the app's own resizes,
 /// and how those resize events interact with Sticky Resize tracking.
 enum WindowSelfResizePolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("WindowSelfResizePolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
-        assert(
+    static func run() {
+        check(
             WindowSelfResizePolicy.action(
                 isAlreadyDetached: false,
                 isLikelyUserResize: true
@@ -22,7 +12,7 @@ enum WindowSelfResizePolicyTests {
             "fresh user edge drags should update Sticky Resize tracking"
         )
 
-        assert(
+        check(
             WindowSelfResizePolicy.action(
                 isAlreadyDetached: true,
                 isLikelyUserResize: true
@@ -30,7 +20,7 @@ enum WindowSelfResizePolicyTests {
             "detached windows should keep updating Sticky Resize tracking while the user is still edge-dragging"
         )
 
-        assert(
+        check(
             WindowSelfResizePolicy.action(
                 isAlreadyDetached: true,
                 isLikelyUserResize: false
@@ -38,7 +28,7 @@ enum WindowSelfResizePolicyTests {
             "detached windows should ignore later app-driven self-resizes"
         )
 
-        assert(
+        check(
             WindowSelfResizePolicy.action(
                 isAlreadyDetached: false,
                 isLikelyUserResize: false
@@ -60,26 +50,21 @@ enum WindowSelfResizePolicyTests {
             )
         }
 
-        assert(
+        check(
             isUserResize(cursor: CGPoint(x: 1100, y: 250), buttonDown: true, secondsSinceUp: 5),
             "a resize while the button is held should be the user's even when the reported frame trails the cursor (slow apps)"
         )
-        assert(
+        check(
             isUserResize(cursor: atRightEdge, buttonDown: false, secondsSinceUp: 0.1),
             "a resize just after release with the cursor at the window's edge should be the user's"
         )
-        assert(
+        check(
             !isUserResize(cursor: onInnerControl, buttonDown: false, secondsSinceUp: 0.1),
             "a resize just after a click inside the window (the app's own controls) should be the app's"
         )
-        assert(
+        check(
             !isUserResize(cursor: atRightEdge, buttonDown: false, secondsSinceUp: 1),
             "a resize long after release should be the app's even with the cursor at the edge"
         )
-
-        if allPassed {
-            print("WindowSelfResizePolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

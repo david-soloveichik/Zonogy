@@ -3,18 +3,15 @@ import CoreGraphics
 
 /// Lightweight assertions for edge-indicator hover exit behavior.
 enum EdgeIndicatorHoverExitPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
+    static func run() {
         func assertEqual(
             _ actual: EdgeIndicatorHoverExitPolicy.Action,
             _ expected: EdgeIndicatorHoverExitPolicy.Action,
-            label: String
+            label: String,
+            line: UInt = #line
         ) {
             guard actual == expected else {
-                print("EdgeIndicatorHoverExitPolicyTests: \(label) failed\n  expected: \(expected)\n  actual:   \(actual)")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected)\n  actual:   \(actual)", line: line)
                 return
             }
         }
@@ -51,10 +48,5 @@ enum EdgeIndicatorHoverExitPolicyTests {
             )
             assertEqual(action, .clearHover, label: "point outside hysteresis clears hover")
         }
-
-        if allPassed {
-            print("EdgeIndicatorHoverExitPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

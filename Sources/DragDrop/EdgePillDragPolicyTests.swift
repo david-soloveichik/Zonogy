@@ -3,23 +3,14 @@ import CoreGraphics
 
 /// Guardrail tests for precedence between edge pills and underlying zone targets.
 enum EdgePillDragPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
+    static func run() {
         let screen0: CGDirectDisplayID = 1
         let screen1: CGDirectDisplayID = 2
         let screen2: CGDirectDisplayID = 3
         let addPill = AddZonePillKey(screenId: screen1, side: .left)
         let emptyZone = ZoneKey(screenId: screen0, index: 1)
 
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("EdgePillDragPolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
-        assert(
+        check(
             EdgePillDragPolicy.effectiveZoneHover(
                 hoveredZoneKey: emptyZone,
                 hoveredAddZonePill: addPill,
@@ -28,7 +19,7 @@ enum EdgePillDragPolicyTests {
             "expected add-zone hover to suppress empty-zone auto-promotion hover"
         )
 
-        assert(
+        check(
             EdgePillDragPolicy.effectiveZoneHover(
                 hoveredZoneKey: emptyZone,
                 hoveredAddZonePill: nil,
@@ -37,7 +28,7 @@ enum EdgePillDragPolicyTests {
             "expected floating-pill hover to suppress underlying zone hover"
         )
 
-        assert(
+        check(
             EdgePillDragPolicy.effectiveZoneHover(
                 hoveredZoneKey: emptyZone,
                 hoveredAddZonePill: nil,
@@ -46,7 +37,7 @@ enum EdgePillDragPolicyTests {
             "expected zone hover to remain when no edge pill is hovered"
         )
 
-        assert(
+        check(
             EdgePillDragPolicy.dropDecision(
                 hoveredAddZonePill: addPill,
                 hoveredFloatingScreenId: screen2,
@@ -55,7 +46,7 @@ enum EdgePillDragPolicyTests {
             "expected add-zone drop to win over floating-pill and zone targets"
         )
 
-        assert(
+        check(
             EdgePillDragPolicy.dropDecision(
                 hoveredAddZonePill: nil,
                 hoveredFloatingScreenId: screen2,
@@ -64,7 +55,7 @@ enum EdgePillDragPolicyTests {
             "expected floating-pill drop to win over an underlying zone target"
         )
 
-        assert(
+        check(
             EdgePillDragPolicy.dropDecision(
                 hoveredAddZonePill: nil,
                 hoveredFloatingScreenId: nil,
@@ -73,7 +64,7 @@ enum EdgePillDragPolicyTests {
             "expected zone drop when no edge pill is hovered"
         )
 
-        assert(
+        check(
             EdgePillDragPolicy.dropDecision(
                 hoveredAddZonePill: nil,
                 hoveredFloatingScreenId: nil,
@@ -88,7 +79,7 @@ enum EdgePillDragPolicyTests {
         let window1 = CGRect(x: 200, y: 600, width: 500, height: 395)
         let bars = [screen0: bar0, screen1: overlappingBar1]
 
-        assert(
+        check(
             EdgePillDragPolicy.floatingTarget(
                 at: CGPoint(x: 375, y: 995),
                 indicatorHitAreas: bars,
@@ -97,7 +88,7 @@ enum EdgePillDragPolicyTests {
             "expected the targeted floating indicator to win where indicators overlap"
         )
 
-        assert(
+        check(
             EdgePillDragPolicy.floatingTarget(
                 at: CGPoint(x: 250, y: 992),
                 indicatorHitAreas: bars,
@@ -107,7 +98,7 @@ enum EdgePillDragPolicyTests {
             "expected a floating indicator to win over a floating window beneath it"
         )
 
-        assert(
+        check(
             EdgePillDragPolicy.floatingTarget(
                 at: CGPoint(x: 300, y: 700),
                 indicatorHitAreas: bars,
@@ -117,7 +108,7 @@ enum EdgePillDragPolicyTests {
             "expected a floating window to resolve its floating zone away from every indicator"
         )
 
-        assert(
+        check(
             EdgePillDragPolicy.floatingTarget(
                 at: CGPoint(x: 50, y: 50),
                 indicatorHitAreas: bars,
@@ -126,10 +117,5 @@ enum EdgePillDragPolicyTests {
             ) == nil,
             "expected no floating zone away from every indicator and floating window"
         )
-
-        if allPassed {
-            print("EdgePillDragPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

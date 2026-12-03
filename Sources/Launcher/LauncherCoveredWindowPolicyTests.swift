@@ -3,14 +3,10 @@ import CoreGraphics
 
 /// Simple assertions for LauncherCoveredWindowPolicy behavior.
 enum LauncherCoveredWindowPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func expect(_ actual: Set<Int>, _ expected: Set<Int>, _ label: String) {
+    static func run() {
+        func expect(_ actual: Set<Int>, _ expected: Set<Int>, _ label: String, line: UInt = #line) {
             if actual != expected {
-                print("LauncherCoveredWindowPolicyTests: \(label) failed\n  expected: \(expected)\n  actual:   \(actual)")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected)\n  actual:   \(actual)", line: line)
             }
         }
 
@@ -65,10 +61,9 @@ enum LauncherCoveredWindowPolicyTests {
         }
         let moved = launcher.offsetBy(dx: 0, dy: 200)
         let placed = Placement(frame: launcher, toleratedWindowNumbers: [10])
-        func expectDecision(_ actual: LauncherCoveredWindowPolicy.YieldDecision, _ expected: LauncherCoveredWindowPolicy.YieldDecision, _ label: String) {
+        func expectDecision(_ actual: LauncherCoveredWindowPolicy.YieldDecision, _ expected: LauncherCoveredWindowPolicy.YieldDecision, _ label: String, line: UInt = #line) {
             if actual != expected {
-                print("LauncherCoveredWindowPolicyTests: \(label) failed\n  expected: \(expected)\n  actual:   \(actual)")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected)\n  actual:   \(actual)", line: line)
             }
         }
         // First reading establishes the placement, tolerating whatever is beneath.
@@ -91,10 +86,5 @@ enum LauncherCoveredWindowPolicyTests {
             .keep(Placement(frame: moved, toleratedWindowNumbers: [11])),
             "moved-re-places"
         )
-
-        if allPassed {
-            print("LauncherCoveredWindowPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

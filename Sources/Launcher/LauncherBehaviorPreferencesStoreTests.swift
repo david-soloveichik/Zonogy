@@ -2,17 +2,7 @@ import Foundation
 
 /// Guardrail tests for Launcher preference defaults and persistence.
 enum LauncherBehaviorPreferencesStoreTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("LauncherBehaviorPreferencesStoreTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let defaults = UserDefaults.standard
         let autoShowKey = UserDefaultsKeys.launcherAutoShowForEmptyZones
         let shortcutTargetingKey = UserDefaultsKeys.launcherShortcutTargetsZoneWithActiveWindow
@@ -33,38 +23,33 @@ enum LauncherBehaviorPreferencesStoreTests {
         }
 
         defaults.removeObject(forKey: autoShowKey)
-        assert(
+        check(
             LauncherBehaviorPreferencesStore.loadAutoShowForEmptyZones(),
             "Launcher auto-show should default to enabled when unset"
         )
 
         LauncherBehaviorPreferencesStore.saveAutoShowForEmptyZones(false)
-        assert(
+        check(
             !LauncherBehaviorPreferencesStore.loadAutoShowForEmptyZones(),
             "saved Launcher auto-show preference should round-trip"
         )
 
         defaults.removeObject(forKey: shortcutTargetingKey)
-        assert(
+        check(
             !LauncherBehaviorPreferencesStore.loadShortcutTargetsZoneWithActiveWindow(),
             "Launcher shortcut targeting should default to disabled when unset"
         )
 
         LauncherBehaviorPreferencesStore.saveShortcutTargetsZoneWithActiveWindow(true)
-        assert(
+        check(
             LauncherBehaviorPreferencesStore.loadShortcutTargetsZoneWithActiveWindow(),
             "saved Launcher shortcut targeting preference should round-trip"
         )
 
         LauncherBehaviorPreferencesStore.saveShortcutTargetsZoneWithActiveWindow(false)
-        assert(
+        check(
             !LauncherBehaviorPreferencesStore.loadShortcutTargetsZoneWithActiveWindow(),
             "saved false Launcher shortcut targeting preference should round-trip"
         )
-
-        if allPassed {
-            print("LauncherBehaviorPreferencesStoreTests: all tests passed")
-        }
-        return allPassed
     }
 }

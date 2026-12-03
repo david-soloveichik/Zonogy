@@ -71,22 +71,17 @@ enum ZoneNavigationTests {
     private static let sT = screen(screenT, CGRect(x: 0, y: -1080, width: 1000, height: 1080))
     private static let sU = screen(screenU, CGRect(x: 0, y: 1080, width: 1000, height: 1080))
 
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assertSel(_ actual: ZoneNavigation.Selection?, _ expected: NavigableZoneIdentifier?, _ label: String) {
+    static func run() {
+        func assertSel(_ actual: ZoneNavigation.Selection?, _ expected: NavigableZoneIdentifier?, _ label: String, line: UInt = #line) {
             if actual?.id != expected {
-                print("ZoneNavigationTests: \(label) failed\n  expected: \(expected.map { String(describing: $0) } ?? "nil")\n  actual:   \(actual.map { String(describing: $0.id) } ?? "nil")")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected.map { String(describing: $0) } ?? "nil")\n  actual:   \(actual.map { String(describing: $0.id) } ?? "nil")", line: line)
             }
         }
 
-        func assertDir(_ source: CGRect, _ other: CGRect, _ expected: ZoneNavigationDirection, _ label: String) {
+        func assertDir(_ source: CGRect, _ other: CGRect, _ expected: ZoneNavigationDirection, _ label: String, line: UInt = #line) {
             let actual = ZoneNavigation.screenDirection(from: source, to: other)
             if actual != expected {
-                print("ZoneNavigationTests: \(label) failed (expected \(expected), got \(actual))")
-                allPassed = false
+                fail("\(label) failed (expected \(expected), got \(actual))", line: line)
             }
         }
 
@@ -400,10 +395,9 @@ enum ZoneNavigationTests {
 
         // MARK: The start zone (where a jump's first press acts): the focused zone leads when it
         // is navigable, then the targeted zone, then the fallback.
-        func assertId(_ actual: NavigableZoneIdentifier?, _ expected: NavigableZoneIdentifier?, _ label: String) {
+        func assertId(_ actual: NavigableZoneIdentifier?, _ expected: NavigableZoneIdentifier?, _ label: String, line: UInt = #line) {
             if actual != expected {
-                print("ZoneNavigationTests: \(label) failed\n  expected: \(expected.map { String(describing: $0) } ?? "nil")\n  actual:   \(actual.map { String(describing: $0) } ?? "nil")")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected.map { String(describing: $0) } ?? "nil")\n  actual:   \(actual.map { String(describing: $0) } ?? "nil")", line: line)
             }
         }
         func start(
@@ -418,10 +412,9 @@ enum ZoneNavigationTests {
         assertId(start(focused: nil, targeted: nil, fallback: nil), nil, "start: nothing resolves without a start")
 
         // MARK: Cell keys on a stacked screen select the zone at that cell.
-        func assertCell(_ actual: ZoneNavigation.CellSelection?, _ expected: ZoneNavigation.CellSelection?, _ label: String) {
+        func assertCell(_ actual: ZoneNavigation.CellSelection?, _ expected: ZoneNavigation.CellSelection?, _ label: String, line: UInt = #line) {
             if actual != expected {
-                print("ZoneNavigationTests: \(label) failed\n  expected: \(expected.map { String(describing: $0) } ?? "nil")\n  actual:   \(actual.map { String(describing: $0) } ?? "nil")")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected.map { String(describing: $0) } ?? "nil")\n  actual:   \(actual.map { String(describing: $0) } ?? "nil")", line: line)
             }
         }
         func cell(
@@ -496,10 +489,9 @@ enum ZoneNavigationTests {
         // MARK: The Add Zone key's side preference: stack into the selected zone's column only
         // when that zone is alone there and the column has room — a lone full-screen zone, a
         // stacked column, or a full side defers to the layout's fill order.
-        func assertSide(_ actual: ZoneSide?, _ expected: ZoneSide?, _ label: String) {
+        func assertSide(_ actual: ZoneSide?, _ expected: ZoneSide?, _ label: String, line: UInt = #line) {
             if actual != expected {
-                print("ZoneNavigationTests: \(label) failed (expected \(expected.map(\.rawValue) ?? "nil"), got \(actual.map(\.rawValue) ?? "nil"))")
-                allPassed = false
+                fail("\(label) failed (expected \(expected.map(\.rawValue) ?? "nil"), got \(actual.map(\.rawValue) ?? "nil"))", line: line)
             }
         }
         func addSide(_ side: ZoneSide, zones: Int, onSide: Int, capacity: Int) -> ZoneSide? {
@@ -519,10 +511,9 @@ enum ZoneNavigationTests {
         // one covering the removed frame outright — ties prefer the lower index, and a screen
         // left without tiling zones resolves nothing (the gesture ends rather than jumping
         // screens).
-        func assertReselect(_ actual: NavigableZoneIdentifier?, _ expected: NavigableZoneIdentifier?, _ label: String) {
+        func assertReselect(_ actual: NavigableZoneIdentifier?, _ expected: NavigableZoneIdentifier?, _ label: String, line: UInt = #line) {
             if actual != expected {
-                print("ZoneNavigationTests: \(label) failed (expected \(expected.map { String(describing: $0) } ?? "nil"), got \(actual.map { String(describing: $0) } ?? "nil"))")
-                allPassed = false
+                fail("\(label) failed (expected \(expected.map { String(describing: $0) } ?? "nil"), got \(actual.map { String(describing: $0) } ?? "nil"))", line: line)
             }
         }
         let removedBottomRight = CGRect(x: 520, y: 520, width: 480, height: 480)
@@ -562,10 +553,5 @@ enum ZoneNavigationTests {
             nil,
             "a screen without tiling zones resolves nothing (never jump screens)"
         )
-
-        if allPassed {
-            print("ZoneNavigationTests: all tests passed")
-        }
-        return allPassed
     }
 }

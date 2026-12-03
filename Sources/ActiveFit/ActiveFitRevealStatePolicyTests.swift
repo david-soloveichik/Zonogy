@@ -3,22 +3,12 @@ import Foundation
 
 /// Lightweight runtime assertions for ActiveFit reveal-state reuse decisions.
 enum ActiveFitRevealStatePolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("ActiveFitRevealStatePolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let tolerance: CGFloat = 1.0
         let revealFrame = CGRect(x: 823, y: 33, width: 1097, height: 895)
         let restFrame = CGRect(x: 1297, y: 33, width: 1097, height: 895)
 
-        assert(
+        check(
             !ActiveFitRevealStatePolicy.shouldReuseExistingRevealFrame(
                 existingRevealFrame: nil,
                 desiredRevealFrame: revealFrame,
@@ -28,7 +18,7 @@ enum ActiveFitRevealStatePolicyTests {
             "missing cached reveal frame should force a reveal move"
         )
 
-        assert(
+        check(
             ActiveFitRevealStatePolicy.shouldReuseExistingRevealFrame(
                 existingRevealFrame: revealFrame,
                 desiredRevealFrame: revealFrame,
@@ -38,7 +28,7 @@ enum ActiveFitRevealStatePolicyTests {
             "matching cached and actual reveal frames should reuse reveal state"
         )
 
-        assert(
+        check(
             !ActiveFitRevealStatePolicy.shouldReuseExistingRevealFrame(
                 existingRevealFrame: revealFrame,
                 desiredRevealFrame: revealFrame,
@@ -48,7 +38,7 @@ enum ActiveFitRevealStatePolicyTests {
             "rest-position actual frame should force reapplying reveal geometry"
         )
 
-        assert(
+        check(
             !ActiveFitRevealStatePolicy.shouldReuseExistingRevealFrame(
                 existingRevealFrame: revealFrame,
                 desiredRevealFrame: CGRect(x: 700, y: 33, width: 1097, height: 895),
@@ -64,7 +54,7 @@ enum ActiveFitRevealStatePolicyTests {
             currentScreenId: 11,
             currentZoneIndex: 1
         )
-        assert(
+        check(
             reassignedKey == ZoneKey(screenId: 11, index: 1),
             "rest transition should use the current assignment after zone reindexing"
         )
@@ -74,14 +64,9 @@ enum ActiveFitRevealStatePolicyTests {
             currentScreenId: nil,
             currentZoneIndex: nil
         )
-        assert(
+        check(
             fallbackKey == cachedKey,
             "rest transition should fall back to cached reveal state when current assignment is unavailable"
         )
-
-        if allPassed {
-            print("ActiveFitRevealStatePolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

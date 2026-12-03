@@ -4,14 +4,10 @@ import CoreGraphics
 /// Guardrail tests for `DockLocation`: locating the Dock among displays at every point of the
 /// auto-hide slide, and deriving its fully revealed frame. Frames are in accessibility coordinates.
 enum DockLocationTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func expect(_ condition: Bool, _ label: String) {
+    static func run() {
+        func expect(_ condition: Bool, _ label: String, line: UInt = #line) {
             if !condition {
-                print("DockLocationTests: \(label) failed")
-                allPassed = false
+                fail("\(label) failed", line: line)
             }
         }
 
@@ -79,18 +75,18 @@ enum DockLocationTests {
         do {
             let neighbour = display(CGRect(x: 1512, y: -200, width: 1920, height: 1080))  // midY 340 vs primary's 491
             let sideBySide = [primary, neighbour]
-            func check(_ list: CGRect, _ display: DockLocation.Display, _ edge: DockLocation.Edge, _ label: String) {
+            func checkLocation(_ list: CGRect, _ display: DockLocation.Display, _ edge: DockLocation.Edge, _ label: String) {
                 let location = resolve(list, item: nil, orientation: .vertical, displays: sideBySide)
                 expect(location?.display == display && location?.edge == edge, "shared boundary: \(label)")
             }
             // Right Dock on the primary (centered on y 491): revealed 10pt short of x 1512, mid-slide, hidden.
-            check(CGRect(x: 1466, y: 241, width: 36, height: 500), primary, .right, "primary right revealed")
-            check(CGRect(x: 1500, y: 241, width: 36, height: 500), primary, .right, "primary right mid-slide")
-            check(CGRect(x: 1512, y: 241, width: 36, height: 500), primary, .right, "primary right hidden")
+            checkLocation(CGRect(x: 1466, y: 241, width: 36, height: 500), primary, .right, "primary right revealed")
+            checkLocation(CGRect(x: 1500, y: 241, width: 36, height: 500), primary, .right, "primary right mid-slide")
+            checkLocation(CGRect(x: 1512, y: 241, width: 36, height: 500), primary, .right, "primary right hidden")
             // Left Dock on the neighbour (centered on y 340): revealed, mid-slide, hidden.
-            check(CGRect(x: 1522, y: 90, width: 36, height: 500), neighbour, .left, "neighbour left revealed")
-            check(CGRect(x: 1490, y: 90, width: 36, height: 500), neighbour, .left, "neighbour left mid-slide")
-            check(CGRect(x: 1476, y: 90, width: 36, height: 500), neighbour, .left, "neighbour left hidden")
+            checkLocation(CGRect(x: 1522, y: 90, width: 36, height: 500), neighbour, .left, "neighbour left revealed")
+            checkLocation(CGRect(x: 1490, y: 90, width: 36, height: 500), neighbour, .left, "neighbour left mid-slide")
+            checkLocation(CGRect(x: 1476, y: 90, width: 36, height: 500), neighbour, .left, "neighbour left hidden")
         }
 
         // Displays whose centers align across a shared boundary (equal height, side by side):
@@ -98,16 +94,16 @@ enum DockLocationTests {
         do {
             let neighbour = display(CGRect(x: 1512, y: 0, width: 1920, height: 982))
             let sideBySide = [primary, neighbour]
-            func check(_ list: CGRect, leaning lean: CGFloat, _ display: DockLocation.Display, _ edge: DockLocation.Edge, _ label: String) {
+            func checkLocation(_ list: CGRect, leaning lean: CGFloat, _ display: DockLocation.Display, _ edge: DockLocation.Edge, _ label: String) {
                 let item = CGRect(x: list.minX + lean, y: 300, width: 36, height: 27)
                 let location = resolve(list, item: item, orientation: .vertical, displays: sideBySide)
                 expect(location?.display == display && location?.edge == edge, "aligned centers: \(label)")
             }
             for (x, phase) in [(1466, "revealed"), (1500, "mid-slide"), (1512, "hidden")] {
-                check(CGRect(x: CGFloat(x), y: 241, width: 36, height: 500), leaning: 5, primary, .right, "primary right \(phase)")
+                checkLocation(CGRect(x: CGFloat(x), y: 241, width: 36, height: 500), leaning: 5, primary, .right, "primary right \(phase)")
             }
             for (x, phase) in [(1522, "revealed"), (1490, "mid-slide"), (1476, "hidden")] {
-                check(CGRect(x: CGFloat(x), y: 241, width: 36, height: 500), leaning: -5, neighbour, .left, "neighbour left \(phase)")
+                checkLocation(CGRect(x: CGFloat(x), y: 241, width: 36, height: 500), leaning: -5, neighbour, .left, "neighbour left \(phase)")
             }
             let revealed = resolve(CGRect(x: 1522, y: 241, width: 36, height: 500), item: CGRect(x: 1517, y: 300, width: 36, height: 27), orientation: .vertical, displays: sideBySide)
             expect(revealed?.revealedFrame == CGRect(x: 1512, y: 241, width: 41, height: 500), "aligned centers: neighbour left revealed frame")
@@ -116,10 +112,5 @@ enum DockLocationTests {
         // A frame away from every display edge cannot be located.
         expect(resolve(CGRect(x: 363, y: 500, width: 786, height: 36), item: nil) == nil, "frame in display interior resolves to nil")
         expect(resolve(CGRect(x: 363, y: 936, width: 786, height: 36), item: nil, displays: []) == nil, "no displays resolves to nil")
-
-        if allPassed {
-            print("DockLocationTests: all tests passed")
-        }
-        return allPassed
     }
 }

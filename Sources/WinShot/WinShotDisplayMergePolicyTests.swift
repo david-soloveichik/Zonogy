@@ -3,17 +3,7 @@ import Foundation
 
 /// Guardrail tests for merging a disconnected display's WinShot snapshots onto a neighbor.
 enum WinShotDisplayMergePolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("WinShotDisplayMergePolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         // MARK: Host display choice
 
         let removed = CGRect(x: 0, y: 0, width: 1000, height: 600)
@@ -22,32 +12,32 @@ enum WinShotDisplayMergePolicyTests {
         let cornerNeighbor = CGRect(x: 1000, y: 600, width: 500, height: 500) // touches at a corner only
         let farNeighbor = CGRect(x: 2000, y: 0, width: 1000, height: 600)     // 1000pt away
 
-        assert(
+        check(
             WinShotDisplayMergePolicy.hostScreenId(forRemovedFrame: removed, remainingFrames: [:]) == nil,
             "no remaining display means no host"
         )
-        assert(
+        check(
             WinShotDisplayMergePolicy.hostScreenId(
                 forRemovedFrame: removed,
                 remainingFrames: [1: rightNeighbor, 2: aboveNeighbor, 3: cornerNeighbor, 4: farNeighbor]
             ) == 2,
             "the display sharing the longest edge hosts the snapshots"
         )
-        assert(
+        check(
             WinShotDisplayMergePolicy.hostScreenId(
                 forRemovedFrame: removed,
                 remainingFrames: [1: rightNeighbor, 3: cornerNeighbor, 4: farNeighbor]
             ) == 1,
             "an edge-sharing display beats a corner-touching one"
         )
-        assert(
+        check(
             WinShotDisplayMergePolicy.hostScreenId(
                 forRemovedFrame: removed,
                 remainingFrames: [3: cornerNeighbor, 4: farNeighbor]
             ) == 3,
             "a touching display beats one that sits apart"
         )
-        assert(
+        check(
             WinShotDisplayMergePolicy.hostScreenId(
                 forRemovedFrame: removed,
                 remainingFrames: [4: farNeighbor, 5: CGRect(x: 0, y: 900, width: 1000, height: 600)]
@@ -55,7 +45,7 @@ enum WinShotDisplayMergePolicyTests {
             "among displays sitting apart, the nearest gap wins"
         )
         // Two full-height neighbors on either side (the middle display of a row is removed).
-        assert(
+        check(
             WinShotDisplayMergePolicy.hostScreenId(
                 forRemovedFrame: removed,
                 remainingFrames: [7: rightNeighbor, 6: CGRect(x: -1000, y: 0, width: 1000, height: 600)]
@@ -63,7 +53,7 @@ enum WinShotDisplayMergePolicyTests {
             "an equal shared edge breaks the tie toward the lowest display id"
         )
         // Equally far apart: the display facing the removed one across more of its width/height wins.
-        assert(
+        check(
             WinShotDisplayMergePolicy.hostScreenId(
                 forRemovedFrame: removed,
                 remainingFrames: [4: farNeighbor, 8: CGRect(x: 0, y: 1600, width: 1000, height: 600)]
@@ -100,7 +90,7 @@ enum WinShotDisplayMergePolicyTests {
         let hostLive = snapshot(screenId: 1, createdAt: base.addingTimeInterval(400))
         let hostOlder = snapshot(screenId: 1, createdAt: base.addingTimeInterval(200), supersededAt: base.addingTimeInterval(400))
 
-        assert(
+        check(
             snapshot(screenId: 1, createdAt: base, supersededAt: base).hasBeenSuperseded,
             "a snapshot superseded the instant it was created reads as superseded"
         )
@@ -112,24 +102,24 @@ enum WinShotDisplayMergePolicyTests {
             from: [1: [hostLive, hostOlder], 2: [removedLive, removedOlder]]
         )
         let merged = afterRemoval[1] ?? []
-        assert(afterRemoval[2] == nil, "the removed display no longer has a list of its own")
-        assert(
+        check(afterRemoval[2] == nil, "the removed display no longer has a list of its own")
+        check(
             merged.map(\.id) == [removedLive.id, hostLive.id, hostOlder.id, removedOlder.id],
             "merged list interleaves both displays newest-first by creation time"
         )
-        assert(
+        check(
             merged.first(where: { $0.id == removedLive.id })?.supersededAt == disconnectedAt,
             "the removed display's live arrangement ends at the disconnect"
         )
-        assert(
+        check(
             merged.first(where: { $0.id == removedOlder.id })?.supersededAt == base.addingTimeInterval(450),
             "an already superseded snapshot keeps its last-on-screen time"
         )
-        assert(
+        check(
             merged.first(where: { !$0.hasBeenSuperseded })?.id == hostLive.id && merged.first?.screenId == 2,
             "the host's live arrangement stays live behind the newer merged snapshot"
         )
-        assert(
+        check(
             merged.filter { $0.screenId == 2 }.allSatisfy(\.hasBeenSuperseded),
             "no merged snapshot reads as live on the host"
         )
@@ -141,7 +131,7 @@ enum WinShotDisplayMergePolicyTests {
             disconnectedAt: disconnectedAt,
             from: [2: [removedLive, removedOlder]]
         )
-        assert(
+        check(
             noHost[2]?.map(\.id) == [removedLive.id, removedOlder.id]
                 && noHost[2]?.first?.supersededAt == disconnectedAt,
             "without a host the snapshots stay put and the live arrangement still ends at the disconnect"
@@ -153,11 +143,11 @@ enum WinShotDisplayMergePolicyTests {
         let mergedStale = WinShotDisplayMergePolicy.lists(
             afterDisconnecting: 2, into: 1, disconnectedAt: disconnectedAt, from: [2: [staleFront]]
         )
-        assert(
+        check(
             mergedStale[1]?.first?.supersededAt == base.addingTimeInterval(50),
             "a stale front snapshot is not re-stamped at the disconnect"
         )
-        assert(
+        check(
             WinShotDisplayMergePolicy.lists(afterDisconnecting: 2, into: 1, disconnectedAt: disconnectedAt, from: [1: [hostLive]])[1]?.count == 1,
             "removing a display without snapshots leaves the host untouched"
         )
@@ -170,15 +160,15 @@ enum WinShotDisplayMergePolicyTests {
             afterConnecting: 2,
             from: [1: [hostWhileMerged] + merged]
         )
-        assert(
+        check(
             afterReconnect[2]?.map(\.id) == [removedLive.id, removedOlder.id],
             "a reconnected display gets back its own snapshots, newest-first"
         )
-        assert(
+        check(
             afterReconnect[1]?.map(\.id) == [hostWhileMerged.id, hostLive.id, hostOlder.id],
             "the host keeps its own snapshots, including those captured while hosting"
         )
-        assert(
+        check(
             WinShotDisplayMergePolicy.lists(afterConnecting: 3, from: [1: merged])[3] == nil,
             "a display with no snapshots anywhere gets no list"
         )
@@ -186,7 +176,7 @@ enum WinShotDisplayMergePolicyTests {
             afterConnecting: 2,
             from: [1: [removedOlder], 3: [removedLive]]
         )
-        assert(
+        check(
             scattered[2]?.map(\.id) == [removedLive.id, removedOlder.id] && scattered[1] == nil && scattered[3] == nil,
             "reconnecting gathers a display's snapshots from every list and drops emptied lists"
         )
@@ -197,26 +187,21 @@ enum WinShotDisplayMergePolicyTests {
         let cascaded = WinShotDisplayMergePolicy.lists(
             afterDisconnecting: 1, into: 3, disconnectedAt: base.addingTimeInterval(700), from: afterRemoval
         )
-        assert(
+        check(
             cascaded[3]?.first(where: { $0.id == hostLive.id })?.supersededAt == base.addingTimeInterval(700)
                 && cascaded[3]?.first(where: { $0.id == removedLive.id })?.supersededAt == disconnectedAt,
             "disconnecting a host stamps its own live arrangement, not the merged snapshot ahead of it"
         )
         let cascadeReconnect2 = WinShotDisplayMergePolicy.lists(afterConnecting: 2, from: cascaded)
-        assert(
+        check(
             cascadeReconnect2[2]?.map(\.id) == [removedLive.id, removedOlder.id]
                 && cascadeReconnect2[3]?.map(\.id) == [hostLive.id, hostOlder.id],
             "a display reconnecting after a cascade of merges reclaims its snapshots from the final host"
         )
         let cascadeReconnect1 = WinShotDisplayMergePolicy.lists(afterConnecting: 1, from: cascadeReconnect2)
-        assert(
+        check(
             cascadeReconnect1[1]?.map(\.id) == [hostLive.id, hostOlder.id] && cascadeReconnect1[3] == nil,
             "the intermediate host reclaims its own snapshots when it returns"
         )
-
-        if allPassed {
-            print("WinShotDisplayMergePolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

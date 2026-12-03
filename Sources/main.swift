@@ -7,13 +7,17 @@ import ApplicationServices
 setvbuf(stdout, nil, _IOLBF, 0)
 setvbuf(stderr, nil, _IOLBF, 0)
 
-// Parse command-line arguments
-let arguments = CommandLine.arguments
-if arguments.contains("--self-test") {
+// Guardrail tests run only in debug builds, so release builds can drop them. A release build still
+// recognizes the flag, so it exits instead of starting a second window manager.
+if CommandLine.arguments.contains("--self-test") {
+    #if DEBUG
     // Tests share Zonogy's preferences; keep what they log out of the user's log file.
     LogFile.setEnabled(false)
-    let allPassed = GuardrailTests.runAll()
-    exit(allPassed ? 0 : 1)
+    exit(GuardrailTests.runAll() ? 0 : 1)
+    #else
+    print("--self-test needs a debug build (swift build)")
+    exit(1)
+    #endif
 }
 
 Logger.debug("\(AppVersion.preferencesDisplayString) starting")

@@ -2,17 +2,7 @@ import CoreGraphics
 
 /// Guardrail tests for mapping the active managed window to a targeted destination.
 enum ActiveWindowTargetResolverTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("ActiveWindowTargetResolverTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let screen1: CGDirectDisplayID = 1
         let screen2: CGDirectDisplayID = 2
         let currentTarget = TargetedZoneManager.TargetedDestination.tiled(
@@ -24,7 +14,7 @@ enum ActiveWindowTargetResolverTests {
                 currentTarget: currentTarget,
                 activeWindow: .init(screenId: screen2, zoneIndex: 1, isInFloatingZone: false)
             )
-            assert(
+            check(
                 result == .tiled(ZoneKey(screenId: screen2, index: 1)),
                 "active tiled window should resolve to its zone"
             )
@@ -35,7 +25,7 @@ enum ActiveWindowTargetResolverTests {
                 currentTarget: currentTarget,
                 activeWindow: .init(screenId: screen2, zoneIndex: nil, isInFloatingZone: true)
             )
-            assert(
+            check(
                 result == .floating(screenId: screen2),
                 "active floating window should resolve to the floating zone"
             )
@@ -46,15 +36,10 @@ enum ActiveWindowTargetResolverTests {
                 currentTarget: currentTarget,
                 activeWindow: nil
             )
-            assert(
+            check(
                 result == currentTarget,
                 "missing active managed window should preserve the current target"
             )
         }
-
-        if allPassed {
-            print("ActiveWindowTargetResolverTests: all tests passed")
-        }
-        return allPassed
     }
 }

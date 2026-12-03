@@ -3,16 +3,14 @@ import CoreGraphics
 
 /// Lightweight assertions for the edge-pill drop-rescue dead band.
 enum EdgePillDropRescuePolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
+    static func run() {
         func assertBand(
             cursor: CGFloat,
             edge: CGFloat,
             interiorIsBelowEdge: Bool,
             expected: Bool,
-            label: String
+            label: String,
+            line: UInt = #line
         ) {
             let actual = EdgePillDropRescuePolicy.isInDeadBand(
                 cursor: cursor,
@@ -20,8 +18,7 @@ enum EdgePillDropRescuePolicyTests {
                 interiorIsBelowEdge: interiorIsBelowEdge
             )
             if actual != expected {
-                print("EdgePillDropRescuePolicyTests: \(label) failed (expected \(expected), got \(actual))")
-                allPassed = false
+                fail("\(label) failed (expected \(expected), got \(actual))", line: line)
             }
         }
 
@@ -44,10 +41,5 @@ enum EdgePillDropRescuePolicyTests {
                    label: "pinned cursor just inside left edge rescues")
         assertBand(cursor: -2136, edge: -2141, interiorIsBelowEdge: false, expected: false,
                    label: "cursor in the left pill interior uses the AppKit path")
-
-        if allPassed {
-            print("EdgePillDropRescuePolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

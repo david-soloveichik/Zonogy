@@ -3,14 +3,10 @@ import CoreGraphics
 
 /// Simple assertions for FloatingZoneOverlapPolicy behavior.
 enum FloatingZoneOverlapPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assertEqual(_ actual: Bool, _ expected: Bool, label: String) {
+    static func run() {
+        func assertEqual(_ actual: Bool, _ expected: Bool, label: String, line: UInt = #line) {
             guard actual == expected else {
-                print("FloatingZoneOverlapPolicyTests: \(label) failed\n  expected: \(expected)\n  actual:   \(actual)")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected)\n  actual:   \(actual)", line: line)
                 return
             }
         }
@@ -44,10 +40,5 @@ enum FloatingZoneOverlapPolicyTests {
             )
             assertEqual(overlaps, false, label: "zone-frame-not-revealed-window-frame")
         }
-
-        if allPassed {
-            print("FloatingZoneOverlapPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

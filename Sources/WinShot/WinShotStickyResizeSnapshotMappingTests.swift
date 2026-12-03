@@ -2,17 +2,7 @@ import CoreGraphics
 
 /// Guardrail tests for WinShot Sticky Resize snapshot save/restore mapping.
 enum WinShotStickyResizeSnapshotMappingTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("WinShotStickyResizeSnapshotMappingTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         func identity(_ windowId: Int) -> WindowIdentity {
             WindowIdentity(
                 windowId: windowId,
@@ -34,7 +24,7 @@ enum WinShotStickyResizeSnapshotMappingTests {
                 999: CGSize(width: 400, height: 300),
             ]
         )
-        assert(
+        check(
             snapshotSizes == [
                 1: CGSize(width: 1200, height: 900),
                 3: CGSize(width: 800, height: 700),
@@ -53,17 +43,12 @@ enum WinShotStickyResizeSnapshotMappingTests {
                 3: 3003,
             ]
         )
-        assert(
+        check(
             restoredSizes == [
                 1001: CGSize(width: 1200, height: 900),
                 3003: CGSize(width: 800, height: 700),
             ],
             "snapshot restore mapping should transfer remembered sizes onto the currently matched windows"
         )
-
-        if allPassed {
-            print("WinShotStickyResizeSnapshotMappingTests: all tests passed")
-        }
-        return allPassed
     }
 }

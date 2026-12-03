@@ -2,17 +2,7 @@ import CoreGraphics
 
 /// Guardrail tests for Launcher shortcut active-window targeting policy.
 enum LauncherShortcutTargetPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("LauncherShortcutTargetPolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let screen1: CGDirectDisplayID = 1
         let screen2: CGDirectDisplayID = 2
         let currentTarget = TargetedZoneManager.TargetedDestination.tiled(
@@ -25,7 +15,7 @@ enum LauncherShortcutTargetPolicyTests {
                 shortcutTargetsZoneWithActiveWindow: false,
                 activeWindow: .init(screenId: screen2, zoneIndex: 1, isInFloatingZone: false)
             )
-            assert(
+            check(
                 result == currentTarget,
                 "disabled Launcher shortcut retargeting should preserve the current target"
             )
@@ -37,7 +27,7 @@ enum LauncherShortcutTargetPolicyTests {
                 shortcutTargetsZoneWithActiveWindow: true,
                 activeWindow: .init(screenId: screen2, zoneIndex: 1, isInFloatingZone: false)
             )
-            assert(
+            check(
                 result == .tiled(ZoneKey(screenId: screen2, index: 1)),
                 "enabled Launcher shortcut retargeting should use the active tiled window"
             )
@@ -49,7 +39,7 @@ enum LauncherShortcutTargetPolicyTests {
                 shortcutTargetsZoneWithActiveWindow: true,
                 activeWindow: .init(screenId: screen2, zoneIndex: nil, isInFloatingZone: true)
             )
-            assert(
+            check(
                 result == .floating(screenId: screen2),
                 "enabled Launcher shortcut retargeting should use the active floating window"
             )
@@ -61,7 +51,7 @@ enum LauncherShortcutTargetPolicyTests {
                 shortcutTargetsZoneWithActiveWindow: true,
                 activeWindow: nil
             )
-            assert(
+            check(
                 result == currentTarget,
                 "missing active managed window should preserve the current target"
             )
@@ -93,7 +83,7 @@ enum LauncherShortcutTargetPolicyTests {
                 },
                 activeWindow: .init(screenId: screen2, zoneIndex: 1, isInFloatingZone: false)
             )
-            assert(
+            check(
                 firstPressTarget == originalTarget
                     && secondPressResolution?.nextTarget == activeTarget
                     && thirdPressResolution?.nextTarget == originalTarget,
@@ -107,7 +97,7 @@ enum LauncherShortcutTargetPolicyTests {
                 existingSession: nil,
                 activeWindow: .init(screenId: screen2, zoneIndex: 1, isInFloatingZone: false)
             )
-            assert(
+            check(
                 result?.originalTarget == originalTarget && result?.nextTarget == activeTarget,
                 "first repeated shortcut press should jump from the original target to the active window target"
             )
@@ -122,7 +112,7 @@ enum LauncherShortcutTargetPolicyTests {
                 ),
                 activeWindow: .init(screenId: screen2, zoneIndex: 1, isInFloatingZone: false)
             )
-            assert(
+            check(
                 result?.originalTarget == originalTarget && result?.nextTarget == originalTarget,
                 "repeated shortcut press from the active window side should toggle back to the original target"
             )
@@ -138,7 +128,7 @@ enum LauncherShortcutTargetPolicyTests {
                 ),
                 activeWindow: .init(screenId: screen2, zoneIndex: nil, isInFloatingZone: true)
             )
-            assert(
+            check(
                 result?.originalTarget == originalTarget && result?.nextTarget == refreshedActiveTarget,
                 "returning to the original target should let the next press use the latest active window destination"
             )
@@ -150,7 +140,7 @@ enum LauncherShortcutTargetPolicyTests {
                 existingSession: nil,
                 activeWindow: nil
             )
-            assert(
+            check(
                 result == nil,
                 "missing active managed window should make repeated shortcut presses a no-op"
             )
@@ -162,15 +152,10 @@ enum LauncherShortcutTargetPolicyTests {
                 existingSession: nil,
                 activeWindow: .init(screenId: screen1, zoneIndex: 2, isInFloatingZone: false)
             )
-            assert(
+            check(
                 result == nil,
                 "repeated shortcut presses should no-op when the active window target already matches the current target"
             )
         }
-
-        if allPassed {
-            print("LauncherShortcutTargetPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

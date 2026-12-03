@@ -3,14 +3,10 @@ import CoreGraphics
 
 /// Simple assertions for PlaceholderPassThroughPolicy behavior.
 enum PlaceholderPassThroughPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assertEqual(_ actual: [CGRect], _ expected: [CGRect], label: String) {
+    static func run() {
+        func assertEqual(_ actual: [CGRect], _ expected: [CGRect], label: String, line: UInt = #line) {
             guard actual == expected else {
-                print("PlaceholderPassThroughPolicyTests: \(label) failed\n  expected: \(expected)\n  actual:   \(actual)")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected)\n  actual:   \(actual)", line: line)
                 return
             }
         }
@@ -320,9 +316,8 @@ enum PlaceholderPassThroughPolicyTests {
                 PlaceholderPassThroughPolicy.WindowHole(windowNumber: 7, rect: CGRect(x: 300, y: 300, width: 200, height: 200))
             ]
             guard holes.windows == expectedWindows, holes.icons.count == 2, !holes.isEmpty else {
-                print("PlaceholderPassThroughPolicyTests: windows-and-icons-split failed: \(holes)")
-                allPassed = false
-                return false
+                fail("windows-and-icons-split failed: \(holes)")
+                return
             }
         }
 
@@ -344,15 +339,9 @@ enum PlaceholderPassThroughPolicyTests {
                 zonogyPid: zonogyPid
             )
             guard actual == predicted else {
-                print("PlaceholderPassThroughPolicyTests: predicted-matches-actual failed")
-                allPassed = false
-                return false
+                fail("predicted-matches-actual failed")
+                return
             }
         }
-
-        if allPassed {
-            print("PlaceholderPassThroughPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

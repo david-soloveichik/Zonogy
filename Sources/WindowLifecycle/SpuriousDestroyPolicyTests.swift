@@ -2,19 +2,9 @@ import Foundation
 
 /// Guardrail tests for `SpuriousDestroyPolicy`.
 enum SpuriousDestroyPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("SpuriousDestroyPolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         // Window gone -> prune, regardless of any (stale) element state.
-        assert(
+        check(
             SpuriousDestroyPolicy.resolve(
                 windowStillListed: false,
                 currentElementResolves: false,
@@ -23,7 +13,7 @@ enum SpuriousDestroyPolicyTests {
             ) == .prune,
             "a window absent from the WindowServer should prune"
         )
-        assert(
+        check(
             SpuriousDestroyPolicy.resolve(
                 windowStillListed: false,
                 currentElementResolves: true,
@@ -35,7 +25,7 @@ enum SpuriousDestroyPolicyTests {
 
         // Window present and the element we hold still resolves -> keep it. This covers a
         // purely spurious destroy where the *same* element remains valid (no replacement).
-        assert(
+        check(
             SpuriousDestroyPolicy.resolve(
                 windowStillListed: true,
                 currentElementResolves: true,
@@ -44,7 +34,7 @@ enum SpuriousDestroyPolicyTests {
             ) == .keepCurrentElement,
             "a still-valid current element should be kept (same-element spurious destroy)"
         )
-        assert(
+        check(
             SpuriousDestroyPolicy.resolve(
                 windowStillListed: true,
                 currentElementResolves: true,
@@ -55,7 +45,7 @@ enum SpuriousDestroyPolicyTests {
         )
 
         // Window present, our element dead, a fresh element exists -> rebind (element recycle).
-        assert(
+        check(
             SpuriousDestroyPolicy.resolve(
                 windowStillListed: true,
                 currentElementResolves: false,
@@ -66,7 +56,7 @@ enum SpuriousDestroyPolicyTests {
         )
 
         // Window present but AX is temporarily unable to provide a complete result -> defer.
-        assert(
+        check(
             SpuriousDestroyPolicy.resolve(
                 windowStillListed: true,
                 currentElementResolves: false,
@@ -78,7 +68,7 @@ enum SpuriousDestroyPolicyTests {
 
         // A complete AX enumeration can override a stale WindowServer record only when the
         // lookup follows an explicit destroy notification. Generic liveness reads stay conservative.
-        assert(
+        check(
             SpuriousDestroyPolicy.resolve(
                 windowStillListed: true,
                 currentElementResolves: false,
@@ -87,7 +77,7 @@ enum SpuriousDestroyPolicyTests {
             ) == .prune,
             "explicit AX destruction plus confirmed AX absence should prune a retained WindowServer entry"
         )
-        assert(
+        check(
             SpuriousDestroyPolicy.resolve(
                 windowStillListed: true,
                 currentElementResolves: false,
@@ -96,10 +86,5 @@ enum SpuriousDestroyPolicyTests {
             ) == .preserve,
             "generic AX absence should remain non-destructive while WindowServer lists the window"
         )
-
-        if allPassed {
-            print("SpuriousDestroyPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

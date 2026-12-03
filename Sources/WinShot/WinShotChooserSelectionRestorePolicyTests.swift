@@ -2,28 +2,18 @@ import Foundation
 
 /// Guardrail tests for WinShot chooser in-place selection restoration.
 enum WinShotChooserSelectionRestorePolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("WinShotChooserSelectionRestorePolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let a = UUID(), b = UUID(), c = UUID(), d = UUID()
 
         // Selected snapshot survives: follow it to its new index.
-        assert(
+        check(
             WinShotChooserSelectionRestorePolicy.restoredSelectionIndex(
                 previousSelectedId: c, previousSelectedIndex: 2, newSnapshotIds: [a, b, c]
             ) == 2,
             "surviving selection should map to its new index"
         )
         // ...even when its index shifted (a newer snapshot was inserted at the front).
-        assert(
+        check(
             WinShotChooserSelectionRestorePolicy.restoredSelectionIndex(
                 previousSelectedId: b, previousSelectedIndex: 0, newSnapshotIds: [d, a, b, c]
             ) == 2,
@@ -31,7 +21,7 @@ enum WinShotChooserSelectionRestorePolicyTests {
         )
 
         // Selected snapshot deleted: stay at the same position (now the next/adjacent one).
-        assert(
+        check(
             WinShotChooserSelectionRestorePolicy.restoredSelectionIndex(
                 previousSelectedId: b, previousSelectedIndex: 1, newSnapshotIds: [a, c, d]
             ) == 1,
@@ -39,7 +29,7 @@ enum WinShotChooserSelectionRestorePolicyTests {
         )
 
         // Deleted the last (oldest) snapshot: clamp to the new last index.
-        assert(
+        check(
             WinShotChooserSelectionRestorePolicy.restoredSelectionIndex(
                 previousSelectedId: c, previousSelectedIndex: 2, newSnapshotIds: [a, b]
             ) == 1,
@@ -47,7 +37,7 @@ enum WinShotChooserSelectionRestorePolicyTests {
         )
 
         // No previous selection info: default to the newest.
-        assert(
+        check(
             WinShotChooserSelectionRestorePolicy.restoredSelectionIndex(
                 previousSelectedId: nil, previousSelectedIndex: nil, newSnapshotIds: [a, b]
             ) == 0,
@@ -55,16 +45,11 @@ enum WinShotChooserSelectionRestorePolicyTests {
         )
 
         // Empty new list: nothing to select.
-        assert(
+        check(
             WinShotChooserSelectionRestorePolicy.restoredSelectionIndex(
                 previousSelectedId: a, previousSelectedIndex: 0, newSnapshotIds: []
             ) == nil,
             "empty snapshot list should return nil"
         )
-
-        if allPassed {
-            print("WinShotChooserSelectionRestorePolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

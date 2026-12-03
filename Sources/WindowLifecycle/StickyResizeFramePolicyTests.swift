@@ -2,17 +2,7 @@ import CoreGraphics
 
 /// Lightweight runtime assertions for Sticky Resize tiled-frame selection.
 enum StickyResizeFramePolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("StickyResizeFramePolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let zoneFrame = CGRect(x: 8, y: 8, width: 952, height: 1064)
         let rememberedSize = CGSize(width: 1200, height: 900)
 
@@ -22,8 +12,8 @@ enum StickyResizeFramePolicyTests {
             stickyResizeEnabled: true,
             isActive: false
         )
-        assert(inactive.frame == zoneFrame, "inactive windows should stay at the zone frame")
-        assert(!inactive.usesRememberedSize, "inactive windows should not use the remembered size")
+        check(inactive.frame == zoneFrame, "inactive windows should stay at the zone frame")
+        check(!inactive.usesRememberedSize, "inactive windows should not use the remembered size")
 
         let disabled = StickyResizeFramePolicy.nonRevealedFrame(
             zoneFrame: zoneFrame,
@@ -31,8 +21,8 @@ enum StickyResizeFramePolicyTests {
             stickyResizeEnabled: false,
             isActive: true
         )
-        assert(disabled.frame == zoneFrame, "Sticky Resize disabled should use the zone frame")
-        assert(!disabled.usesRememberedSize, "Sticky Resize disabled should ignore remembered sizes")
+        check(disabled.frame == zoneFrame, "Sticky Resize disabled should use the zone frame")
+        check(!disabled.usesRememberedSize, "Sticky Resize disabled should ignore remembered sizes")
 
         let active = StickyResizeFramePolicy.nonRevealedFrame(
             zoneFrame: zoneFrame,
@@ -40,9 +30,9 @@ enum StickyResizeFramePolicyTests {
             stickyResizeEnabled: true,
             isActive: true
         )
-        assert(active.frame.origin == zoneFrame.origin, "remembered active frame should stay anchored to the zone origin")
-        assert(active.frame.size == rememberedSize, "remembered active frame should use the remembered size")
-        assert(active.usesRememberedSize, "active Sticky Resize windows should report remembered-size usage")
+        check(active.frame.origin == zoneFrame.origin, "remembered active frame should stay anchored to the zone origin")
+        check(active.frame.size == rememberedSize, "remembered active frame should use the remembered size")
+        check(active.usesRememberedSize, "active Sticky Resize windows should report remembered-size usage")
 
         let invalidRememberedSize = StickyResizeFramePolicy.nonRevealedFrame(
             zoneFrame: zoneFrame,
@@ -50,14 +40,9 @@ enum StickyResizeFramePolicyTests {
             stickyResizeEnabled: true,
             isActive: true
         )
-        assert(
+        check(
             invalidRememberedSize.frame == zoneFrame,
             "invalid remembered sizes should fall back to the zone frame"
         )
-
-        if allPassed {
-            print("StickyResizeFramePolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

@@ -2,45 +2,35 @@ import Foundation
 
 /// Lightweight runtime assertions for the hold-to-perform-both shortcut semantics.
 enum ShortcutHoldPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("ShortcutHoldPolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let vacated = ShortcutHoldPolicy.VacatedZone(screenId: 1, zoneIndex: 2, windowId: 42)
 
-        assert(
+        check(
             ShortcutHoldPolicy.followUp(for: .clearedZones(screenId: 7)) == .resetZonesAfterClear(screenId: 7),
             "a clear press should arm a reset follow-up on the same display"
         )
-        assert(
+        check(
             ShortcutHoldPolicy.followUp(for: .resetZones) == nil,
             "a press that already reset should arm nothing"
         )
-        assert(
+        check(
             ShortcutHoldPolicy.followUp(for: .removedZone) == nil,
             "a press that already removed a zone should arm nothing"
         )
-        assert(
+        check(
             ShortcutHoldPolicy.followUp(for: .minimizedWindow(vacatedZone: vacated)) == .removeVacatedZone(vacated),
             "minimizing a tiled window should arm removal of its vacated zone"
         )
-        assert(
+        check(
             ShortcutHoldPolicy.followUp(for: .minimizedWindow(vacatedZone: nil)) == nil,
             "minimizing a floating or unzoned window should arm nothing"
         )
-        assert(
+        check(
             ShortcutHoldPolicy.followUp(for: .noAction) == nil,
             "a press that did nothing should arm nothing"
         )
 
-        assert(
+        check(
             ShortcutHoldPolicy.removeVacatedZoneAllowed(
                 zoneCountOnScreen: 2,
                 vacatedZoneIsEmpty: true,
@@ -50,7 +40,7 @@ enum ShortcutHoldPolicyTests {
             ),
             "an empty vacated zone should be removable"
         )
-        assert(
+        check(
             !ShortcutHoldPolicy.removeVacatedZoneAllowed(
                 zoneCountOnScreen: 1,
                 vacatedZoneIsEmpty: true,
@@ -60,7 +50,7 @@ enum ShortcutHoldPolicyTests {
             ),
             "the display's only zone should never be removed"
         )
-        assert(
+        check(
             ShortcutHoldPolicy.removeVacatedZoneAllowed(
                 zoneCountOnScreen: 3,
                 vacatedZoneIsEmpty: false,
@@ -70,7 +60,7 @@ enum ShortcutHoldPolicyTests {
             ),
             "a zone bookkept to the minimizing window that AX confirms minimized should be removable"
         )
-        assert(
+        check(
             !ShortcutHoldPolicy.removeVacatedZoneAllowed(
                 zoneCountOnScreen: 3,
                 vacatedZoneIsEmpty: false,
@@ -80,7 +70,7 @@ enum ShortcutHoldPolicyTests {
             ),
             "a zone whose window declined or has not completed the minimize should not be removed"
         )
-        assert(
+        check(
             !ShortcutHoldPolicy.removeVacatedZoneAllowed(
                 zoneCountOnScreen: 3,
                 vacatedZoneIsEmpty: false,
@@ -90,10 +80,5 @@ enum ShortcutHoldPolicyTests {
             ),
             "a zone re-occupied by a different window should not be removed"
         )
-
-        if allPassed {
-            print("ShortcutHoldPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

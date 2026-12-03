@@ -3,22 +3,12 @@ import CoreGraphics
 
 /// Guardrails for routing arrivals, all-full-screen deferral, and native Space restoration.
 enum FullScreenPlacementPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("FullScreenPlacementPolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let screenA: CGDirectDisplayID = 1
         let screenB: CGDirectDisplayID = 2
 
         // Origin not paused → proceed (defer-or-not is decided elsewhere).
-        assert(
+        check(
             FullScreenPlacementPolicy.decide(
                 originScreenId: screenA,
                 originIsPausedForFullScreen: false,
@@ -30,7 +20,7 @@ enum FullScreenPlacementPolicyTests {
         )
 
         // Origin missing (unknown screen) → proceed normally.
-        assert(
+        check(
             FullScreenPlacementPolicy.decide(
                 originScreenId: nil,
                 originIsPausedForFullScreen: true,
@@ -42,7 +32,7 @@ enum FullScreenPlacementPolicyTests {
         )
 
         // A non-native presentation leaves the other display available for arrivals.
-        assert(
+        check(
             FullScreenPlacementPolicy.decide(
                 originScreenId: screenA,
                 originIsPausedForFullScreen: true,
@@ -54,7 +44,7 @@ enum FullScreenPlacementPolicyTests {
         )
 
         // Origin paused, native, target nil → defer.
-        assert(
+        check(
             FullScreenPlacementPolicy.decide(
                 originScreenId: screenA,
                 originIsPausedForFullScreen: true,
@@ -66,7 +56,7 @@ enum FullScreenPlacementPolicyTests {
         )
 
         // Origin paused, native, target on the same paused screen → defer (must be different screen).
-        assert(
+        check(
             FullScreenPlacementPolicy.decide(
                 originScreenId: screenA,
                 originIsPausedForFullScreen: true,
@@ -78,7 +68,7 @@ enum FullScreenPlacementPolicyTests {
         )
 
         // Origin paused, native, target on a different but also-paused screen (all-FS fallback) → defer.
-        assert(
+        check(
             FullScreenPlacementPolicy.decide(
                 originScreenId: screenA,
                 originIsPausedForFullScreen: true,
@@ -90,7 +80,7 @@ enum FullScreenPlacementPolicyTests {
         )
 
         // Origin paused, native, target on a different non-paused screen → partial pause.
-        assert(
+        check(
             FullScreenPlacementPolicy.decide(
                 originScreenId: screenA,
                 originIsPausedForFullScreen: true,
@@ -105,7 +95,7 @@ enum FullScreenPlacementPolicyTests {
         // A non-native target still has a regular Space, but remains paused for placement.
         for (origin, target) in [(screenA, screenB), (screenB, screenA)] {
             for native in [false, true] {
-                assert(
+                check(
                     FullScreenPlacementPolicy.decide(
                         originScreenId: origin,
                         originIsPausedForFullScreen: true,
@@ -121,7 +111,7 @@ enum FullScreenPlacementPolicyTests {
                 let expected: FullScreenPlacementOutcome = native
                     ? .placeAndRestoreNativeFullScreenSpace(originScreenId: origin)
                     : .proceedNormally
-                assert(
+                check(
                     FullScreenPlacementPolicy.decide(
                         originScreenId: origin,
                         originIsPausedForFullScreen: true,
@@ -137,7 +127,7 @@ enum FullScreenPlacementPolicyTests {
         // Native exit can clear the tracker before its Space switch ends. Destination
         // unavailability must win even when the origin appears regular or is unknown.
         for origin: CGDirectDisplayID? in [screenA, nil] {
-            assert(
+            check(
                 FullScreenPlacementPolicy.decide(
                     originScreenId: origin,
                     originIsPausedForFullScreen: false,
@@ -148,10 +138,5 @@ enum FullScreenPlacementPolicyTests {
                 "an unavailable destination must defer even without a paused origin"
             )
         }
-
-        if allPassed {
-            print("FullScreenPlacementPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

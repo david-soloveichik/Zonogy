@@ -3,17 +3,7 @@ import Foundation
 
 /// Guardrail tests for the tiling-zone occupant ordering that drives the chooser's top app-icon row.
 enum WinShotSnapshotOccupantOrderTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("WinShotSnapshotOccupantOrderTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         func identity(_ windowId: Int) -> WindowIdentity {
             WindowIdentity(
                 windowId: windowId,
@@ -43,20 +33,15 @@ enum WinShotSnapshotOccupantOrderTests {
 
         // Tiling zones in ascending index order; the floating-zone occupant is excluded (it is shown
         // on a separate row).
-        assert(snapshot(zones: [3: 30, 1: 10, 2: 20], floating: 99).tilingOccupantsByZoneOrder.map(\.windowId) == [10, 20, 30],
+        check(snapshot(zones: [3: 30, 1: 10, 2: 20], floating: 99).tilingOccupantsByZoneOrder.map(\.windowId) == [10, 20, 30],
                "tiling zones ascending by index, floating occupant excluded")
 
         // No floating occupant: tiling zones in ascending order.
-        assert(snapshot(zones: [2: 20, 1: 10], floating: nil).tilingOccupantsByZoneOrder.map(\.windowId) == [10, 20],
+        check(snapshot(zones: [2: 20, 1: 10], floating: nil).tilingOccupantsByZoneOrder.map(\.windowId) == [10, 20],
                "tiling zones ascending by index")
 
         // Floating-only snapshot has no tiling occupants.
-        assert(snapshot(zones: [:], floating: 99).tilingOccupantsByZoneOrder.isEmpty,
+        check(snapshot(zones: [:], floating: 99).tilingOccupantsByZoneOrder.isEmpty,
                "floating-only snapshot has no tiling occupants")
-
-        if allPassed {
-            print("WinShotSnapshotOccupantOrderTests: all tests passed")
-        }
-        return allPassed
     }
 }

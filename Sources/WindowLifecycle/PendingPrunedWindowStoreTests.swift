@@ -2,17 +2,7 @@ import Foundation
 
 /// Guardrail tests for deferred-prune bookkeeping and per-process clearing rules.
 enum PendingPrunedWindowStoreTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("PendingPrunedWindowStoreTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let pidA: pid_t = 101
         let pidB: pid_t = 202
         let date1 = Date(timeIntervalSince1970: 100)
@@ -36,12 +26,12 @@ enum PendingPrunedWindowStoreTests {
             )
             let restored = store.restoreMatch(for: identifier)
 
-            assert(restored?.identifier == identifier, "restore should return the matching identifier")
-            assert(restored?.windowId == 7, "restore should preserve the original window id")
-            assert(restored?.lastActiveTime == date1, "restore should preserve recency metadata")
-            assert(restored?.preferredDestination == destination, "restore should preserve the original preferred destination")
-            assert(restored?.frame == frame, "restore should preserve the staged frame")
-            assert(store.restoreMatch(for: identifier) == nil, "restored entry should be removed from the store")
+            check(restored?.identifier == identifier, "restore should return the matching identifier")
+            check(restored?.windowId == 7, "restore should preserve the original window id")
+            check(restored?.lastActiveTime == date1, "restore should preserve recency metadata")
+            check(restored?.preferredDestination == destination, "restore should preserve the original preferred destination")
+            check(restored?.frame == frame, "restore should preserve the staged frame")
+            check(store.restoreMatch(for: identifier) == nil, "restored entry should be removed from the store")
         }
 
         do {
@@ -64,9 +54,9 @@ enum PendingPrunedWindowStoreTests {
             )
 
             let restored = store.restoreMatch(for: identifier)
-            assert(restored?.windowId == 9, "staging the same identifier again should replace the old window id")
-            assert(restored?.lastActiveTime == date2, "staging the same identifier again should replace recency metadata")
-            assert(restored?.preferredDestination == .floating(screenId: 2), "staging the same identifier again should replace preferred destination")
+            check(restored?.windowId == 9, "staging the same identifier again should replace the old window id")
+            check(restored?.lastActiveTime == date2, "staging the same identifier again should replace recency metadata")
+            check(restored?.preferredDestination == .floating(screenId: 2), "staging the same identifier again should replace preferred destination")
         }
 
         do {
@@ -79,14 +69,14 @@ enum PendingPrunedWindowStoreTests {
             store.stage(identifier: samePidB, windowId: 4, lastActiveTime: nil, preferredDestination: .floating(screenId: 4), frame: nil)
             store.stage(identifier: otherPid, windowId: 5, lastActiveTime: date2, preferredDestination: .tiled(ZoneKey(screenId: 5, index: 1)), frame: nil)
 
-            assert(store.hasEntries(forPid: pidA), "store should report pending entries for pid A")
-            assert(store.hasEntries(forPid: pidB), "store should report pending entries for pid B")
+            check(store.hasEntries(forPid: pidA), "store should report pending entries for pid A")
+            check(store.hasEntries(forPid: pidB), "store should report pending entries for pid B")
 
             let cleared = store.clear(forPid: pidA)
-            assert(cleared.map(\.windowId) == [3, 4], "clearing a pid should remove only that pid's pending entries")
-            assert(!store.hasEntries(forPid: pidA), "clearing a pid should exhaust that pid's entries")
-            assert(store.hasEntries(forPid: pidB), "clearing one pid should not affect another pid")
-            assert(store.restoreMatch(for: otherPid)?.windowId == 5, "entries for other pids should remain restorable")
+            check(cleared.map(\.windowId) == [3, 4], "clearing a pid should remove only that pid's pending entries")
+            check(!store.hasEntries(forPid: pidA), "clearing a pid should exhaust that pid's entries")
+            check(store.hasEntries(forPid: pidB), "clearing one pid should not affect another pid")
+            check(store.restoreMatch(for: otherPid)?.windowId == 5, "entries for other pids should remain restorable")
         }
 
         do {
@@ -121,14 +111,9 @@ enum PendingPrunedWindowStoreTests {
             )
 
             let cleared = store.clearForNewManagedWindow(pid: pidA, now: now, graceInterval: 2.0)
-            assert(cleared.map(\.windowId) == [12], "new-window cleanup should clear old entries for the pid")
-            assert(store.restoreMatch(for: recent)?.windowId == 11, "new-window cleanup should preserve very recent entries")
-            assert(store.restoreMatch(for: oldOtherPid)?.windowId == 13, "new-window cleanup should not clear entries for other pids")
+            check(cleared.map(\.windowId) == [12], "new-window cleanup should clear old entries for the pid")
+            check(store.restoreMatch(for: recent)?.windowId == 11, "new-window cleanup should preserve very recent entries")
+            check(store.restoreMatch(for: oldOtherPid)?.windowId == 13, "new-window cleanup should not clear entries for other pids")
         }
-
-        if allPassed {
-            print("PendingPrunedWindowStoreTests: all tests passed")
-        }
-        return allPassed
     }
 }

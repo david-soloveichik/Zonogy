@@ -6,17 +6,7 @@ import Foundation
 /// itself, and that the factory defaults have no conflicts — every default binding clear of every
 /// other and of Zone Navigation's default chords.
 enum ShortcutConflictsTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("ShortcutConflictsTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         typealias Action = KeyboardShortcutPreferences.ShortcutAction
         let cmdCtrl = UInt32(cmdKey | controlKey)
         let upArrow = KeyboardShortcut(keyCode: UInt32(kVK_UpArrow), modifiers: cmdCtrl)
@@ -33,10 +23,10 @@ enum ShortcutConflictsTests {
             (claimant: .action(.minimizeActiveWindow), shortcuts: [cmdM]),
             (claimant: .zoneNavigation, shortcuts: [upArrow, letterA]),
         ])
-        assert(clear.isEmpty, "distinct chords should not conflict")
-        assert(clear.conflicts(of: .action(.addZone)).isEmpty, "an uncontested claimant should report no conflicts")
-        assert(clear.description(for: .zoneNavigation) == nil, "an uncontested claimant should have no description")
-        assert(
+        check(clear.isEmpty, "distinct chords should not conflict")
+        check(clear.conflicts(of: .action(.addZone)).isEmpty, "an uncontested claimant should report no conflicts")
+        check(clear.description(for: .zoneNavigation) == nil, "an uncontested claimant should have no description")
+        check(
             ShortcutConflicts(claims: [(claimant: .action(.minimizeActiveWindow), shortcuts: [cmdM]),
                                        (claimant: .action(.minimizeWindowOrRemoveZoneAtCursor), shortcuts: [letterM])]).isEmpty,
             "the same key under different modifiers is a different chord"
@@ -51,22 +41,22 @@ enum ShortcutConflictsTests {
             (claimant: .action(.minimizeWindowOrRemoveZoneAtCursor), shortcuts: [letterM]),
             (claimant: .zoneNavigation, shortcuts: [upArrow, letterA]),
         ])
-        assert(!contested.isEmpty, "shared chords should conflict")
+        check(!contested.isEmpty, "shared chords should conflict")
 
         let addZone = contested.conflicts(of: .action(.addZone))
-        assert(
+        check(
             addZone.count == 1 && addZone.first?.shortcut == upArrow && addZone.first?.others == [.zoneNavigation],
             "a shortcut on a Zone Navigation chord should list Zone Navigation as the other holder"
         )
-        assert(
+        check(
             contested.conflicts(of: .action(.removeZone)).first?.others == [.action(.minimizeWindowOrRemoveZoneAtCursor)],
             "two shortcuts on one chord should each list the other"
         )
-        assert(
+        check(
             contested.conflicts(of: .action(.minimizeWindowOrRemoveZoneAtCursor)).first?.others == [.action(.removeZone)],
             "the conflict should be reported from both sides"
         )
-        assert(
+        check(
             contested.conflicts(of: .action(.clearOrResetZones)).isEmpty,
             "a claimant holding nothing contested should report no conflicts"
         )
@@ -74,22 +64,22 @@ enum ShortcutConflictsTests {
         // Zone Navigation holds two contested chords; they come back in first-claim order — the
         // order the table listed them, since table claims precede Zone Navigation's.
         let zoneNavigation = contested.conflicts(of: .zoneNavigation)
-        assert(
+        check(
             zoneNavigation.map(\.shortcut) == [upArrow, letterA],
             "a claimant's contested chords should list in first-claim order"
         )
-        assert(
+        check(
             zoneNavigation.map(\.others) == [[.action(.addZone)], [.action(.showLauncher)]],
             "each contested chord should carry its other holders"
         )
 
         // MARK: - Descriptions: every other holder, each with the contested chord
 
-        assert(
+        check(
             contested.description(for: .action(.addZone)) == "Also used by Zone Navigation (⌃⌘↑)",
             "a table row names the other holder and the chord"
         )
-        assert(
+        check(
             contested.description(for: .zoneNavigation)
                 == "Also used by Add Zone (⌃⌘↑) and Show Launcher (⌃⌘A)",
             "the Zone Navigation card names each holder with the chord it sits on"
@@ -101,7 +91,7 @@ enum ShortcutConflictsTests {
             (claimant: .action(.removeZone), shortcuts: [upArrow]),
             (claimant: .zoneNavigation, shortcuts: [upArrow]),
         ])
-        assert(
+        check(
             crowded.description(for: .action(.removeZone))
                 == "Also used by Add Zone (⌃⌘↑) and Zone Navigation (⌃⌘↑)",
             "several other holders should read as a natural list"
@@ -109,7 +99,7 @@ enum ShortcutConflictsTests {
 
         // MARK: - A claimant listing a chord twice doesn't conflict with itself
 
-        assert(
+        check(
             ShortcutConflicts(claims: [(claimant: .zoneNavigation, shortcuts: [upArrow, upArrow])]).isEmpty,
             "a repeated chord within one claimant is not a conflict"
         )
@@ -119,12 +109,12 @@ enum ShortcutConflictsTests {
 
         let cmdUp = KeyboardShortcut(keyCode: UInt32(kVK_UpArrow), modifiers: UInt32(cmdKey))
         let shiftCmdUp = KeyboardShortcut(keyCode: UInt32(kVK_UpArrow), modifiers: UInt32(cmdKey | shiftKey))
-        assert(Action.addZone.claimedShortcuts(for: cmdUp) == [cmdUp], "an ordinary action claims only its binding")
-        assert(
+        check(Action.addZone.claimedShortcuts(for: cmdUp) == [cmdUp], "an ordinary action claims only its binding")
+        check(
             Action.showCmdTab.claimedShortcuts(for: cmdUp) == [cmdUp, shiftCmdUp],
             "a CmdTab binding without Shift also claims the chord with Shift"
         )
-        assert(
+        check(
             Action.showCmdTabCurrentApp.claimedShortcuts(for: shiftCmdUp) == [shiftCmdUp],
             "a CmdTab binding that already includes Shift claims only itself"
         )
@@ -133,11 +123,11 @@ enum ShortcutConflictsTests {
             (claimant: .action(.addZone), shortcuts: [shiftCmdUp]),
             (claimant: .action(.showCmdTab), shortcuts: Action.showCmdTab.claimedShortcuts(for: cmdUp)),
         ])
-        assert(
+        check(
             cmdTabAlias.description(for: .action(.showCmdTab)) == "Also used by Add Zone (⇧⌘↑)",
             "the CmdTab row should name the contested Shift chord, not its own binding"
         )
-        assert(
+        check(
             cmdTabAlias.description(for: .action(.addZone)) == "Also used by CmdTab Window Switcher (⇧⌘↑)",
             "the shortcut on CmdTab's Shift chord should be marked too"
         )
@@ -154,11 +144,6 @@ enum ShortcutConflictsTests {
             shortcuts: ZoneNavigationInterceptor.claimedShortcuts(for: .defaultModifiers, keys: .default)
         ))
         let atDefaults = ShortcutConflicts(claims: defaults)
-        assert(atDefaults.isEmpty, "the factory defaults should have no conflicts")
-
-        if allPassed {
-            print("ShortcutConflictsTests: all tests passed")
-        }
-        return allPassed
+        check(atDefaults.isEmpty, "the factory defaults should have no conflicts")
     }
 }

@@ -3,20 +3,16 @@ import Foundation
 
 /// Simple assertions for DesktopChangeWatchService's FSEvents relevance filter.
 enum DesktopChangeEventFilterTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
+    static func run() {
         let desktop = "/Users/me/Desktop"
-        func assertRelevance(_ expected: Bool, path: String, flags: Int, label: String) {
+        func assertRelevance(_ expected: Bool, path: String, flags: Int, label: String, line: UInt = #line) {
             let actual = DesktopChangeWatchService.isIconRelevantEvent(
                 path: path,
                 flags: FSEventStreamEventFlags(flags),
                 desktopPath: desktop
             )
             if actual != expected {
-                print("DesktopChangeEventFilterTests: \(label) failed (expected \(expected), got \(actual))")
-                allPassed = false
+                fail("\(label) failed (expected \(expected), got \(actual))", line: line)
             }
         }
 
@@ -44,10 +40,5 @@ enum DesktopChangeEventFilterTests {
 
         // Dropped events force a conservative refresh regardless of path.
         assertRelevance(true, path: "\(desktop)/Project/build", flags: kFSEventStreamEventFlagMustScanSubDirs, label: "must-scan-subdirs")
-
-        if allPassed {
-            print("DesktopChangeEventFilterTests: all tests passed")
-        }
-        return allPassed
     }
 }

@@ -2,22 +2,12 @@ import Foundation
 
 /// Guardrail tests for the shared managed-window recency ordering.
 enum ManagedWindowRecencyOrderTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("ManagedWindowRecencyOrderTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         do {
             let old = Date(timeIntervalSince1970: 10)
             let new = Date(timeIntervalSince1970: 20)
 
-            assert(
+            check(
                 ManagedWindowRecencyOrder.isMoreRecent(
                     windowId: 2,
                     lastActiveTime: new,
@@ -31,7 +21,7 @@ enum ManagedWindowRecencyOrderTests {
         do {
             let timestamp = Date(timeIntervalSince1970: 10)
 
-            assert(
+            check(
                 ManagedWindowRecencyOrder.isMoreRecent(
                     windowId: 2,
                     lastActiveTime: timestamp,
@@ -43,7 +33,7 @@ enum ManagedWindowRecencyOrderTests {
         }
 
         do {
-            assert(
+            check(
                 ManagedWindowRecencyOrder.isMoreRecent(
                     windowId: 3,
                     lastActiveTime: nil,
@@ -57,7 +47,7 @@ enum ManagedWindowRecencyOrderTests {
         do {
             let timestamp = Date(timeIntervalSince1970: 10)
 
-            assert(
+            check(
                 ManagedWindowRecencyOrder.isMoreRecent(
                     windowId: 3,
                     lastActiveTime: timestamp,
@@ -67,10 +57,5 @@ enum ManagedWindowRecencyOrderTests {
                 "equal activity timestamps should break ties by lower Zonogy ID"
             )
         }
-
-        if allPassed {
-            print("ManagedWindowRecencyOrderTests: all tests passed")
-        }
-        return allPassed
     }
 }

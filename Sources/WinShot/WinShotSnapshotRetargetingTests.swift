@@ -3,17 +3,7 @@ import Foundation
 
 /// Guardrail tests for mapping a WinShot snapshot onto another display's visible bounds.
 enum WinShotSnapshotRetargetingTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("WinShotSnapshotRetargetingTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         func identity(_ windowId: Int) -> WindowIdentity {
             WindowIdentity(
                 windowId: windowId,
@@ -50,21 +40,21 @@ enum WinShotSnapshotRetargetingTests {
             // Twice as wide, same height, no menu-bar inset: the tiling arrangement scales with it.
             let destination = CGRect(x: 0, y: 0, width: 2000, height: 500)
             let retargeted = snapshot.retargeted(to: 2, layoutBounds: destination)
-            assert(retargeted.screenId == 2, "retargeted snapshot should carry the destination display")
-            assert(retargeted.layoutBounds == destination, "retargeted snapshot should record the destination area")
-            assert(retargeted.id == snapshot.id && retargeted.activeWindowId == 202, "identity and active window should carry over")
-            assert(
+            check(retargeted.screenId == 2, "retargeted snapshot should carry the destination display")
+            check(retargeted.layoutBounds == destination, "retargeted snapshot should record the destination area")
+            check(retargeted.id == snapshot.id && retargeted.activeWindowId == 202, "identity and active window should carry over")
+            check(
                 retargeted.zoneFrames[1] == CGRect(x: 0, y: 0, width: 1200, height: 500)
                     && retargeted.zoneFrames[2] == CGRect(x: 1200, y: 0, width: 800, height: 500),
                 "zone frames should scale proportionally into the destination area"
             )
-            assert(
+            check(
                 retargeted.rememberedTiledWindowSizesByZoneIndex[1] == CGSize(width: 1400, height: 400),
                 "Sticky Resize remembered sizes should scale with their zones"
             )
             // Floating window: same size, center kept at the same relative position.
             // Source center (300, 275) sits at (0.3, 0.5) of the area; destination center is (600, 250).
-            assert(
+            check(
                 retargeted.floatingZoneFrame == CGRect(x: 400, y: 100, width: 400, height: 300),
                 "floating window should keep its size at the same relative position, got \(String(describing: retargeted.floatingZoneFrame))"
             )
@@ -76,7 +66,7 @@ enum WinShotSnapshotRetargetingTests {
             let retargeted = snapshot.retargeted(to: 2, layoutBounds: destination)
             // Relative center (0.3, 0.5) -> (150, 200); a 400x300 window centered there would start at
             // x = -50, so it is nudged to the left edge.
-            assert(
+            check(
                 retargeted.floatingZoneFrame == CGRect(x: 0, y: 50, width: 400, height: 300),
                 "floating window should be nudged to stay within the destination area, got \(String(describing: retargeted.floatingZoneFrame))"
             )
@@ -86,7 +76,7 @@ enum WinShotSnapshotRetargetingTests {
             // A destination smaller than the floating window: only then is the window shrunk to fit.
             let destination = CGRect(x: 0, y: 0, width: 300, height: 200)
             let retargeted = snapshot.retargeted(to: 2, layoutBounds: destination)
-            assert(
+            check(
                 retargeted.floatingZoneFrame == CGRect(x: 0, y: 0, width: 300, height: 200),
                 "floating window larger than the destination area should shrink to fit, got \(String(describing: retargeted.floatingZoneFrame))"
             )
@@ -111,15 +101,10 @@ enum WinShotSnapshotRetargetingTests {
                 thumbnail: nil
             )
             let retargeted = offscreen.retargeted(to: 1, layoutBounds: source)
-            assert(
+            check(
                 retargeted.floatingZoneFrame == offscreen.floatingZoneFrame && retargeted.zoneFrames == offscreen.zoneFrames,
                 "identical visible areas should leave frames untouched"
             )
         }
-
-        if allPassed {
-            print("WinShotSnapshotRetargetingTests: all tests passed")
-        }
-        return allPassed
     }
 }

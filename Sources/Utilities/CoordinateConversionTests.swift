@@ -3,14 +3,10 @@ import CoreGraphics
 
 /// Lightweight runtime assertions for CoordinateConversion and ScreenDescriptor conversions.
 enum CoordinateConversionTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assertApproximatelyEqual(_ actual: CGFloat, _ expected: CGFloat, label: String, tolerance: CGFloat = 0.5) {
+    static func run() {
+        func assertApproximatelyEqual(_ actual: CGFloat, _ expected: CGFloat, label: String, tolerance: CGFloat = 0.5, line: UInt = #line) {
             if abs(actual - expected) > tolerance {
-                print("CoordinateConversionTests: \(label) failed\n  expected: \(expected)\n  actual:   \(actual)")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected)\n  actual:   \(actual)", line: line)
             }
         }
 
@@ -75,10 +71,5 @@ enum CoordinateConversionTests {
             let roundTrip = descriptor.accessibilityToScreen(accessibility)
             assertApproximatelyEqual(roundTrip, screenFrame, label: "screen→accessibility→screen roundtrip via ScreenDescriptor")
         }
-
-        if allPassed {
-            print("CoordinateConversionTests: all tests passed")
-        }
-        return allPassed
     }
 }

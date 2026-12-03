@@ -2,17 +2,7 @@ import Foundation
 
 /// Guardrail tests for the compact-style log line and its arithmetic timestamps.
 enum LogLineFormatterTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("LogLineFormatterTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let chicago = TimeZone(identifier: "America/Chicago")!
         let havana = TimeZone(identifier: "America/Havana")!
         let kolkata = TimeZone(identifier: "Asia/Kolkata")!
@@ -22,15 +12,15 @@ enum LogLineFormatterTests {
         var sample = LogLineFormatter(processName: "Zonogy", pid: 67950, subsystem: "com.dsemeas.zonogy", timeZone: chicago)
         let sampleTime = unixTime(2026, 9, 11, 0, 35, 41) + 0.0135
         let line = sample.line(time: sampleTime, threadID: 0x1560ae3, level: .info, category: "WindowCapturePipeline", message: "capturing")
-        assert(
+        check(
             line == "2026-09-10 19:35:41.013 I  Zonogy[67950:1560ae3] [com.dsemeas.zonogy:WindowCapturePipeline] capturing\n",
             "the line matches the log tool's compact style (got \(line))"
         )
-        assert(
+        check(
             sample.line(time: sampleTime, threadID: 1, level: .notice, category: "SlowAX", message: "m").contains(" Df Zonogy[67950:1] "),
             "notice level uses the tool's Df code"
         )
-        assert(
+        check(
             sample.line(time: sampleTime, threadID: 1, level: .error, category: "C", message: "m").contains(" E  Zonogy[67950:1] "),
             "error level uses the tool's E code"
         )
@@ -57,26 +47,21 @@ enum LogLineFormatterTests {
                     let time = start + Double(step) * 17 * 60 + 0.5
                     let expected = reference.string(from: Date(timeIntervalSince1970: time))
                     let actual = formatter.timestamp(time)
-                    assert(actual == expected, "\(zone.identifier): expected \(expected), got \(actual)")
+                    check(actual == expected, "\(zone.identifier): expected \(expected), got \(actual)")
                 }
             }
         }
 
         // Milliseconds are truncated like the log tool's, not rounded.
         var truncating = LogLineFormatter(processName: "Zonogy", pid: 1, subsystem: "s", timeZone: utc)
-        assert(
+        check(
             truncating.timestamp(unixTime(2026, 9, 10, 0, 0, 0) + 0.0625) == "2026-09-10 00:00:00.062",
             "a fraction of 62.5 milliseconds prints as 062"
         )
-        assert(
+        check(
             truncating.timestamp(unixTime(2026, 9, 10, 23, 59, 59) + 0.9995) == "2026-09-10 23:59:59.999",
             "the last millisecond of a day stays in that day"
         )
-
-        if allPassed {
-            print("LogLineFormatterTests: all tests passed")
-        }
-        return allPassed
     }
 
     /// The Unix time of a UTC calendar instant.

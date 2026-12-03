@@ -2,17 +2,7 @@ import Foundation
 
 /// Lightweight runtime assertions for ApplicationExceptionPolicy lookup, bundle identifier patterns included.
 enum ApplicationExceptionPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("ApplicationExceptionPolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         do {
             let bundleA = "com.example.a"
             let bundleB = "com.example.b"
@@ -36,19 +26,19 @@ enum ApplicationExceptionPolicyTests {
 
             let policy = ApplicationExceptionPolicy(rules: rules)
 
-            assert(policy.ignoresActivationPolicy(forBundleIdentifier: bundleA) == false, "last rule for a bundle should win")
-            assert(policy.ignoresActivationPolicy(forBundleIdentifier: "com.unknown") == false, "unknown bundle should use defaults")
-            assert(policy.rule(forBundleIdentifier: bundleB)?.disallowEmptyTitleWindows == true, "should honor per-bundle empty title preference")
-            assert(policy.rule(forBundleIdentifier: bundleB)?.excludedWindowTitles == ["Hidden"], "should return excluded titles list")
-            assert(policy.rule(forBundleIdentifier: "com.unknown") == nil, "unknown bundle should have no rule")
-            assert(policy.treatsAXUnknownFullWidthAsFullScreen(forBundleIdentifier: bundleC) == true, "should honor per-bundle AXUnknown full-screen preference")
-            assert(policy.treatsAXUnknownFullWidthAsFullScreen(forBundleIdentifier: "com.unknown") == false, "unknown bundle should default AXUnknown full-screen preference to false")
-            assert(policy.rule(forBundleIdentifier: bundleD)?.requireActiveZoomButton == true, "should honor per-bundle requireActiveZoomButton preference")
-            assert(policy.disablesMouseGestures(forBundleIdentifier: bundleE) == true, "should honor per-bundle mouse-gesture preference")
-            assert(policy.disablesMouseGestures(forBundleIdentifier: "com.unknown") == false, "unknown bundle should default mouse-gesture preference to false")
-            assert(policy.doesNotResizeWidth(forBundleIdentifier: bundleF) == true, "should honor per-bundle width-resize exception")
-            assert(policy.doesNotResizeWidth(forBundleIdentifier: "com.unknown") == false, "unknown bundle should default width-resize exception to false")
-            assert(policy.rule(forBundleIdentifier: bundleG)?.manageNonStandardWindows == true, "should honor per-bundle non-standard window exception")
+            check(policy.ignoresActivationPolicy(forBundleIdentifier: bundleA) == false, "last rule for a bundle should win")
+            check(policy.ignoresActivationPolicy(forBundleIdentifier: "com.unknown") == false, "unknown bundle should use defaults")
+            check(policy.rule(forBundleIdentifier: bundleB)?.disallowEmptyTitleWindows == true, "should honor per-bundle empty title preference")
+            check(policy.rule(forBundleIdentifier: bundleB)?.excludedWindowTitles == ["Hidden"], "should return excluded titles list")
+            check(policy.rule(forBundleIdentifier: "com.unknown") == nil, "unknown bundle should have no rule")
+            check(policy.treatsAXUnknownFullWidthAsFullScreen(forBundleIdentifier: bundleC) == true, "should honor per-bundle AXUnknown full-screen preference")
+            check(policy.treatsAXUnknownFullWidthAsFullScreen(forBundleIdentifier: "com.unknown") == false, "unknown bundle should default AXUnknown full-screen preference to false")
+            check(policy.rule(forBundleIdentifier: bundleD)?.requireActiveZoomButton == true, "should honor per-bundle requireActiveZoomButton preference")
+            check(policy.disablesMouseGestures(forBundleIdentifier: bundleE) == true, "should honor per-bundle mouse-gesture preference")
+            check(policy.disablesMouseGestures(forBundleIdentifier: "com.unknown") == false, "unknown bundle should default mouse-gesture preference to false")
+            check(policy.doesNotResizeWidth(forBundleIdentifier: bundleF) == true, "should honor per-bundle width-resize exception")
+            check(policy.doesNotResizeWidth(forBundleIdentifier: "com.unknown") == false, "unknown bundle should default width-resize exception to false")
+            check(policy.rule(forBundleIdentifier: bundleG)?.manageNonStandardWindows == true, "should honor per-bundle non-standard window exception")
         }
 
         do {
@@ -64,25 +54,20 @@ enum ApplicationExceptionPolicyTests {
                 ignoredBundleIdentifiers: ["com.ignored.*", "com.adobe.illustrator"]
             )
 
-            assert(policy.rule(forBundleIdentifier: "com.adobe.PremierePro.27")?.manageNonStandardWindows == true, "a pattern should match bundle identifiers that start with its prefix")
-            assert(!policy.hasMainWindow(forBundleIdentifier: "com.adobe.PremierePro.27"), "the longer pattern should win, without merging the shorter one's settings")
-            assert(policy.hasMainWindow(forBundleIdentifier: "com.adobe.Photoshop"), "the shorter pattern should still cover apps the longer one doesn't")
-            assert(!policy.hasMainWindow(forBundleIdentifier: "com.adobe"), "a pattern should not match a bundle identifier shorter than its prefix")
-            assert(
+            check(policy.rule(forBundleIdentifier: "com.adobe.PremierePro.27")?.manageNonStandardWindows == true, "a pattern should match bundle identifiers that start with its prefix")
+            check(!policy.hasMainWindow(forBundleIdentifier: "com.adobe.PremierePro.27"), "the longer pattern should win, without merging the shorter one's settings")
+            check(policy.hasMainWindow(forBundleIdentifier: "com.adobe.Photoshop"), "the shorter pattern should still cover apps the longer one doesn't")
+            check(!policy.hasMainWindow(forBundleIdentifier: "com.adobe"), "a pattern should not match a bundle identifier shorter than its prefix")
+            check(
                 policy.doesNotResizeWidth(forBundleIdentifier: "com.adobe.PremierePro.26")
                     && policy.rule(forBundleIdentifier: "com.adobe.PremierePro.26")?.manageNonStandardWindows != true,
                 "an exact entry should win over patterns"
             )
-            assert(policy.ignoresApplication(forBundleIdentifier: "com.ignored.other"), "an ignored pattern should ignore the apps it matches")
-            assert(!policy.ignoresApplication(forBundleIdentifier: "com.ignored.kept"), "a more specific entry should exempt an app from an ignored pattern")
-            assert(policy.rule(forBundleIdentifier: "com.ignored.kept")?.ignoreHeightRequirement == true, "the exempting entry's own settings should apply")
-            assert(policy.ignoresApplication(forBundleIdentifier: "com.adobe.illustrator"), "an exact entry can be both ignored and carry a rule")
-            assert(!policy.ignoresApplication(forBundleIdentifier: "com.adobe.Photoshop"), "a rule-only pattern should not ignore apps")
+            check(policy.ignoresApplication(forBundleIdentifier: "com.ignored.other"), "an ignored pattern should ignore the apps it matches")
+            check(!policy.ignoresApplication(forBundleIdentifier: "com.ignored.kept"), "a more specific entry should exempt an app from an ignored pattern")
+            check(policy.rule(forBundleIdentifier: "com.ignored.kept")?.ignoreHeightRequirement == true, "the exempting entry's own settings should apply")
+            check(policy.ignoresApplication(forBundleIdentifier: "com.adobe.illustrator"), "an exact entry can be both ignored and carry a rule")
+            check(!policy.ignoresApplication(forBundleIdentifier: "com.adobe.Photoshop"), "a rule-only pattern should not ignore apps")
         }
-
-        if allPassed {
-            print("ApplicationExceptionPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

@@ -3,17 +3,7 @@ import CoreGraphics
 
 /// Lightweight runtime assertions for TargetedZoneManager selection invariants.
 enum TargetedZoneManagerTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("TargetedZoneManagerTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let screen1: CGDirectDisplayID = 1
         let screen2: CGDirectDisplayID = 2
 
@@ -28,7 +18,7 @@ enum TargetedZoneManagerTests {
             manager.ensureTargetedZone(reason: "repair")
 
             let expected = ZoneKey(screenId: screen2, index: 1)
-            assert(manager.targetedZoneKey == expected, "ensureTargetedZone should prefer an empty tiling zone on another screen when the preferred screen disappears (got \(String(describing: manager.targetedZoneKey)))")
+            check(manager.targetedZoneKey == expected, "ensureTargetedZone should prefer an empty tiling zone on another screen when the preferred screen disappears (got \(String(describing: manager.targetedZoneKey)))")
         }
 
         do {
@@ -44,20 +34,20 @@ enum TargetedZoneManagerTests {
 
             let preferred = manager.lowestIndexEmptyZone(preferredScreenId: screen2)
             let expectedPreferred = ZoneKey(screenId: screen2, index: 1)
-            assert(preferred == expectedPreferred, "lowestIndexEmptyZone should honor preferred screen when indexes tie (got \(String(describing: preferred)))")
+            check(preferred == expectedPreferred, "lowestIndexEmptyZone should honor preferred screen when indexes tie (got \(String(describing: preferred)))")
 
             // With unequal indexes, the globally lowest index wins over the preferred screen —
             // callers wanting a same-screen preference must try lowestIndexEmptyZoneOnSameScreen first.
             controller2.removeWindow(windowId: 601)
             controller2.assignWindow(windowId: 601, toZoneIndex: 1)
             let global = manager.lowestIndexEmptyZone(preferredScreenId: screen2)
-            assert(global == ZoneKey(screenId: screen1, index: 1), "lowestIndexEmptyZone should pick the globally lowest index regardless of the preferred screen (got \(String(describing: global)))")
+            check(global == ZoneKey(screenId: screen1, index: 1), "lowestIndexEmptyZone should pick the globally lowest index regardless of the preferred screen (got \(String(describing: global)))")
             let sameScreen = manager.lowestIndexEmptyZoneOnSameScreen(screenId: screen2)
-            assert(sameScreen == ZoneKey(screenId: screen2, index: 2), "lowestIndexEmptyZoneOnSameScreen should stay on the requested screen (got \(String(describing: sameScreen)))")
+            check(sameScreen == ZoneKey(screenId: screen2, index: 2), "lowestIndexEmptyZoneOnSameScreen should stay on the requested screen (got \(String(describing: sameScreen)))")
 
             let excluded = manager.lowestIndexEmptyZone(excluding: expectedPreferred)
             let expectedExcluded = ZoneKey(screenId: screen1, index: 1)
-            assert(excluded == expectedExcluded, "lowestIndexEmptyZone should exclude the provided zone key (got \(String(describing: excluded)))")
+            check(excluded == expectedExcluded, "lowestIndexEmptyZone should exclude the provided zone key (got \(String(describing: excluded)))")
         }
 
         do {
@@ -69,7 +59,7 @@ enum TargetedZoneManagerTests {
             controller.assignWindow(windowId: 7001, toZoneIndex: 1)
 
             manager.setTargetedZone(ZoneKey(screenId: screen1, index: 99), reason: "test")
-            assert(manager.targetedFloatingScreenId == screen1, "setTargetedZone should repair invalid zone to floating when no empty zones exist (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedFloatingScreenId == screen1, "setTargetedZone should repair invalid zone to floating when no empty zones exist (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -84,7 +74,7 @@ enum TargetedZoneManagerTests {
             manager.setFloatingTarget(on: screen1, reason: "test")
             manager.targetAfterCreatingZone(on: screen1, reason: "zone-added")
             let expected = ZoneKey(screenId: screen1, index: 2)
-            assert(manager.targetedZoneKey == expected, "targetAfterCreatingZone should target the lowest-index empty tiling zone on the same screen (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedZoneKey == expected, "targetAfterCreatingZone should target the lowest-index empty tiling zone on the same screen (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -99,7 +89,7 @@ enum TargetedZoneManagerTests {
             manager.retargetAfterFillingZone(ZoneKey(screenId: screen1, index: 1), reason: "filled")
 
             let expected = ZoneKey(screenId: screen1, index: 2)
-            assert(manager.targetedZoneKey == expected, "retargetAfterFillingZone should select next empty zone on same screen (got \(String(describing: manager.targetedZoneKey)))")
+            check(manager.targetedZoneKey == expected, "retargetAfterFillingZone should select next empty zone on same screen (got \(String(describing: manager.targetedZoneKey)))")
         }
 
         do {
@@ -115,7 +105,7 @@ enum TargetedZoneManagerTests {
             _ = controller.removeZone(at: 2)
             manager.ensureTargetedZone(reason: "repair")
 
-            assert(manager.targetedFloatingScreenId == screen1, "ensureTargetedZone should repair to floating when no empty tiling zones exist (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedFloatingScreenId == screen1, "ensureTargetedZone should repair to floating when no empty tiling zones exist (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -130,7 +120,7 @@ enum TargetedZoneManagerTests {
             manager.setTargetedZone(ZoneKey(screenId: screen1, index: 2), reason: "test")
             manager.retargetAfterFillingZone(ZoneKey(screenId: screen1, index: 2), reason: "filled")
 
-            assert(manager.targetedFloatingScreenId == screen1, "retargetAfterFillingZone should target floating zone when no empty zones remain")
+            check(manager.targetedFloatingScreenId == screen1, "retargetAfterFillingZone should target floating zone when no empty zones remain")
         }
 
         do {
@@ -149,7 +139,7 @@ enum TargetedZoneManagerTests {
             manager.retargetAfterFillingZone(ZoneKey(screenId: screen1, index: 2), reason: "filled")
 
             let expected = ZoneKey(screenId: screen2, index: 1)
-            assert(manager.targetedZoneKey == expected, "retargetAfterFillingZone should prefer empty tiling zone on another screen before floating zone (got \(String(describing: manager.targetedZoneKey)))")
+            check(manager.targetedZoneKey == expected, "retargetAfterFillingZone should prefer empty tiling zone on another screen before floating zone (got \(String(describing: manager.targetedZoneKey)))")
         }
 
         do {
@@ -165,7 +155,7 @@ enum TargetedZoneManagerTests {
             manager.retargetAfterFillingZone(ZoneKey(screenId: screen3, index: 1), reason: "filled")
 
             let expected = ZoneKey(screenId: screen1, index: 1)
-            assert(manager.targetedZoneKey == expected, "retargetAfterFillingZone should break ties between screens by screen index (got \(String(describing: manager.targetedZoneKey)))")
+            check(manager.targetedZoneKey == expected, "retargetAfterFillingZone should break ties between screens by screen index (got \(String(describing: manager.targetedZoneKey)))")
         }
 
         do {
@@ -180,7 +170,7 @@ enum TargetedZoneManagerTests {
             manager.retargetAfterFillingFloatingZone(on: screen1, reason: "filled")
 
             let expected = ZoneKey(screenId: screen1, index: 2)
-            assert(manager.targetedZoneKey == expected, "retargetAfterFillingFloatingZone should select an empty tiling zone on the same screen (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedZoneKey == expected, "retargetAfterFillingFloatingZone should select an empty tiling zone on the same screen (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -195,7 +185,7 @@ enum TargetedZoneManagerTests {
             manager.retargetAfterFillingFloatingZone(on: screen1, reason: "filled")
 
             let expected = ZoneKey(screenId: screen2, index: 1)
-            assert(manager.targetedZoneKey == expected, "retargetAfterFillingFloatingZone should fall back to an empty tiling zone on another screen (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedZoneKey == expected, "retargetAfterFillingFloatingZone should fall back to an empty tiling zone on another screen (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -211,7 +201,7 @@ enum TargetedZoneManagerTests {
             manager.setFloatingTarget(on: screen1, reason: "test", explicit: true)
             manager.retargetAfterFillingFloatingZone(on: screen1, reason: "filled")
 
-            assert(manager.targetedFloatingScreenId == screen1 && !manager.isFloatingTargetExplicit, "filling a floating zone with no empty tiling zone left should keep it targeted, implicitly (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
+            check(manager.targetedFloatingScreenId == screen1 && !manager.isFloatingTargetExplicit, "filling a floating zone with no empty tiling zone left should keep it targeted, implicitly (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
         }
 
         do {
@@ -228,7 +218,7 @@ enum TargetedZoneManagerTests {
             delegate.fullScreenDisplayIds = [screen2]
             manager.retargetAfterFillingFloatingZone(on: screen2, reason: "filled")
 
-            assert(manager.targetedFloatingScreenId == screen1, "a floating fill on a screen paused for full screen should fall back to the first floating zone in screen order (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedFloatingScreenId == screen1, "a floating fill on a screen paused for full screen should fall back to the first floating zone in screen order (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -244,7 +234,7 @@ enum TargetedZoneManagerTests {
             manager.setTargetedZone(ZoneKey(screenId: screen2, index: 1), reason: "test")
             manager.retargetAfterFillingZone(ZoneKey(screenId: screen2, index: 1), reason: "filled")
 
-            assert(manager.targetedFloatingScreenId == screen2, "retargetAfterFillingZone should fall to the just-filled screen's floating zone, not the first in screen order (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedFloatingScreenId == screen2, "retargetAfterFillingZone should fall to the just-filled screen's floating zone, not the first in screen order (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -264,7 +254,7 @@ enum TargetedZoneManagerTests {
             )
 
             let expected = ZoneKey(screenId: screen1, index: 1)
-            assert(manager.targetedZoneKey == expected, "a move out of the targeted zone should retarget as if the destination was just filled, per the fill priority rather than back to the vacated zone (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedZoneKey == expected, "a move out of the targeted zone should retarget as if the destination was just filled, per the fill priority rather than back to the vacated zone (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -284,7 +274,7 @@ enum TargetedZoneManagerTests {
             )
 
             let expected = ZoneKey(screenId: screen1, index: 1)
-            assert(manager.targetedZoneKey == expected, "a move into the targeted zone should retarget as if it was just filled (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedZoneKey == expected, "a move into the targeted zone should retarget as if it was just filled (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -304,7 +294,7 @@ enum TargetedZoneManagerTests {
             )
 
             let expected = ZoneKey(screenId: screen1, index: 3)
-            assert(manager.targetedZoneKey == expected, "a move not touching the target should leave the uninvolved target alone (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedZoneKey == expected, "a move not touching the target should leave the uninvolved target alone (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -323,7 +313,7 @@ enum TargetedZoneManagerTests {
                 reason: "moved"
             )
 
-            assert(manager.targetedFloatingScreenId == screen1, "a reposition within the same zone is not a move and should not retarget (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedFloatingScreenId == screen1, "a reposition within the same zone is not a move and should not retarget (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -343,7 +333,7 @@ enum TargetedZoneManagerTests {
             )
 
             let expected = ZoneKey(screenId: screen1, index: 1)
-            assert(manager.targetedZoneKey == expected, "a sourceless move into the targeted zone should retarget as a fill (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedZoneKey == expected, "a sourceless move into the targeted zone should retarget as a fill (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -363,7 +353,7 @@ enum TargetedZoneManagerTests {
             )
 
             let expected = ZoneKey(screenId: screen1, index: 3)
-            assert(manager.targetedZoneKey == expected, "a sourceless move into a non-targeted zone should leave the uninvolved target alone (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedZoneKey == expected, "a sourceless move into a non-targeted zone should leave the uninvolved target alone (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -382,7 +372,7 @@ enum TargetedZoneManagerTests {
                 reason: "moved"
             )
 
-            assert(manager.targetedDestination == nil, "with no pre-move target, a move should retarget nothing (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedDestination == nil, "with no pre-move target, a move should retarget nothing (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -402,7 +392,7 @@ enum TargetedZoneManagerTests {
             )
 
             let expected = ZoneKey(screenId: screen1, index: 1)
-            assert(manager.targetedZoneKey == expected, "a promotion out of the targeted floating zone should retarget as if the destination was just filled (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedZoneKey == expected, "a promotion out of the targeted floating zone should retarget as if the destination was just filled (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -425,7 +415,7 @@ enum TargetedZoneManagerTests {
                 reason: "moved"
             )
 
-            assert(manager.targetedFloatingScreenId == screen1, "a swap move should evaluate after the partner settles: the refilled origin is not a candidate (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedFloatingScreenId == screen1, "a swap move should evaluate after the partner settles: the refilled origin is not a candidate (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -437,7 +427,7 @@ enum TargetedZoneManagerTests {
 
             manager.setTargetedZone(ZoneKey(screenId: screen1, index: 1), reason: "test")
             let expected = ZoneKey(screenId: screen2, index: 1)
-            assert(manager.targetedZoneKey == expected, "setTargetedZone should skip full-screen screens when selecting a target (got \(String(describing: manager.targetedZoneKey)))")
+            check(manager.targetedZoneKey == expected, "setTargetedZone should skip full-screen screens when selecting a target (got \(String(describing: manager.targetedZoneKey)))")
         }
 
         do {
@@ -449,7 +439,7 @@ enum TargetedZoneManagerTests {
 
             manager.setTargetedZone(ZoneKey(screenId: screen2, index: 1), reason: "test")
             let expected = ZoneKey(screenId: screen1, index: 1)
-            assert(manager.targetedZoneKey == expected, "when all screens are full-screen, targeting should fall back to screen 0 (got \(String(describing: manager.targetedZoneKey)))")
+            check(manager.targetedZoneKey == expected, "when all screens are full-screen, targeting should fall back to screen 0 (got \(String(describing: manager.targetedZoneKey)))")
         }
 
         do {
@@ -465,7 +455,7 @@ enum TargetedZoneManagerTests {
             delegate.fullScreenDisplayIds = [screen1, screen2]
 
             manager.setTargetedZone(ZoneKey(screenId: screen2, index: 1), reason: "test")
-            assert(manager.targetedFloatingScreenId == screen1, "when all screens are full-screen and no empty zones remain, target floating zone on screen 0 (got \(String(describing: manager.targetedDestination)))")
+            check(manager.targetedFloatingScreenId == screen1, "when all screens are full-screen and no empty zones remain, target floating zone on screen 0 (got \(String(describing: manager.targetedDestination)))")
         }
 
         do {
@@ -482,36 +472,36 @@ enum TargetedZoneManagerTests {
             // An implicit floating target follows the frontmost window's display...
             manager.setFloatingTarget(on: screen1, reason: "test")
             manager.followFrontmostWindow(of: 1, onDisplay: screen2, pointerScreenId: nil, reason: "frontmost")
-            assert(manager.targetedFloatingScreenId == screen2 && !manager.isFloatingTargetExplicit, "an implicit floating target should follow the frontmost window's display (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
+            check(manager.targetedFloatingScreenId == screen2 && !manager.isFloatingTargetExplicit, "an implicit floating target should follow the frontmost window's display (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
 
             // ...and an explicit one ignores the frontmost window altogether.
             manager.setFloatingTarget(on: screen1, reason: "test", explicit: true)
             manager.followFrontmostWindow(of: 1, onDisplay: screen2, pointerScreenId: nil, reason: "frontmost")
-            assert(manager.targetedFloatingScreenId == screen1 && manager.isFloatingTargetExplicit, "an explicit floating target should not follow the frontmost window (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
+            check(manager.targetedFloatingScreenId == screen1 && manager.isFloatingTargetExplicit, "an explicit floating target should not follow the frontmost window (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
 
             // Any retarget demotes an explicit target, even one landing on the same zone: with every
             // zone occupied, filling screen 1's floating zone retargets right back to it, implicitly.
             manager.retargetAfterFillingFloatingZone(on: screen1, reason: "filled")
-            assert(manager.targetedFloatingScreenId == screen1 && !manager.isFloatingTargetExplicit, "a retarget landing on the explicitly targeted floating zone should still make it implicit (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
+            check(manager.targetedFloatingScreenId == screen1 && !manager.isFloatingTargetExplicit, "a retarget landing on the explicitly targeted floating zone should still make it implicit (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
 
             // Re-selecting the targeted floating zone explicitly changes only how it is targeted.
             let refreshCountBefore = delegate.refreshCount
             manager.markFloatingTargetExplicit(reason: "launcher-shown")
-            assert(manager.targetedFloatingScreenId == screen1 && manager.isFloatingTargetExplicit && delegate.refreshCount == refreshCountBefore + 1, "marking the targeted floating zone explicit should keep the destination and refresh the indicators once (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit), refreshes: \(delegate.refreshCount - refreshCountBefore))")
+            check(manager.targetedFloatingScreenId == screen1 && manager.isFloatingTargetExplicit && delegate.refreshCount == refreshCountBefore + 1, "marking the targeted floating zone explicit should keep the destination and refresh the indicators once (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit), refreshes: \(delegate.refreshCount - refreshCountBefore))")
 
             // Marking it implicit again undoes that alone, so it follows the frontmost window once more.
             manager.markFloatingTargetImplicit(reason: "launcher-cancelled")
             manager.followFrontmostWindow(of: 1, onDisplay: screen2, pointerScreenId: nil, reason: "frontmost")
-            assert(manager.targetedFloatingScreenId == screen2 && !manager.isFloatingTargetExplicit, "marking the targeted floating zone implicit should let it follow the frontmost window again (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
+            check(manager.targetedFloatingScreenId == screen2 && !manager.isFloatingTargetExplicit, "marking the targeted floating zone implicit should let it follow the frontmost window again (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
 
             // While the Launcher is shown, a floating target it re-anchors to is explicit even when the
             // rule setting it would make it implicit, including a same-zone retarget (which fires no
             // change callback).
             delegate.isLauncherVisible = true
             manager.setFloatingTarget(on: screen1, reason: "shortcut-retarget-open-launcher")
-            assert(manager.targetedFloatingScreenId == screen1 && manager.isFloatingTargetExplicit, "a floating target set under a shown Launcher should be explicit (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
+            check(manager.targetedFloatingScreenId == screen1 && manager.isFloatingTargetExplicit, "a floating target set under a shown Launcher should be explicit (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
             manager.retargetAfterFillingFloatingZone(on: screen1, reason: "filled")
-            assert(manager.targetedFloatingScreenId == screen1 && manager.isFloatingTargetExplicit, "a same-zone retarget under a shown Launcher should keep the floating target explicit (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
+            check(manager.targetedFloatingScreenId == screen1 && manager.isFloatingTargetExplicit, "a same-zone retarget under a shown Launcher should keep the floating target explicit (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
             delegate.isLauncherVisible = false
 
             // A tiling target is neither explicit nor moved by the frontmost window, and marking it
@@ -520,7 +510,7 @@ enum TargetedZoneManagerTests {
             manager.setTargetedZone(tiled, reason: "test")
             manager.markFloatingTargetImplicit(reason: "test")
             manager.followFrontmostWindow(of: 1, onDisplay: screen2, pointerScreenId: nil, reason: "frontmost")
-            assert(manager.targetedZoneKey == tiled && !manager.isFloatingTargetExplicit, "a tiling target should never be explicit or follow the frontmost window (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
+            check(manager.targetedZoneKey == tiled && !manager.isFloatingTargetExplicit, "a tiling target should never be explicit or follow the frontmost window (got \(String(describing: manager.targetedDestination)), explicit: \(manager.isFloatingTargetExplicit))")
         }
 
         do {
@@ -556,38 +546,33 @@ enum TargetedZoneManagerTests {
             // A window of the followed application arriving soon after, with no press since the
             // follow, returns the target to the display it left, once.
             followAToScreen2()
-            assert(undo(appA) && manager.targetedFloatingScreenId == screen1 && !manager.isFloatingTargetExplicit, "a window of the followed application arriving soon after should undo the follow (got \(target()))")
-            assert(!undo(appA, at: 11.5) && manager.targetedFloatingScreenId == screen1, "a follow should be undone only once (got \(target()))")
+            check(undo(appA) && manager.targetedFloatingScreenId == screen1 && !manager.isFloatingTargetExplicit, "a window of the followed application arriving soon after should undo the follow (got \(target()))")
+            check(!undo(appA, at: 11.5) && manager.targetedFloatingScreenId == screen1, "a follow should be undone only once (got \(target()))")
 
             // Only the next window placed can undo the follow: another application's window placed
             // first leaves the target where it is, and so does the followed application's after it.
             followAToScreen2()
-            assert(!undo(appB) && manager.targetedFloatingScreenId == screen2, "another application's window should not undo the follow (got \(target()))")
-            assert(!undo(appA) && manager.targetedFloatingScreenId == screen2, "the followed application's window placed after another application's should not undo the follow (got \(target()))")
+            check(!undo(appB) && manager.targetedFloatingScreenId == screen2, "another application's window should not undo the follow (got \(target()))")
+            check(!undo(appA) && manager.targetedFloatingScreenId == screen2, "the followed application's window placed after another application's should not undo the follow (got \(target()))")
 
             // Each of these keeps the follow: a key or mouse press since it, an arrival after the undo
             // interval, the pointer on the new display as the target moved, any other change of the
             // target since, and a display left behind that can no longer be targeted.
             followAToScreen2()
-            assert(!undo(appA, lastPress: 0.5) && manager.targetedFloatingScreenId == screen2, "a press since the follow should keep it (got \(target()))")
+            check(!undo(appA, lastPress: 0.5) && manager.targetedFloatingScreenId == screen2, "a press since the follow should keep it (got \(target()))")
             followAToScreen2()
-            assert(!undo(appA, at: 10 + undoInterval + 0.1) && manager.targetedFloatingScreenId == screen2, "an arrival after the undo interval should keep the follow (got \(target()))")
+            check(!undo(appA, at: 10 + undoInterval + 0.1) && manager.targetedFloatingScreenId == screen2, "an arrival after the undo interval should keep the follow (got \(target()))")
             followAToScreen2(pointerOnScreen2: true)
-            assert(!undo(appA) && manager.targetedFloatingScreenId == screen2, "a follow made with the pointer on the new display should not be undoable (got \(target()))")
+            check(!undo(appA) && manager.targetedFloatingScreenId == screen2, "a follow made with the pointer on the new display should not be undoable (got \(target()))")
             followAToScreen2()
             manager.markFloatingTargetExplicit(reason: "launcher-shown")
             manager.markFloatingTargetImplicit(reason: "launcher-cancelled")
-            assert(!undo(appA) && manager.targetedFloatingScreenId == screen2, "another change of the target should drop the follow (got \(target()))")
+            check(!undo(appA) && manager.targetedFloatingScreenId == screen2, "another change of the target should drop the follow (got \(target()))")
             followAToScreen2()
             delegate.fullScreenDisplayIds = [screen1]
-            assert(!undo(appA) && manager.targetedFloatingScreenId == screen2, "a follow should not be undone to a display paused for full screen (got \(target()))")
+            check(!undo(appA) && manager.targetedFloatingScreenId == screen2, "a follow should not be undone to a display paused for full screen (got \(target()))")
             delegate.fullScreenDisplayIds = []
         }
-
-        if allPassed {
-            print("TargetedZoneManagerTests: all tests passed")
-        }
-        return allPassed
     }
 
     private static func makeEnvironment(

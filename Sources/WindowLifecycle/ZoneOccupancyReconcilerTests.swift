@@ -3,17 +3,7 @@ import CoreGraphics
 
 /// Guardrail tests for stale zone-occupancy reconciliation.
 enum ZoneOccupancyReconcilerTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("ZoneOccupancyReconcilerTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let screen1: CGDirectDisplayID = 1
         let screen2: CGDirectDisplayID = 2
 
@@ -32,7 +22,7 @@ enum ZoneOccupancyReconcilerTests {
                 from: snapshots,
                 liveWindowIds: [101]
             )
-            assert(stale.isEmpty, "live occupants should not be marked stale")
+            check(stale.isEmpty, "live occupants should not be marked stale")
         }
 
         do {
@@ -56,7 +46,7 @@ enum ZoneOccupancyReconcilerTests {
                     windowId: 201
                 )
             ]
-            assert(stale == expected, "missing occupant should be marked stale")
+            check(stale == expected, "missing occupant should be marked stale")
         }
 
         do {
@@ -74,14 +64,9 @@ enum ZoneOccupancyReconcilerTests {
                 from: snapshots,
                 liveWindowIds: []
             )
-            assert(stale.count == 2, "duplicate stale occupants should be reported per zone")
-            assert(stale[0].key == ZoneKey(screenId: screen1, index: 1), "first stale zone key mismatch")
-            assert(stale[1].key == ZoneKey(screenId: screen1, index: 2), "second stale zone key mismatch")
+            check(stale.count == 2, "duplicate stale occupants should be reported per zone")
+            check(stale[0].key == ZoneKey(screenId: screen1, index: 1), "first stale zone key mismatch")
+            check(stale[1].key == ZoneKey(screenId: screen1, index: 2), "second stale zone key mismatch")
         }
-
-        if allPassed {
-            print("ZoneOccupancyReconcilerTests: all tests passed")
-        }
-        return allPassed
     }
 }

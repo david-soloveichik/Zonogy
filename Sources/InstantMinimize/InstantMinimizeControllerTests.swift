@@ -32,11 +32,7 @@ enum InstantMinimizeControllerTests {
         }
     }
 
-    static func run() -> Bool {
-        var passed = true
-        func check(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() { print("InstantMinimizeControllerTests: \(message)"); passed = false }
-        }
+    static func run() {
         let active = InstantMinimizeResult(status: .active, needsDockRestart: true, message: "verified")
         let denied = InstantMinimizeResult(status: .permissionDenied, needsDockRestart: false, message: "Access denied")
 
@@ -268,7 +264,5 @@ enum InstantMinimizeControllerTests {
             check(system.restarts.count == 2 && system.activation == nil,
                   "failed cleanup must retain its target for retry on quit, then clear its activation")
         }
-        if passed { print("InstantMinimizeControllerTests: all tests passed") }
-        return passed
     }
 }

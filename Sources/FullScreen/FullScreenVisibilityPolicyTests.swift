@@ -2,19 +2,9 @@ import Foundation
 
 /// Lightweight runtime assertions for `FullScreenVisibilityPolicy`.
 enum FullScreenVisibilityPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("FullScreenVisibilityPolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         // Not claimed → not tracked, regardless of other inputs.
-        assert(
+        check(
             FullScreenVisibilityPolicy.shouldTrackAsFullScreen(
                 claimsFullScreen: false,
                 isNative: false,
@@ -25,7 +15,7 @@ enum FullScreenVisibilityPolicyTests {
         )
 
         // Claimed + on-screen → tracked (the simple case).
-        assert(
+        check(
             FullScreenVisibilityPolicy.shouldTrackAsFullScreen(
                 claimsFullScreen: true,
                 isNative: true,
@@ -36,7 +26,7 @@ enum FullScreenVisibilityPolicyTests {
         )
 
         // Claimed + on-screen check unavailable (nil) → conservative trust → tracked.
-        assert(
+        check(
             FullScreenVisibilityPolicy.shouldTrackAsFullScreen(
                 claimsFullScreen: true,
                 isNative: true,
@@ -47,7 +37,7 @@ enum FullScreenVisibilityPolicyTests {
         )
 
         // Claimed + off-screen + native + CGS confirms FS Space → tracked.
-        assert(
+        check(
             FullScreenVisibilityPolicy.shouldTrackAsFullScreen(
                 claimsFullScreen: true,
                 isNative: true,
@@ -59,7 +49,7 @@ enum FullScreenVisibilityPolicyTests {
 
         // Claimed + off-screen + native + CGS says NOT in FS Space → not tracked.
         // (e.g., window destroyed or moved out of FS).
-        assert(
+        check(
             FullScreenVisibilityPolicy.shouldTrackAsFullScreen(
                 claimsFullScreen: true,
                 isNative: true,
@@ -71,7 +61,7 @@ enum FullScreenVisibilityPolicyTests {
 
         // Claimed + off-screen + heuristic-only (not native) → not tracked, even if CGS
         // happens to say FS Space. Heuristic FS doesn't get the CGS Spaces escape hatch.
-        assert(
+        check(
             FullScreenVisibilityPolicy.shouldTrackAsFullScreen(
                 claimsFullScreen: true,
                 isNative: false,
@@ -80,10 +70,5 @@ enum FullScreenVisibilityPolicyTests {
             ) == false,
             "heuristic-only off-screen → not tracked even if CGS says FS Space"
         )
-
-        if allPassed {
-            print("FullScreenVisibilityPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

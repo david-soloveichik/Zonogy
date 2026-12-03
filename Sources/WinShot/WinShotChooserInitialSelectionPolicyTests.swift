@@ -2,17 +2,7 @@ import Foundation
 
 /// Guardrail tests for WinShot chooser initial-selection policy.
 enum WinShotChooserInitialSelectionPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("WinShotChooserInitialSelectionPolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         func signature(
             presentZoneIndices: [Int],
             tiledWindowIdsByZoneIndex: [Int: Int],
@@ -39,7 +29,7 @@ enum WinShotChooserInitialSelectionPolicyTests {
                 snapshotOccupancySignatures: signatures,
                 currentOccupancySignature: current
             )
-            assert(index == 1, "should skip the most recent snapshot when it matches current occupancy")
+            check(index == 1, "should skip the most recent snapshot when it matches current occupancy")
         }
 
         do {
@@ -55,7 +45,7 @@ enum WinShotChooserInitialSelectionPolicyTests {
                 snapshotOccupancySignatures: signatures,
                 currentOccupancySignature: current
             )
-            assert(index == 0, "should keep index 0 when it differs from current occupancy")
+            check(index == 0, "should keep index 0 when it differs from current occupancy")
         }
 
         do {
@@ -70,7 +60,7 @@ enum WinShotChooserInitialSelectionPolicyTests {
                 snapshotOccupancySignatures: signatures,
                 currentOccupancySignature: current
             )
-            assert(index == 0, "should fall back to 0 when no other snapshot exists")
+            check(index == 0, "should fall back to 0 when no other snapshot exists")
         }
 
         do {
@@ -87,7 +77,7 @@ enum WinShotChooserInitialSelectionPolicyTests {
                 snapshotOccupancySignatures: signatures,
                 currentOccupancySignature: current
             )
-            assert(index == 2, "should select the first snapshot that differs from current occupancy")
+            check(index == 2, "should select the first snapshot that differs from current occupancy")
         }
 
         do {
@@ -102,7 +92,7 @@ enum WinShotChooserInitialSelectionPolicyTests {
                 snapshotOccupancySignatures: signatures,
                 currentOccupancySignature: current
             )
-            assert(index == 0, "empty current set should still select the first snapshot")
+            check(index == 0, "empty current set should still select the first snapshot")
         }
 
         do {
@@ -115,7 +105,7 @@ enum WinShotChooserInitialSelectionPolicyTests {
                 snapshotOccupancySignatures: signatures,
                 currentOccupancySignature: current
             )
-            assert(index == 0, "empty snapshot list should return 0")
+            check(index == 0, "empty snapshot list should return 0")
         }
 
         do {
@@ -131,7 +121,7 @@ enum WinShotChooserInitialSelectionPolicyTests {
                 snapshotOccupancySignatures: signatures,
                 currentOccupancySignature: current
             )
-            assert(index == 0, "same windows in different zones should count as a different snapshot")
+            check(index == 0, "same windows in different zones should count as a different snapshot")
         }
 
         do {
@@ -143,12 +133,7 @@ enum WinShotChooserInitialSelectionPolicyTests {
                 snapshotOccupancySignatures: signatures,
                 currentOccupancySignature: nil
             )
-            assert(index == 0, "no current signature (display in full screen) should select the most recent snapshot")
+            check(index == 0, "no current signature (display in full screen) should select the most recent snapshot")
         }
-
-        if allPassed {
-            print("WinShotChooserInitialSelectionPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

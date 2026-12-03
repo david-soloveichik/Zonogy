@@ -6,17 +6,7 @@ enum DisplacedWindowPlannerTests {
         let windowId: Int
     }
 
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("DisplacedWindowPlannerTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         do {
             var events: [String] = []
             let plan = DisplacedWindowPlanner.planIfNeeded(
@@ -27,8 +17,8 @@ enum DisplacedWindowPlannerTests {
                 clearDisplacedAssignment: { (_: StubWindow) in events.append("clear") },
                 finalizeDisplaced: { (_: StubWindow) in events.append("finalize") }
             )
-            assert(plan == nil, "no occupant should produce no plan")
-            assert(events.isEmpty, "no occupant should not call any hooks")
+            check(plan == nil, "no occupant should produce no plan")
+            check(events.isEmpty, "no occupant should not call any hooks")
         }
 
         do {
@@ -41,8 +31,8 @@ enum DisplacedWindowPlannerTests {
                 clearDisplacedAssignment: { _ in events.append("clear") },
                 finalizeDisplaced: { _ in events.append("finalize") }
             )
-            assert(plan == nil, "same-window replacement should be a no-op")
-            assert(events.isEmpty, "same-window replacement should not call any hooks")
+            check(plan == nil, "same-window replacement should be a no-op")
+            check(events.isEmpty, "same-window replacement should not call any hooks")
         }
 
         do {
@@ -55,8 +45,8 @@ enum DisplacedWindowPlannerTests {
                 clearDisplacedAssignment: { (_: StubWindow) in events.append("clear") },
                 finalizeDisplaced: { (_: StubWindow) in events.append("finalize") }
             )
-            assert(plan == nil, "missing occupant lookup should not produce a plan")
-            assert(events == ["evict 99"], "missing lookup should still evict")
+            check(plan == nil, "missing occupant lookup should not produce a plan")
+            check(events == ["evict 99"], "missing lookup should still evict")
         }
 
         do {
@@ -69,15 +59,10 @@ enum DisplacedWindowPlannerTests {
                 clearDisplacedAssignment: { win in events.append("clear \(win.windowId)") },
                 finalizeDisplaced: { win in events.append("finalize \(win.windowId)") }
             )
-            assert(plan?.displaced.windowId == 42, "plan should contain displaced window")
-            assert(events == ["evict 42", "clear 42"], "planning should evict then clear assignment")
+            check(plan?.displaced.windowId == 42, "plan should contain displaced window")
+            check(events == ["evict 42", "clear 42"], "planning should evict then clear assignment")
             plan?.finalize()
-            assert(events == ["evict 42", "clear 42", "finalize 42"], "finalize should run after planning side effects")
+            check(events == ["evict 42", "clear 42", "finalize 42"], "finalize should run after planning side effects")
         }
-
-        if allPassed {
-            print("DisplacedWindowPlannerTests: all tests passed")
-        }
-        return allPassed
     }
 }

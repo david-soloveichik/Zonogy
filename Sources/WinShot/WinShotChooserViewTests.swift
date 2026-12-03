@@ -2,17 +2,7 @@ import AppKit
 
 /// Guardrail tests for WinShot chooser window sizing from gap-spaced content.
 enum WinShotChooserViewTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("WinShotChooserViewTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         func snapshot(createdAt: Date) -> WinShotSnapshot {
             WinShotSnapshot(
                 id: UUID(),
@@ -39,7 +29,7 @@ enum WinShotChooserViewTests {
                 for: [snapshot(createdAt: base)],
                 screenVisibleWidth: 1600
             )
-            assert(size.width >= 300, "preferred width should respect minimum window width")
+            check(size.width >= 300, "preferred width should respect minimum window width")
         }
 
         do {
@@ -58,7 +48,7 @@ enum WinShotChooserViewTests {
             ]
             let variedSize = WinShotChooserView.preferredWindowSize(for: varied, screenVisibleWidth: 6000)
             let uniformSize = WinShotChooserView.preferredWindowSize(for: uniform, screenVisibleWidth: 6000)
-            assert(variedSize.width > uniformSize.width, "more interval spread should widen the window")
+            check(variedSize.width > uniformSize.width, "more interval spread should widen the window")
         }
 
         do {
@@ -66,13 +56,8 @@ enum WinShotChooserViewTests {
             let many = (0..<20).map { snapshot(createdAt: base.addingTimeInterval(Double(-$0) * 86_400)) }
             let narrow = WinShotChooserView.preferredWindowSize(for: many, screenVisibleWidth: 1280)
             let wide = WinShotChooserView.preferredWindowSize(for: many, screenVisibleWidth: 1920)
-            assert(narrow.width <= 1280 * 0.9 + 0.5, "window should not exceed the screen-width cap")
-            assert(wide.width > narrow.width, "wider screens should allow a wider window")
+            check(narrow.width <= 1280 * 0.9 + 0.5, "window should not exceed the screen-width cap")
+            check(wide.width > narrow.width, "wider screens should allow a wider window")
         }
-
-        if allPassed {
-            print("WinShotChooserViewTests: all tests passed")
-        }
-        return allPassed
     }
 }

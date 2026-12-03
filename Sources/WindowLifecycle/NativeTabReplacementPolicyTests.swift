@@ -2,20 +2,10 @@ import Foundation
 
 /// Guardrail tests for native-tab frame matching and candidate selection.
 enum NativeTabReplacementPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("NativeTabReplacementPolicyTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let incoming = CGRect(x: 100, y: 80, width: 900, height: 700)
 
-        assert(
+        check(
             NativeTabReplacementPolicy.shouldEvaluateIncomingWindow(
                 isPlacedInZone: false,
                 isMinimized: false,
@@ -23,7 +13,7 @@ enum NativeTabReplacementPolicyTests {
             ),
             "eligible unplaced windows should be evaluated for native-tab replacement even if already tracked"
         )
-        assert(
+        check(
             !NativeTabReplacementPolicy.shouldEvaluateIncomingWindow(
                 isPlacedInZone: true,
                 isMinimized: false,
@@ -31,7 +21,7 @@ enum NativeTabReplacementPolicyTests {
             ),
             "placed incoming windows should not be treated as new native-tab candidates"
         )
-        assert(
+        check(
             !NativeTabReplacementPolicy.shouldEvaluateIncomingWindow(
                 isPlacedInZone: false,
                 isMinimized: true,
@@ -39,7 +29,7 @@ enum NativeTabReplacementPolicyTests {
             ),
             "minimized incoming windows should not be evaluated for native-tab replacement"
         )
-        assert(
+        check(
             !NativeTabReplacementPolicy.shouldEvaluateIncomingWindow(
                 isPlacedInZone: false,
                 isMinimized: false,
@@ -65,21 +55,21 @@ enum NativeTabReplacementPolicyTests {
         }
 
         // Position + width match (used by both the switch and close paths); height is ignored.
-        assert(
+        check(
             NativeTabReplacementPolicy.positionAndWidthCoincide(
                 incoming,
                 CGRect(x: 101, y: 79, width: 899, height: 5000)
             ),
             "position+width within tolerance should coincide regardless of height"
         )
-        assert(
+        check(
             !NativeTabReplacementPolicy.positionAndWidthCoincide(
                 incoming,
                 CGRect(x: 103, y: 80, width: 900, height: 700)
             ),
             "x beyond frame tolerance should not coincide"
         )
-        assert(
+        check(
             !NativeTabReplacementPolicy.positionAndWidthCoincide(
                 incoming,
                 CGRect(x: 100, y: 80, width: 903, height: 700)
@@ -93,7 +83,7 @@ enum NativeTabReplacementPolicyTests {
             incomingFrame: incoming,
             candidates: [candidate(windowId: 7)]
         )
-        assert(exact?.windowId == 7, "same-pid placed candidate with coincident frame should match")
+        check(exact?.windowId == 7, "same-pid placed candidate with coincident frame should match")
 
         let rejected = NativeTabReplacementPolicy.replacementCandidate(
             incomingPid: 42,
@@ -106,7 +96,7 @@ enum NativeTabReplacementPolicyTests {
                 candidate(windowId: 4, frame: CGRect(x: 103, y: 80, width: 900, height: 700))
             ]
         )
-        assert(rejected == nil, "different pid, same CGWindowID, unplaced, and position/width-noncoincident candidates should be rejected")
+        check(rejected == nil, "different pid, same CGWindowID, unplaced, and position/width-noncoincident candidates should be rejected")
 
         let heightStaleMatch = NativeTabReplacementPolicy.replacementCandidate(
             incomingPid: 42,
@@ -114,7 +104,7 @@ enum NativeTabReplacementPolicyTests {
             incomingFrame: incoming,
             candidates: [candidate(windowId: 5, frame: CGRect(x: 100, y: 80, width: 900, height: 1200))]
         )
-        assert(heightStaleMatch?.windowId == 5, "adoption ignores height: a large/stale height difference must still match when position and width coincide")
+        check(heightStaleMatch?.windowId == 5, "adoption ignores height: a large/stale height difference must still match when position and width coincide")
 
         let closest = NativeTabReplacementPolicy.replacementCandidate(
             incomingPid: 42,
@@ -125,7 +115,7 @@ enum NativeTabReplacementPolicyTests {
                 candidate(windowId: 8, frame: CGRect(x: 100, y: 80, width: 900, height: 700))
             ]
         )
-        assert(closest?.windowId == 8, "closest position/width candidate should win")
+        check(closest?.windowId == 8, "closest position/width candidate should win")
 
         let tied = NativeTabReplacementPolicy.replacementCandidate(
             incomingPid: 42,
@@ -136,7 +126,7 @@ enum NativeTabReplacementPolicyTests {
                 candidate(windowId: 11)
             ]
         )
-        assert(tied?.windowId == 11, "windowId should break exact coincidence ties deterministically")
+        check(tied?.windowId == 11, "windowId should break exact coincidence ties deterministically")
 
         let mergeDestination = NativeTabReplacementPolicy.mergeDestinationCandidate(
             sourcePid: 42,
@@ -149,7 +139,7 @@ enum NativeTabReplacementPolicyTests {
                 candidate(windowId: 24, isPlacedInZone: false)
             ]
         )
-        assert(
+        check(
             mergeDestination?.windowId == 21,
             "last-tab merge destination should be a placed same-pid window with coincident position and width"
         )
@@ -158,11 +148,11 @@ enum NativeTabReplacementPolicyTests {
             NativeTabReplacementPolicy.SiblingCandidate(cgWindowId: cgWindowId, frame: frame)
         }
 
-        assert(
+        check(
             NativeTabReplacementPolicy.bestSibling(matching: incoming, among: [sibling(300)])?.cgWindowId == 300,
             "a sibling coincident with the cached frame should be adopted on tab close"
         )
-        assert(
+        check(
             NativeTabReplacementPolicy.bestSibling(
                 matching: incoming,
                 among: [
@@ -172,18 +162,18 @@ enum NativeTabReplacementPolicyTests {
             )?.cgWindowId == 301,
             "closest position/width sibling should win"
         )
-        assert(
+        check(
             NativeTabReplacementPolicy.bestSibling(matching: incoming, among: [sibling(305), sibling(304)])?.cgWindowId == 304,
             "CGWindowID should break exact sibling coincidence ties deterministically"
         )
-        assert(
+        check(
             NativeTabReplacementPolicy.bestSibling(
                 matching: incoming,
                 among: [sibling(306, CGRect(x: 100, y: 80, width: 900, height: 1200))]
             )?.cgWindowId == 306,
             "close match ignores height too: a large height difference must still match the cached frame"
         )
-        assert(
+        check(
             NativeTabReplacementPolicy.bestSibling(
                 matching: incoming,
                 among: [
@@ -193,10 +183,5 @@ enum NativeTabReplacementPolicyTests {
             ) == nil,
             "siblings beyond position/width tolerance should not match the cached frame"
         )
-
-        if allPassed {
-            print("NativeTabReplacementPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }

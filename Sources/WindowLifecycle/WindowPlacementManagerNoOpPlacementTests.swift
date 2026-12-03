@@ -3,17 +3,7 @@ import CoreGraphics
 
 /// Guardrail tests for `WindowPlacementManager` no-op placement detection.
 enum WindowPlacementManagerNoOpPlacementTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("WindowPlacementManagerNoOpPlacementTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let screen1: CGDirectDisplayID = 1
         let screen2: CGDirectDisplayID = 2
 
@@ -26,7 +16,7 @@ enum WindowPlacementManagerNoOpPlacementTests {
                 destinationKey: destination,
                 destinationOccupantWindowId: 100
             )
-            assert(result, "expected no-op placement when window assignment matches destination and destination occupant matches windowId")
+            check(result, "expected no-op placement when window assignment matches destination and destination occupant matches windowId")
         }
 
         do {
@@ -38,7 +28,7 @@ enum WindowPlacementManagerNoOpPlacementTests {
                 destinationKey: destination,
                 destinationOccupantWindowId: 101
             )
-            assert(!result, "expected non-no-op placement when destination occupant differs")
+            check(!result, "expected non-no-op placement when destination occupant differs")
         }
 
         do {
@@ -50,7 +40,7 @@ enum WindowPlacementManagerNoOpPlacementTests {
                 destinationKey: destination,
                 destinationOccupantWindowId: 100
             )
-            assert(!result, "expected non-no-op placement when the window is on a different screen")
+            check(!result, "expected non-no-op placement when the window is on a different screen")
         }
 
         do {
@@ -62,13 +52,8 @@ enum WindowPlacementManagerNoOpPlacementTests {
                 destinationKey: destination,
                 destinationOccupantWindowId: 100
             )
-            assert(!result, "expected non-no-op placement when the window is not currently assigned to a tiled zone")
+            check(!result, "expected non-no-op placement when the window is not currently assigned to a tiled zone")
         }
-
-        if allPassed {
-            print("WindowPlacementManagerNoOpPlacementTests: all tests passed")
-        }
-        return allPassed
     }
 }
 

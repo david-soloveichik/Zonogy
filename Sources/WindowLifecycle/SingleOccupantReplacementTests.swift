@@ -6,17 +6,7 @@ enum SingleOccupantReplacementTests {
         let windowId: Int
     }
 
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("SingleOccupantReplacementTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         do {
             var events: [String] = []
             let existingId = 10
@@ -30,7 +20,7 @@ enum SingleOccupantReplacementTests {
                 assignIncoming: { events.append("assign-incoming") },
                 afterAssignIncoming: { events.append("after-assign") }
             )
-            assert(
+            check(
                 events == ["evict", "clear-displaced", "finalize-displaced", "assign-incoming", "after-assign"],
                 "expected finalize to run before assignIncoming so a synchronous displaced-minimize cannot flash-to-key over a just-positioned incoming window (got \(events))"
             )
@@ -49,7 +39,7 @@ enum SingleOccupantReplacementTests {
                 assignIncoming: { events.append("assign-incoming") },
                 afterAssignIncoming: { events.append("after-assign") }
             )
-            assert(
+            check(
                 events == ["evict", "assign-incoming", "after-assign"],
                 "expected replacement ordering when existing window can't be looked up (got \(events))"
             )
@@ -67,15 +57,10 @@ enum SingleOccupantReplacementTests {
                 assignIncoming: { events.append("assign-incoming") },
                 afterAssignIncoming: { events.append("after-assign") }
             )
-            assert(
+            check(
                 events == ["assign-incoming", "after-assign"],
                 "expected no displacement hooks when there's no existing occupant (got \(events))"
             )
         }
-
-        if allPassed {
-            print("SingleOccupantReplacementTests: all tests passed")
-        }
-        return allPassed
     }
 }

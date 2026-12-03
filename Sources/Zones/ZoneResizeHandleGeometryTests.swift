@@ -3,22 +3,17 @@ import CoreGraphics
 
 /// Simple assertions for ZoneResizeHandleGeometry clipping behavior.
 enum ZoneResizeHandleGeometryTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assertEqual(_ actual: CGRect?, _ expected: CGRect?, label: String) {
+    static func run() {
+        func assertEqual(_ actual: CGRect?, _ expected: CGRect?, label: String, line: UInt = #line) {
             switch (actual, expected) {
             case (nil, nil):
                 return
             case let (.some(actualRect), .some(expectedRect)):
                 if !actualRect.equalTo(expectedRect) {
-                    print("ZoneResizeHandleGeometryTests: \(label) failed\n  expected: \(expectedRect)\n  actual:   \(actualRect)")
-                    allPassed = false
+                    fail("\(label) failed\n  expected: \(expectedRect)\n  actual:   \(actualRect)", line: line)
                 }
             default:
-                print("ZoneResizeHandleGeometryTests: \(label) failed\n  expected: \(expected as Any)\n  actual:   \(actual as Any)")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected as Any)\n  actual:   \(actual as Any)", line: line)
             }
         }
 
@@ -108,10 +103,5 @@ enum ZoneResizeHandleGeometryTests {
             let expected = CGRect(x: 10.5, y: 20.5, width: 1, height: 1)
             assertEqual(inset, expected, label: "inset helper clamps to minimum size")
         }
-
-        if allPassed {
-            print("ZoneResizeHandleGeometryTests: all tests passed")
-        }
-        return allPassed
     }
 }

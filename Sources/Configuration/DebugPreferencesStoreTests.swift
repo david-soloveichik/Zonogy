@@ -2,17 +2,7 @@ import Foundation
 
 /// Guardrail tests for Debug preference defaults and persistence.
 enum DebugPreferencesStoreTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assert(_ condition: @autoclosure () -> Bool, _ message: String) {
-            if !condition() {
-                print("DebugPreferencesStoreTests: \(message)")
-                allPassed = false
-            }
-        }
-
+    static func run() {
         let boolPreferences: [(name: String, key: String, load: () -> Bool, save: (Bool) -> Void)] = [
             (
                 "save the log to a file",
@@ -52,27 +42,22 @@ enum DebugPreferencesStoreTests {
             }
 
             defaults.removeObject(forKey: preference.key)
-            assert(
+            check(
                 !preference.load(),
                 "\(preference.name) should default to off when unset"
             )
 
             preference.save(true)
-            assert(
+            check(
                 preference.load(),
                 "saved \(preference.name) preference should round-trip true"
             )
 
             preference.save(false)
-            assert(
+            check(
                 !preference.load(),
                 "saved \(preference.name) preference should round-trip false"
             )
         }
-
-        if allPassed {
-            print("DebugPreferencesStoreTests: all tests passed")
-        }
-        return allPassed
     }
 }

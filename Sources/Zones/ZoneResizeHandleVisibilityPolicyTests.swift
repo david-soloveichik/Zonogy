@@ -3,22 +3,17 @@ import CoreGraphics
 
 /// Guardrail coverage for ZoneResizeHandleVisibilityPolicy overlap rules.
 enum ZoneResizeHandleVisibilityPolicyTests {
-    @discardableResult
-    static func run() -> Bool {
-        var allPassed = true
-
-        func assertEqual(_ actual: CGRect?, _ expected: CGRect?, label: String) {
+    static func run() {
+        func assertEqual(_ actual: CGRect?, _ expected: CGRect?, label: String, line: UInt = #line) {
             switch (actual, expected) {
             case (nil, nil):
                 return
             case let (.some(actualRect), .some(expectedRect)):
                 if !actualRect.equalTo(expectedRect) {
-                    print("ZoneResizeHandleVisibilityPolicyTests: \(label) failed\n  expected: \(expectedRect)\n  actual:   \(actualRect)")
-                    allPassed = false
+                    fail("\(label) failed\n  expected: \(expectedRect)\n  actual:   \(actualRect)", line: line)
                 }
             default:
-                print("ZoneResizeHandleVisibilityPolicyTests: \(label) failed\n  expected: \(expected as Any)\n  actual:   \(actual as Any)")
-                allPassed = false
+                fail("\(label) failed\n  expected: \(expected as Any)\n  actual:   \(actual as Any)", line: line)
             }
         }
 
@@ -338,10 +333,5 @@ enum ZoneResizeHandleVisibilityPolicyTests {
                 label: "own window beside a separator leaves it"
             )
         }
-
-        if allPassed {
-            print("ZoneResizeHandleVisibilityPolicyTests: all tests passed")
-        }
-        return allPassed
     }
 }
