@@ -29,6 +29,8 @@ extension AppController {
     internal func setWinShotEnabledFromSettings(_ enabled: Bool) {
         Logger.debug("WinShot: settings updated enabled=\(enabled)")
         WinShotPreferencesStore.saveEnabled(enabled)
+        // WinShot's shortcuts are registered only while it's on.
+        hotkeyService.refreshAfterWinShotToggle()
         // Enabling/disabling WinShot can turn change tracking on or off.
         evaluateWinShotAutoSave()
     }

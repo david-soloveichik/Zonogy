@@ -36,6 +36,10 @@ extension AppController {
         saveWinShotSnapshot()
     }
 
+    func menuBarManagerIsWinShotEnabled() -> Bool {
+        isWinShotEnabled
+    }
+
     func menuBarManagerDidRequestClearAllSnapshots() {
         winShotManager.clearAllSnapshots()
         // Reflect the now-empty state in an open chooser (it closes itself when empty).

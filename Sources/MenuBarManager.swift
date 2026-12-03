@@ -8,6 +8,7 @@ protocol MenuBarManagerDelegate: AnyObject {
     func menuBarManagerDidRequestTour()
     func menuBarManagerDidRequestSaveSnapshot()
     func menuBarManagerDidRequestClearAllSnapshots()
+    func menuBarManagerIsWinShotEnabled() -> Bool
     func menuBarManagerCanCheckForUpdates() -> Bool
     func menuBarManagerDidRequestCheckForUpdates()
 }
@@ -208,9 +209,16 @@ extension MenuBarManager: NSMenuDelegate {
 }
 
 extension MenuBarManager: NSMenuItemValidation {
-    /// The update item is unavailable while a check cannot start (or with no updater at all).
+    /// The update item is unavailable while a check cannot start (or with no updater at all), and
+    /// the snapshot items while WinShot is off.
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        guard menuItem === checkForUpdatesItem else { return true }
-        return delegate?.menuBarManagerCanCheckForUpdates() ?? false
+        switch menuItem.action {
+        case #selector(handleCheckForUpdates):
+            return delegate?.menuBarManagerCanCheckForUpdates() ?? false
+        case #selector(handleSaveSnapshot), #selector(handleClearAllSnapshots):
+            return delegate?.menuBarManagerIsWinShotEnabled() ?? false
+        default:
+            return true
+        }
     }
 }

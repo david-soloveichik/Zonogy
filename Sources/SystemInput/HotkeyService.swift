@@ -43,6 +43,12 @@ final class HotkeyService {
             return nil
         }
 
+        /// WinShot's actions, live only while WinShot is on: while it's off, their key
+        /// combinations stay free for other apps.
+        var requiresWinShot: Bool {
+            self == .saveWinShotSnapshot || self == .showWinShotChooser
+        }
+
         /// Actions whose press pairs with a hold follow-up (see `ShortcutHoldPolicy`): the press's
         /// first action fires immediately and keeping the chord held performs the paired second
         /// action, so key-autorepeat re-triggers are suppressed while the chord stays down.
@@ -262,8 +268,12 @@ final class HotkeyService {
         heldHoldFollowUpActions.remove(action)
     }
 
-    /// The shortcut currently bound to `action`, whether fixed or from preferences.
+    /// The shortcut currently bound to `action`, whether fixed or from preferences; none for a
+    /// WinShot action while WinShot is off.
     private func boundShortcut(for action: Action) -> KeyboardShortcut? {
+        if action.requiresWinShot && !WinShotPreferencesStore.loadEnabled() {
+            return nil
+        }
         if let fixedShortcut = action.fixedShortcut {
             return fixedShortcut
         }
@@ -299,9 +309,16 @@ final class HotkeyService {
             if let shortcut = boundShortcut(for: action) {
                 registerHotKey(shortcut: shortcut, action: action)
             } else {
-                Logger.debug("Skipping cleared hotkey for action \(action)")
+                Logger.debug("Skipping hotkey for action \(action): cleared, or WinShot is off")
             }
         }
+    }
+
+    /// Re-registers the hotkeys after WinShot is turned on or off, which adds or removes its
+    /// actions' hotkeys. While suspended there is nothing to do: `resume` registers the current set.
+    func refreshAfterWinShotToggle() {
+        guard !isSuspended else { return }
+        reregisterHotKeys()
     }
 
     private func reregisterHotKeys() {
