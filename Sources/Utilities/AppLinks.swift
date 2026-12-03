@@ -14,7 +14,7 @@ enum AppLinks {
     /// New issue form, for feedback the user is happy to file in public.
     static let feedbackIssue = URL(string: "https://github.com/\(repositorySlug)/issues/new")!
     /// New message to the maintainer, for feedback the user would rather keep private.
-    static let feedbackEmail = URL(string: "mailto:vulpine-minds-0d@icloud.com?subject=Zonogy%20Feedback")!
+    static let feedbackEmail = URL(string: "mailto:david.soloveichik@utexas.edu?subject=Zonogy%20Feedback")!
 
     /// System Settings' Desktop & Dock pane, where the tour's recommended settings are.
     static let desktopAndDockSettings = URL(string: "x-apple.systempreferences:com.apple.Desktop-Settings.extension")!
