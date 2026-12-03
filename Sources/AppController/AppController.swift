@@ -9,11 +9,6 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
         case miniaturized
         case deminiaturized
     }
-    struct FloatingFloatingDragState {
-        let windowId: Int
-        var hoveredAddZonePill: AddZonePillKey?
-        var hoveredFloatingScreenId: CGDirectDisplayID?
-    }
     struct ZoneEdgeMargins {
         var top: CGFloat
         var left: CGFloat
@@ -114,7 +109,6 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
     internal var lastDesktopIconFramesReadTime: Date?
     internal var lastSyncKnownZoneKeys: Set<ZoneKey> = []
     internal var lastSyncEmptyZoneKeys: Set<ZoneKey> = []
-    internal var liveResizingZoneKey: ZoneKey?
     /// The screen being resized during a zone resize drag, or nil if no drag is active.
     /// Used to temporarily suppress ActiveFit and AX frame retries during the gesture.
     internal var zoneResizeDragScreenId: CGDirectDisplayID?

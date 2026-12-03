@@ -2,35 +2,8 @@ import Foundation
 import AppKit
 import ApplicationServices
 
-/// Basic window operations: minimize, unminimize, close, show, hide, and visibility checks.
+/// Basic window operations: lookup, show, raise, minimize, and unminimize.
 extension WindowController {
-    /// Best-effort minimization of all standard windows belonging to other applications.
-    func minimizeAllExternalWindows() {
-        guard ensureAccessibilityPermissions() else {
-            return
-        }
-
-        for app in NSWorkspace.shared.runningApplications where !app.isTerminated && app.processIdentifier != getpid() {
-            let pid = app.processIdentifier
-            if let bundleId = app.bundleIdentifier,
-               applicationExceptionPolicy.ignoresApplication(forBundleIdentifier: bundleId) {
-                Logger.debug("Skipping minimization for ignored bundle \(bundleId)")
-                continue
-            }
-            let appElement = accessibilityWatcher.applicationElement(for: pid)
-
-            var windowsObject: CFTypeRef?
-            let status = AXCall.copyAttribute(appElement, kAXWindowsAttribute as CFString, &windowsObject)
-            guard status == .success, let windowElements = windowsObject as? [AXUIElement] else {
-                continue
-            }
-
-            for windowElement in windowElements {
-                _ = AXCall.setAttribute(windowElement, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
-            }
-        }
-    }
-
     /// Get a managed window by ID
     func window(withId windowId: Int) -> ManagedWindow? {
         return windowRegistry.window(withId: windowId)
@@ -114,34 +87,5 @@ extension WindowController {
                 perform()
             }
         }
-    }
-
-    /// Checks if a managed window is currently visible.
-    func isWindowVisible(_ managedWindow: ManagedWindow) -> Bool {
-        var hiddenValue: CFTypeRef?
-        let status = AXCall.copyAttribute(managedWindow.backing.element, kAXHiddenAttribute as CFString, &hiddenValue)
-        guard status == .success, let hiddenValue else {
-            // If we can't get the attribute, assume it's visible for safety.
-            return true
-        }
-        if CFGetTypeID(hiddenValue) == CFBooleanGetTypeID() {
-            return !CFBooleanGetValue(unsafeBitCast(hiddenValue, to: CFBoolean.self))
-        }
-        if let number = hiddenValue as? NSNumber {
-            return !number.boolValue
-        }
-        return true // Default to visible
-    }
-
-    /// Hides a managed window.
-    func hideWindow(_ managedWindow: ManagedWindow, reason: HideReason) {
-        _ = AXCall.setAttribute(managedWindow.backing.element, kAXHiddenAttribute as CFString, kCFBooleanTrue)
-        let reasonLabel: String
-        switch reason {
-        case .zoneExcluded: reasonLabel = "zone-excluded"
-        case .replacedByOccupant: reasonLabel = "replaced-by-occupant"
-        case .inactiveZone: reasonLabel = "inactive-zone"
-        }
-        Logger.debug("Hidden window \(managedWindow.windowId) (reason: \(reasonLabel))")
     }
 }

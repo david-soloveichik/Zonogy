@@ -21,11 +21,6 @@ enum SubsequenceMatcher {
     private static let gapPenaltyExtension: Double = -1
     private static let firstCharMultiplier: Double = 2
 
-    /// Returns true if query subsequence-matches candidate (backward compatibility)
-    static func matches(query: String, candidate: String) -> Bool {
-        scoreMatch(query: query, candidate: candidate).isMatch
-    }
-
     /// Returns detailed match result with quality score
     static func scoreMatch(query: String, candidate: String) -> MatchResult {
         guard !query.isEmpty else {

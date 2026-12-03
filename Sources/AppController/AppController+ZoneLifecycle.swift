@@ -275,15 +275,7 @@ extension AppController {
         return cleanupState
     }
 
-    internal func finalizeProgrammaticMinimize(
-        windowId: Int,
-        emptiedZoneKey: ZoneKey?,
-        reason: String
-    ) {
-        // Note: emptiedZoneKey is no longer used - floating zone promotion is now
-        // handled centrally by syncWindowsToZones. Keeping parameter for API stability.
-        _ = emptiedZoneKey
-
+    internal func finalizeProgrammaticMinimize(windowId: Int, reason: String) {
         clearRevealModeForWindow(windowId: windowId, transitionToRest: false, reason: reason)
         activeFitClearSuppressionForWindow(windowId)
     }
@@ -317,11 +309,7 @@ extension AppController {
 
             if isMinimized {
                 Logger.debug("Minimize verification succeeded for window \(windowId) on attempt \(attempt)")
-                self.finalizeProgrammaticMinimize(
-                    windowId: windowId,
-                    emptiedZoneKey: emptiedZoneKey,
-                    reason: cleanupReason
-                )
+                self.finalizeProgrammaticMinimize(windowId: windowId, reason: cleanupReason)
                 return
             }
 
@@ -355,11 +343,7 @@ extension AppController {
         manualResizeState: ManualResizeCleanupState
     ) {
         guard !managed.isMinimizedPerAccessibility else {
-            finalizeProgrammaticMinimize(
-                windowId: managed.windowId,
-                emptiedZoneKey: emptiedZoneKey,
-                reason: cleanupReason
-            )
+            finalizeProgrammaticMinimize(windowId: managed.windowId, reason: cleanupReason)
             return
         }
 

@@ -266,14 +266,6 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
         }
     }
 
-    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
-        true
-    }
-
-    func tableViewDoubleClick(_ notification: Notification) {
-        // Handle double-click by tableView action
-    }
-
     private func makeBundleIdCell(for entry: ExceptionsPreferencesEntry) -> NSView {
         let cell = NSTableCellView()
 

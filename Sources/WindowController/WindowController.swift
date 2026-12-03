@@ -30,12 +30,6 @@ struct AccessibilityElementKey: Hashable {
 
 /// Encapsulates AppKit window creation and manipulation
 class WindowController {
-    enum HideReason {
-        case zoneExcluded
-        case replacedByOccupant
-        case inactiveZone
-    }
-
     internal let windowRegistry = ManagedWindowRegistry()
     internal let accessibilityWatcher: AccessibilityWatcher
     internal var externalWindows: [ExternalWindowIdentifier: ManagedWindow] = [:]
@@ -566,23 +560,6 @@ class WindowController {
         allWindows.sorted { lhs, rhs in
             isWindowMoreRecent(windowId: lhs.windowId, than: rhs.windowId)
         }
-    }
-
-    /// Returns the managed window currently first in shared CmdTab/Launcher recency order.
-    func mostRecentManagedWindowId() -> Int? {
-        allWindows.reduce(nil) { currentBest, window in
-            guard let currentBest else {
-                return window.windowId
-            }
-            return isWindowMoreRecent(windowId: window.windowId, than: currentBest)
-                ? window.windowId
-                : currentBest
-        }
-    }
-
-    /// Returns true if the given window currently leads shared CmdTab/Launcher recency order.
-    func isMostRecentlyActive(windowId: Int) -> Bool {
-        mostRecentManagedWindowId() == windowId
     }
 }
 

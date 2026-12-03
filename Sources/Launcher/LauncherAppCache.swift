@@ -63,11 +63,6 @@ final class LauncherAppCache {
         return items
     }
 
-    /// Returns whether the cache has been loaded.
-    var hasLoaded: Bool {
-        return isLoaded
-    }
-
     /// Lazily loads and caches the icon for the given URL.
     func icon(for url: URL) -> NSImage? {
         let resolved = url.standardizedFileURL.resolvingSymlinksInPath()

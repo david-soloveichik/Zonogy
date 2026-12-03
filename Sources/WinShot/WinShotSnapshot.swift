@@ -59,15 +59,6 @@ struct WinShotSnapshot {
         supersededAt != nil
     }
 
-    /// Returns all window IDs in this snapshot (zones + floating zone)
-    var allWindowIds: Set<Int> {
-        var ids = Set(zoneAssignments.values.map { $0.windowId })
-        if let floatingId = floatingZoneOccupant?.windowId {
-            ids.insert(floatingId)
-        }
-        return ids
-    }
-
     /// Tiling-zone occupant window identities ordered by ascending zone index. Drives the top row of
     /// the app-icon strip under each chooser thumbnail (one entry per occupied tiling zone, so two
     /// windows of the same app appear twice). The floating-zone occupant is shown on a separate row.

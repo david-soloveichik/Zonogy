@@ -94,11 +94,6 @@ class ManagedWindow {
         self.screenDisplayId = nil
     }
 
-    /// The underlying accessibility element.
-    var accessibilityElement: AXUIElement {
-        backing.element
-    }
-
     /// Stable identifier for this external window (pid + CGWindowID).
     var externalIdentifier: ExternalWindowIdentifier {
         ExternalWindowIdentifier(pid: backing.pid, cgWindowId: backing.cgWindowId)

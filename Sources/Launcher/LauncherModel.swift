@@ -323,17 +323,6 @@ final class LauncherModel: ObservableObject {
         savedAppQuery = ""
     }
 
-    func exitWindowModeAndClearSearch() {
-        guard case .windowList = mode else { return }
-        mode = .appList
-        windowModeAppIcon = nil
-        windowItems = []
-        filteredWindowItems = []
-        selectedWindowId = nil
-        savedAppQuery = ""
-        query = ""
-    }
-
     private func updateFilteredWindowItems() {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
 

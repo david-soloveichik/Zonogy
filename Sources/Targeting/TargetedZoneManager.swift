@@ -409,22 +409,6 @@ class TargetedZoneManager {
         return candidates.first(where: { $0.1 == minIndex })?.0
     }
 
-    func prefersCandidate(_ candidate: ZoneKey, over current: ZoneKey?) -> Bool {
-        guard isScreenTargetable(candidate.screenId) else {
-            return false
-        }
-
-        guard let current else {
-            return true
-        }
-
-        if candidate.screenId == current.screenId {
-            return candidate.index < current.index
-        }
-
-        return screenOrderIndex(for: candidate.screenId) < screenOrderIndex(for: current.screenId)
-    }
-
     // MARK: - Private Implementation
 
     private func collectZoneCandidates(
@@ -488,28 +472,6 @@ class TargetedZoneManager {
             screenOrderIndex(for: lhs.0.screenId) < screenOrderIndex(for: rhs.0.screenId)
         }
         return sorted.first?.0 ?? lowestCandidates.first?.0
-    }
-
-    func selectHighestIndexZone(
-        from candidates: [(ZoneKey, Int)],
-        preferredScreenId: CGDirectDisplayID?
-    ) -> ZoneKey? {
-        guard !candidates.isEmpty else {
-            return nil
-        }
-
-        let maxIndex = candidates.map { $0.1 }.max() ?? 0
-        let highestCandidates = candidates.filter { $0.1 == maxIndex }
-
-        if let preferredScreenId,
-           let preferred = highestCandidates.first(where: { $0.0.screenId == preferredScreenId }) {
-            return preferred.0
-        }
-
-        let sorted = highestCandidates.sorted { lhs, rhs in
-            screenOrderIndex(for: lhs.0.screenId) < screenOrderIndex(for: rhs.0.screenId)
-        }
-        return sorted.first?.0 ?? highestCandidates.first?.0
     }
 
     private func screenOrderIndex(for screenId: CGDirectDisplayID) -> Int {

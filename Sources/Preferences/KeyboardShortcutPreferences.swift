@@ -236,10 +236,6 @@ final class KeyboardShortcutPreferences: ObservableObject {
         clearedActions.contains(action)
     }
 
-    func isCustomized(_ action: ShortcutAction) -> Bool {
-        shortcuts[action] != nil
-    }
-
     private func loadShortcuts() {
         guard FileManager.default.fileExists(atPath: preferencesURL.path),
               let data = try? Data(contentsOf: preferencesURL),

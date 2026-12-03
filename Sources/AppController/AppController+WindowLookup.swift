@@ -46,23 +46,6 @@ extension AppController {
         return nil
     }
 
-    /// Picks the lowest-index empty zone on the screen, or the highest-index zone when every zone is occupied.
-    internal func preferredZoneKey(on screenId: CGDirectDisplayID) -> ZoneKey? {
-        guard let context = screenContexts[screenId] else {
-            return nil
-        }
-
-        if let emptyZone = context.zoneController.findEmptyZone() {
-            return ZoneKey(screenId: screenId, index: emptyZone.index)
-        }
-
-        guard let fallbackZone = context.zoneController.highestIndexZone() else {
-            return nil
-        }
-
-        return ZoneKey(screenId: screenId, index: fallbackZone.index)
-    }
-
     /// The focused-window check's verdict on the frontmost application's focused window.
     internal enum FocusedWindowClassification {
         case managed(window: ManagedWindow, pid: pid_t, focusedElement: AXUIElement)

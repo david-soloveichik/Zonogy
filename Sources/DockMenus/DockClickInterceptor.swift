@@ -88,11 +88,6 @@ final class DockClickInterceptor {
         syncPressTapEnabled()
     }
 
-    /// Updates the Dock PID used for accessibility queries.
-    func updateDockPid(_ pid: pid_t?) {
-        dockPid = pid
-    }
-
     func start() {
         gesture.start()
     }

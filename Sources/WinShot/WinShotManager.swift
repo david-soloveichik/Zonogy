@@ -27,12 +27,6 @@ final class WinShotManager {
         return snapshots[location.screenId]?[location.index]
     }
 
-    /// Check if there are any snapshots for a screen
-    func hasSnapshots(for screenId: CGDirectDisplayID) -> Bool {
-        guard let screenSnapshots = snapshots[screenId] else { return false }
-        return !screenSnapshots.isEmpty
-    }
-
     // MARK: - Snapshot Creation
 
     /// Creates a snapshot for the given screen if eligible. `floatingZoneFrame` is the floating
@@ -208,15 +202,6 @@ final class WinShotManager {
     /// Remove all snapshots containing a window matching the given identity
     func removeSnapshotsContaining(identity: WindowIdentity) {
         removeSnapshotsContaining(windowId: identity.windowId)
-    }
-
-    /// Clear all snapshots for a specific screen
-    func clearSnapshots(for screenId: CGDirectDisplayID) {
-        let count = snapshots[screenId]?.count ?? 0
-        snapshots[screenId] = nil
-        if count > 0 {
-            Logger.debug("WinShot: Cleared \(count) snapshot(s) for \(ScreenContextStore.logDescription(for: screenId))")
-        }
     }
 
     /// Clear all snapshots
