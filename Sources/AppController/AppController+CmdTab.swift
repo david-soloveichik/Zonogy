@@ -85,17 +85,19 @@ extension AppController: CmdTabControllerDelegate {
         currentCursorAccessibilityPoint()
     }
 
-    func allManagedWindowsOrderedByRecency() -> [LauncherWindowItem] {
+    func managedWindowsOrderedByRecency(bundleIdentifier: String?) -> [LauncherWindowItem] {
         var items: [LauncherWindowItem] = []
 
-        // Collect all managed windows across all applications in shared recency order.
+        // Collect managed windows across applications in shared recency order.
         for window in windowController.allWindowsOrderedByRecency() {
             let element = window.backing.element
             let pid = window.backing.pid
 
-            // Get bundle identifier
+            // Get bundle identifier. Other apps' windows are skipped before their titles are read,
+            // which takes an AX call each.
             let app = NSRunningApplication(processIdentifier: pid)
             let bundleId = app?.bundleIdentifier
+            if let bundleIdentifier, bundleId != bundleIdentifier { continue }
 
             // Resolve the display title via the shared switcher resolver (same logic as Launcher).
             // Intentionally includes parked (minimized) windows — CmdTab surfaces them so the user

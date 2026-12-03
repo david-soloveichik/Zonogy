@@ -13,8 +13,9 @@ protocol CmdTabControllerDelegate: AnyObject {
     /// Returns the screen ID for the targeted zone (for fallback centering)
     func targetedScreenId() -> CGDirectDisplayID?
 
-    /// Provides all managed windows ordered by last active time
-    func allManagedWindowsOrderedByRecency() -> [LauncherWindowItem]
+    /// Provides the managed windows ordered by last active time: all of them, or only those of the
+    /// app with `bundleIdentifier`
+    func managedWindowsOrderedByRecency(bundleIdentifier: String?) -> [LauncherWindowItem]
 
     /// Returns whether the managed window is currently placed in a zone (tiled or floating).
     func isWindowPlacedInZone(managedWindowId: Int) -> Bool
@@ -102,40 +103,39 @@ final class CmdTabController {
             return false
         }
 
-        // Get all windows ordered by recency
-        var allWindows = delegate.allManagedWindowsOrderedByRecency()
-
-        // Determine header text, filter windows, and set wrap behavior
+        // Determine the windows (ordered by recency), header text, and wrap behavior
+        let windows: [LauncherWindowItem]
         let headerText: String
         let wrapsAround: Bool
         switch appFilter {
         case .allWindows:
+            windows = delegate.managedWindowsOrderedByRecency(bundleIdentifier: nil)
             headerText = "Switch Windows"
             wrapsAround = false
         case .app(let bundleId, let name):
-            allWindows = allWindows.filter { $0.bundleIdentifier == bundleId }
+            windows = delegate.managedWindowsOrderedByRecency(bundleIdentifier: bundleId)
             headerText = "\(name) Windows"
             wrapsAround = true
         case .noWindows:
-            allWindows = []
+            windows = []
             headerText = "Switch Windows"
             wrapsAround = false
         }
 
         // Show UI even if empty (will display empty state)
-        let model = CmdTabModel(windows: allWindows, wrapsAround: wrapsAround)
+        let model = CmdTabModel(windows: windows, wrapsAround: wrapsAround)
         self.model = model
 
-        if !allWindows.isEmpty {
+        if !windows.isEmpty {
             switch initialSelection {
             case .mostRecent:
                 model.selectedIndex = CmdTabInitialSelectionPolicy.initialSelectedIndex(
-                    orderedWindowIds: allWindows.map(\.managedWindowId),
+                    orderedWindowIds: windows.map(\.managedWindowId),
                     frontmostWindowId: frontmostWindowId,
                     skipWindowIds: skipWindowIds
                 )
             case .leastRecent:
-                model.selectedIndex = max(0, allWindows.count - 1)
+                model.selectedIndex = max(0, windows.count - 1)
             }
         }
 
