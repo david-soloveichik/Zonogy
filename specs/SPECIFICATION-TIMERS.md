@@ -97,7 +97,9 @@ These provide smooth user experience during interactions.
 
 | Timer | Duration | Mechanism | File | Purpose |
 |-------|----------|-----------|------|---------|
-| **Deferred recapture** | 0.5s + 1.5s | `asyncAfter` | `AppController+Recapture.swift` | After display topology changes, schedules two deferred passes (at 0.5s and 1.5s) to capture new windows and place tracked-but-unzoned windows that may have appeared or moved during the transition. |
+| **Deferred recapture** | 0.5s + 1.5s | `asyncAfter` | `AppController+Recapture.swift` | After display topology changes, schedules two deferred passes (at 0.5s and 1.5s) to capture new windows and place tracked-but-unzoned windows that may have appeared or moved during the transition. A repeated request for the same pass replaces the pending one, so a burst runs a single pass after it. |
+| **App-move recapture** | 0.5s | `asyncAfter` | `AppController+ScreenDrift.swift` | After an application (or the system) moves a placed window off the display of its zone, one recapture pass handles it 0.5s after the last such move (a further move restarts the wait). |
+| **Recapture postponement** | 0.5s retry | `asyncAfter` | `AppController+Recapture.swift` | A recapture pass that finds the left mouse button held (the user may be dragging or resizing a window the pass could move), or a display change still pending (the pass would work against the old screen model), tries again every 0.5s. |
 
 ---
 

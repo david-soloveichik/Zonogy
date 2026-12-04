@@ -228,11 +228,51 @@ extension AppController {
         sleepWakeProtectionActive = false
         loginWindowIsActive = false
         menuBarManager.setDimmed(false)
+        wakeActivationCatchUpPending = true
 
         // Reuse the same code path that handles display changes:
         // this rebuilds screen topology, minimizes windows on removed displays,
         // syncs windows to zones, and schedules recapture passes.
         scheduleScreenTopologyRefresh(reason: "wake", includesWake: true)
+    }
+
+    /// After wake, the first recapture pass that runs catches up on events that protection ignored,
+    /// which can leave state the refresh and recapture do not cover. Both steps are skipped if the
+    /// login screen has come back meanwhile, as the event handlers are.
+    private func canCatchUpAfterWake() -> Bool {
+        !sleepWakeProtectionActive && !enterLoginWindowProtectionIfFrontmost(reason: "wake-catch-up")
+    }
+
+    /// Before capture: an application whose hide protection ignored, and that is still hidden, gets
+    /// the usual hide handling, so its windows are not placed (possibly displacing others) only to
+    /// be minimized. Applications hidden otherwise (launched hidden, say) are left alone. An
+    /// application none of whose windows has been captured yet keeps its record for a later pass:
+    /// the hide handling acts on captured windows.
+    internal func catchUpOnHidesIgnoredDuringProtection() {
+        guard !applicationsHiddenDuringProtection.isEmpty, canCatchUpAfterWake() else {
+            return
+        }
+        for pid in applicationsHiddenDuringProtection {
+            guard let application = NSRunningApplication(processIdentifier: pid), application.isHidden else {
+                applicationsHiddenDuringProtection.remove(pid)
+                continue
+            }
+            guard windowController.allWindows.contains(where: { $0.backing.pid == pid }) else {
+                continue
+            }
+            applicationsHiddenDuringProtection.remove(pid)
+            handleApplicationHidden(application)
+        }
+    }
+
+    /// After capture: the frontmost application, whose activation arrived while protection was
+    /// still active, is handled as just activated (focus may have moved during protection).
+    internal func catchUpOnActivationIgnoredDuringProtection() {
+        guard wakeActivationCatchUpPending, canCatchUpAfterWake() else {
+            return
+        }
+        wakeActivationCatchUpPending = false
+        handleApplicationActivated(NSWorkspace.shared.frontmostApplication)
     }
 
     // MARK: - Sleep-sensitive async work cancellation

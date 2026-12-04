@@ -18,6 +18,8 @@ final class ScreenContextStore {
         /// Displays where visibleFrame changed
         let visibleFrameChangedDisplayIds: [CGDirectDisplayID]
         let orderChanged: Bool
+        /// A remaining display moved in the arrangement (its global position changed)
+        let arrangementChanged: Bool
     }
 
     private(set) var contexts: [CGDirectDisplayID: ScreenContext] = [:]
@@ -115,6 +117,7 @@ final class ScreenContextStore {
         var addedDisplayIds: [CGDirectDisplayID] = []
         var updatedDisplayIds: [CGDirectDisplayID] = []
         var visibleFrameChangedDisplayIds: [CGDirectDisplayID] = []
+        var arrangementChanged = false
         var removedContexts: [RebuildResult.RemovedContext] = []
 
         var updatedContexts: [CGDirectDisplayID: ScreenContext] = [:]
@@ -136,6 +139,9 @@ final class ScreenContextStore {
             if var existing = contexts[displayId] {
                 let previousBounds = existing.descriptor.visibleScreenBounds
                 let newBounds = descriptor.visibleScreenBounds
+                if existing.descriptor.cocoaBounds.origin != descriptor.cocoaBounds.origin {
+                    arrangementChanged = true
+                }
                 existing.descriptor = descriptor
 
                 // Trigger zone relayout if active screen area changed
@@ -172,7 +178,8 @@ final class ScreenContextStore {
             removedContexts: removedContexts,
             updatedDisplayIds: updatedDisplayIds,
             visibleFrameChangedDisplayIds: visibleFrameChangedDisplayIds,
-            orderChanged: updatedOrder != previousOrder
+            orderChanged: updatedOrder != previousOrder,
+            arrangementChanged: arrangementChanged
         )
     }
 }

@@ -945,6 +945,7 @@ extension AppController {
             windowId: windowId,
             accessibilityFrame: frame
         )
+        recaptureIfPlacedWindowMovedOffItsScreen(windowId: windowId, accessibilityFrame: frame)
         collapseToOneZoneIfWindowFillsDisplay(windowId: windowId)
         // The move may have changed the arrangement WinShot records (the floating window's frame).
         evaluateWinShotAutoSave()

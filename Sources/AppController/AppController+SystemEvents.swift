@@ -88,6 +88,14 @@ extension AppController {
         if shouldIgnoreDueToSleepWake(event: "NSWorkspace.didActivateApplicationNotification") {
             return
         }
+        handleApplicationActivated(application)
+    }
+
+    /// Everything an application's activation updates: the previous application's windows are
+    /// validated, the activated one is captured, and focus-driven state (manual-resize snapback,
+    /// ActiveFit, the floating zone, the frontmost managed window, recency) follows it. Also run
+    /// for the frontmost application after wake, whose activation arrived during protection.
+    internal func handleApplicationActivated(_ application: NSRunningApplication?) {
         if let previousPid = lastActiveApplicationPid {
             _ = validationRetryManager.validateWindowsForApplication(pid: previousPid, trigger: .workspaceActivationPreviousApp)
         }
@@ -190,15 +198,21 @@ extension AppController {
     }
 
     func systemEventMonitor(_ monitor: SystemEventMonitor, didHide application: NSRunningApplication?) {
-        if enterLoginWindowProtectionIfFrontmost(reason: "application-hide") {
+        if enterLoginWindowProtectionIfFrontmost(reason: "application-hide")
+            || shouldIgnoreDueToSleepWake(event: "NSWorkspace.didHideApplicationNotification") {
+            // Handled after wake if the application is still hidden then.
+            if let application {
+                applicationsHiddenDuringProtection.insert(application.processIdentifier)
+            }
             return
         }
-        if shouldIgnoreDueToSleepWake(event: "NSWorkspace.didHideApplicationNotification") {
-            return
-        }
-
         guard let application else { return }
+        handleApplicationHidden(application)
+    }
 
+    /// Zonogy converts hiding a managed application into minimizing its placed windows (the
+    /// application is unhidden). Also run after wake for applications hidden during protection.
+    internal func handleApplicationHidden(_ application: NSRunningApplication) {
         let pid = application.processIdentifier
 
         var hasManagedWindows = false
@@ -518,6 +532,7 @@ extension AppController {
         pendingScreenChangeWorkItem?.cancel()
         let workItem = DispatchWorkItem { [weak self] in
             guard let self else { return }
+            self.pendingScreenChangeWorkItem = nil
             let hintedIds = self.pendingScreenChangeDisplayIds
             let resolvedReason = self.pendingScreenChangeReason ?? reason
             let refreshIncludesWake = self.pendingScreenChangeIncludesWake
@@ -557,7 +572,8 @@ extension AppController {
         if rebuildResult.addedDisplayIds.isEmpty,
            rebuildResult.removedContexts.isEmpty,
            rebuildResult.visibleFrameChangedDisplayIds.isEmpty,
-           !rebuildResult.orderChanged {
+           !rebuildResult.orderChanged,
+           !rebuildResult.arrangementChanged {
             Logger.debug("Screen topology unchanged after refresh request (\(reason))")
         } else {
             // Display changes reflow desktop icons: drop the cached icon frames so the
@@ -574,6 +590,10 @@ extension AppController {
         if !rebuildResult.removedContexts.isEmpty {
             let removedIds = rebuildResult.removedContexts.map { $0.displayId }
             Logger.debug("Detected removed display ids: \(removedIds)")
+        }
+
+        if rebuildResult.arrangementChanged {
+            Logger.debug("Display arrangement changed")
         }
 
         if !rebuildResult.visibleFrameChangedDisplayIds.isEmpty {
@@ -611,7 +631,7 @@ extension AppController {
         // Recapture after displays settle when meaningful changes occurred.
         // Always recapture after wake to catch windows that were deminiaturized or
         // created while events were suppressed during the sleep transition.
-        if includesWake || !rebuildResult.addedDisplayIds.isEmpty || !rebuildResult.removedContexts.isEmpty || !rebuildResult.visibleFrameChangedDisplayIds.isEmpty || rebuildResult.orderChanged {
+        if includesWake || !rebuildResult.addedDisplayIds.isEmpty || !rebuildResult.removedContexts.isEmpty || !rebuildResult.visibleFrameChangedDisplayIds.isEmpty || rebuildResult.orderChanged || rebuildResult.arrangementChanged {
             let recaptureReason = includesWake ? "wake" : "screen-change"
             scheduleWindowRecapture(delay: 0.5, reason: recaptureReason)
             scheduleWindowRecapture(delay: 1.5, reason: recaptureReason)

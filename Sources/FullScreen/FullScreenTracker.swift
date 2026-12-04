@@ -183,11 +183,26 @@ final class FullScreenTracker {
                 )
             }
         }
+        // While an app holds the display in native full screen, its other windows can match the
+        // non-native rule (Chrome shows one while leaving full screen). They are not a separate
+        // presentation: recording one would displace the native window, whose exit resize would
+        // then read as a manual resize. Such a window counts as not full screen (so a record it
+        // left on another display is cleared).
+        var tracksAsFullScreen = isFullScreen
+        if isFullScreen, !isNative,
+           let holder = fullScreenWindows[screenDisplayId],
+           holder.isNativeFullScreen, holder.pid == pid, holder.cgWindowId != cgWindowId {
+            Logger.debug(
+                "FullScreenTracker: ignoring non-native full-screen CGWindowID \(cgWindowId) while " +
+                    "\(windowDescriptor(holder)) holds screen \(ScreenContextStore.loggingIndex(for: screenDisplayId)) in native full screen"
+            )
+            tracksAsFullScreen = false
+        }
         let existingEntry = trackedEntry(for: cgWindowId, pid: pid)
         let existingInfo = existingEntry?.info
         let wasFullScreen = existingInfo != nil
 
-        if isFullScreen {
+        if tracksAsFullScreen {
             let resolvedWindowId = windowId ?? existingInfo?.windowId
             let resolvedBundleId = bundleIdentifier ?? existingInfo?.bundleIdentifier
             let info = FullScreenWindowInfo(
@@ -232,7 +247,7 @@ final class FullScreenTracker {
                 Logger.debug("FullScreenTracker: \(windowDescriptor(info)) entered full-screen on screen \(screenIndex)")
                 delegate?.fullScreenTracker(self, didChangeFullScreenStateFor: screenDisplayId)
             }
-        } else if !isFullScreen && wasFullScreen, let existingEntry {
+        } else if wasFullScreen, let existingEntry {
             fullScreenWindows.removeValue(forKey: existingEntry.displayId)
             let screenIndex = ScreenContextStore.loggingIndex(for: existingEntry.displayId)
             Logger.debug("FullScreenTracker: \(windowDescriptor(existingEntry.info)) exited full-screen on screen \(screenIndex)")

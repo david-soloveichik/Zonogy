@@ -1,6 +1,8 @@
 # Sleep / Wake Behavior
 
-Our big picture goal is to protect window identity while the Accessibility API is unreliable during display sleep and while the login screen is active. After physical sleep, we also minimize windows on displays that were possibly disconnected and readjust display and zone topology.
+Big picture: Recovery must end in a state consistent with normal operation, where nothing looks out of place. Reproducing the arrangement from before sleep, while desired, is nonetheless secondary.
+
+We protect window identity while the Accessibility API is unreliable during display sleep and while the login screen is active. After physical sleep, we also minimize windows on displays that were possibly disconnected and readjust display and zone topology.
 
 IMPORTANT: This specification does not mention logging. It is expected that the implementation will decide on which information needs to be logged and when.
 
@@ -48,4 +50,7 @@ We poll at 0.5 increments until this passes. At this point we assume that AX API
 
 Set `sleepWakeProtectionActive = false` and undim the menu bar icon.
 
-Finally do the same thing that happens during "display-change recapture" (re-use same code). Window liveness and recovery follow the general rules in SPECIFICATION-IMPLEMENTATION.md § Deferred Pruning. Tracked-but-unzoned windows are placed only when the recapture pass revalidates them as live; stale tracked records remain unplaced.
+Finally, run the same recapture as after a display change (see **Recapture after display/wake events** in [SPECIFICATION.md](SPECIFICATION.md); window liveness follows SPECIFICATION-IMPLEMENTATION.md § Deferred Pruning). After wake, the recapture passes also handle two kinds of events that were ignored during protection:
+
+- An application hidden during protection, and still hidden, is treated as if it had just been hidden: its windows are minimized.
+- The application in front is treated as if it had just been activated, since its activation came during protection.

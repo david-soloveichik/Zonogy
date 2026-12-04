@@ -13,11 +13,11 @@ Keep entries short. When applicable, prefer phrasing them generally rather than 
 - Bug report: Returning to a full-screen video after relocating an externally opened window can generate focus/main-window notifications for the video's regular browser window, causing Zonogy to relocate that window too.
   - Think about: Returning to full screen must not relocate sibling windows in response to its own focus notifications.
 
-- Bug report: Opening an ordinary window over a non-native presentation clears the display's full-screen pause even though the presentation still exists.
-  - Think about: Focus alone does not prove full-screen exit. A non-native presentation uses a regular Space, which does not make its display available for placement; when all displays are full-screen, arrivals must wait until either display is available.
+- Bug report: Opening an ordinary window over a non-native full-screen window (such as a Keynote slideshow) clears the display's full-screen pause even though that window still covers the display.
+  - Think about: Focus alone does not prove full-screen exit. A non-native full-screen window uses a regular Space, which does not make its display available for placement; when all displays are full-screen, arrivals must wait until either display is available.
 
-- Bug report: A native full-screen window's full-width toolbar can match the non-native presentation rule and replace the real full-screen window in the display's tracking state.
-  - Think about: Native window chrome must not be tracked as a separate non-native presentation.
+- Bug report: While an app holds a display in native full screen, it can show other full-width windows there (AppKit's toolbar; the window Chrome shows while leaving full screen). Mistaken for a separate non-native full-screen window, such a window replaced the real full-screen window in the display's tracking, so the real window's exit resize was treated as a manual resize.
+  - Think about: The native window stays the display's full-screen window until it exits; the same app's other windows there belong to it and must not displace it.
 
 - Bug report: Repeated full-screen recovery passes can re-place a displaced window before its queued minimization runs, evicting the window just recovered.
   - Think about: An unassigned window awaiting minimization is not a deferred arrival.

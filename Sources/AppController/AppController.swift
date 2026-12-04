@@ -256,7 +256,13 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
     internal var pendingScreenChangeIncludesWake: Bool = false
     internal var pendingScreenChangeDisplayIds: Set<CGDirectDisplayID> = []
     /// Pending recapture work items that should be cancelled when screens go to sleep.
-    internal var pendingRecaptureWorkItems: [DispatchWorkItem] = []
+    internal var pendingRecaptureWorkItems: [String: DispatchWorkItem] = [:]
+    /// How soon a postponed recapture pass (mouse button held, display change pending) tries again.
+    internal let recapturePostponeRetryInterval: TimeInterval = 0.5
+    /// Applications whose hide sleep/wake protection ignored; handled after wake if still hidden.
+    internal var applicationsHiddenDuringProtection: Set<pid_t> = []
+    /// Set at wake: the first recapture pass then handles the frontmost application as activated.
+    internal var wakeActivationCatchUpPending = false
     internal let screenChangeDebounceInterval: TimeInterval = 0.25
     internal let fullScreenCheckDebounceInterval: TimeInterval = 0.25
     internal let fullScreenSpaceChangeDebounceInterval: TimeInterval = 0.25

@@ -3,31 +3,58 @@ import AppKit
 
 /// Window recapture pipeline shared by screen-change and wake-from-sleep flows.
 ///
-/// After display topology changes or wake-from-sleep, this pipeline:
+/// After display topology changes, wake-from-sleep, or an application moving a placed window off
+/// the screen of its zone, this pipeline (postponed while the left mouse button is held or a
+/// display change is pending):
 /// 1. Captures any previously unseen windows from running applications
-/// 2. Minimizes floating-zone occupants whose live position has drifted
-///    onto a different screen than the one they were booked against
-///    (macOS can silently relocate windows when displays reattach; the
-///    new screen is unlikely to reflect any user intent so we hide the
-///    window rather than guessing where it should land)
+/// 2. Handles occupants found off the screen of their zone (see
+///    AppController+ScreenDrift.swift): floating ones are minimized, and
+///    tiled ones return to their zones with the sync below
 /// 3. Places only tracked, unminimized, unzoned windows that this recapture
 ///    pass just validated as live. This avoids turning stale parked native-tab
 ///    identities into new zone occupants after wake.
 extension AppController {
     /// Schedule a window recapture pass after the specified delay.
-    /// Called from screen topology refresh (display changes) and wake-from-sleep.
+    /// Called from screen topology refresh (display changes and wake-from-sleep) and when an
+    /// application moves a placed window off the screen of its zone. After wake, the first pass
+    /// that runs also catches up on events that sleep/wake protection ignored: hides before
+    /// capture, the frontmost application's activation after.
     internal func scheduleWindowRecapture(delay: TimeInterval, reason: String) {
-        // Clean up any completed work items first
-        pendingRecaptureWorkItems.removeAll { $0.isCancelled }
+        // One pending pass per reason and delay: a new request replaces the pending one, so a
+        // burst (an application moving windows, a held mouse button) runs a single pass, after it.
+        let key = "\(reason)@\(delay)"
+        pendingRecaptureWorkItems[key]?.cancel()
 
         let workItem = DispatchWorkItem { [weak self] in
             guard let self = self else { return }
+            self.pendingRecaptureWorkItems[key] = nil
 
-            // Abort if screens went to sleep after this work item was scheduled
-            guard !self.sleepWakeProtectionActive else {
+            // Try again later while the left mouse button is held (the user may be dragging or
+            // resizing a window this pass could move) or a display change is still pending (the
+            // pass would work against the old screen model). Checked again after the capture,
+            // which can take a while, right before the pass starts moving windows.
+            func postponed() -> Bool {
+                guard !self.sleepWakeProtectionActive,
+                      MouseButtons.isLeftMouseButtonDown() || self.pendingScreenChangeWorkItem != nil else {
+                    return false
+                }
+                Logger.debug("Postponing \(reason) recapture (mouse button held or display change pending)")
+                self.scheduleWindowRecapture(delay: self.recapturePostponeRetryInterval, reason: reason)
+                return true
+            }
+            if postponed() {
+                return
+            }
+
+            // Abort if screens went to sleep after this work item was scheduled, or the login
+            // screen is back (its activation may not have been processed yet; this enters protection).
+            guard !self.sleepWakeProtectionActive,
+                  !self.enterLoginWindowProtectionIfFrontmost(reason: "\(reason)-recapture") else {
                 Logger.debug("SleepWake: aborting \(reason) recapture because sleep/wake protection is active")
                 return
             }
+
+            self.catchUpOnHidesIgnoredDuringProtection()
 
             Logger.debug("Attempting \(reason) recapture after \(delay) seconds")
 
@@ -62,8 +89,14 @@ extension AppController {
                 }
             }
 
-            // Minimize floating-zone occupants whose live screen no longer matches their booked slot.
+            if postponed() {
+                return
+            }
+
+            // Occupants found off the screen of their zone: floating ones are minimized, tiled ones
+            // return to their zones with the sync below.
             let minimizedDriftedCount = self.minimizeDriftedFloatingZoneOccupants(reason: reason)
+            let driftedTiledCount = self.releaseTiledWindowsOffTheirZoneScreen(reason: reason)
 
             // Place any tracked but unzoned windows.
             // This intentionally does not sync per placement; we do one sync below
@@ -73,23 +106,25 @@ extension AppController {
                 allowedWindowIds: recapturedLiveWindowIds
             )
 
-            // Sync if we captured new windows, minimized drifted floating occupants, or placed unzoned ones.
-            if capturedCount > 0 || minimizedDriftedCount > 0 || placedUnzonedCount > 0 {
+            // Sync if we captured new windows, handled drifted occupants, or placed unzoned ones.
+            if capturedCount > 0 || minimizedDriftedCount > 0 || driftedTiledCount > 0 || placedUnzonedCount > 0 {
                 self.syncWindowsToZones()
                 // Log the result
                 let (postCaptureManaged, postPlaceholders) = self.currentWindowCounts()
 
-                Logger.debug("\(reason.capitalized) recapture after \(delay)s: captured \(capturedCount) windows, minimized \(minimizedDriftedCount) drifted floating, placed \(placedUnzonedCount) unzoned, managed: \(preCaptureManaged) -> \(postCaptureManaged), placeholders: \(prePlaceholders) -> \(postPlaceholders)")
+                Logger.debug("\(reason.capitalized) recapture after \(delay)s: captured \(capturedCount) windows, minimized \(minimizedDriftedCount) drifted floating, found \(driftedTiledCount) drifted tiled, placed \(placedUnzonedCount) unzoned, managed: \(preCaptureManaged) -> \(postCaptureManaged), placeholders: \(prePlaceholders) -> \(postPlaceholders)")
             }
+
+            self.catchUpOnActivationIgnoredDuringProtection()
         }
 
-        pendingRecaptureWorkItems.append(workItem)
+        pendingRecaptureWorkItems[key] = workItem
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: workItem)
     }
 
     /// Cancel all pending recapture work items. Called when screens go to sleep.
     internal func cancelAllPendingRecaptureWorkItems() {
-        for workItem in pendingRecaptureWorkItems {
+        for workItem in pendingRecaptureWorkItems.values {
             workItem.cancel()
         }
         pendingRecaptureWorkItems.removeAll()
@@ -118,45 +153,5 @@ extension AppController {
             Logger.debug("\(reason.capitalized): placing tracked but unzoned window \(window.windowId)")
             windowPlacementManager.placeNewWindow(window, requestSync: false)
         }
-    }
-
-    /// Minimize floating-zone occupants whose live position no longer sits on the
-    /// screen their floating slot is booked against. macOS may silently relocate a
-    /// floating window onto a different display when displays reattach; sync's
-    /// Phase 5 cleanup preserves the stale floating slot and the tracked-but-unzoned
-    /// recapture step explicitly skips floating-zone occupants, so without this
-    /// pass such a window stays "managed but lost" under the placeholder of its
-    /// new screen. The new screen is unlikely to reflect any specific user intent,
-    /// so the window is minimized; the user can re-summon it when they need it.
-    ///
-    /// Uses the AX-element overload of `detectScreenId` so the live frame is
-    /// queried directly, bypassing the cached `managed.screenDisplayId` shortcut.
-    /// Returns the number of windows minimized.
-    @discardableResult
-    internal func minimizeDriftedFloatingZoneOccupants(reason: String) -> Int {
-        let snapshot = floatingZoneCoordinator.occupants
-        guard !snapshot.isEmpty else { return 0 }
-
-        var minimizedCount = 0
-        // Screen order keeps the pass deterministic: each removal may retarget to the emptied
-        // floating zone, so the order decides which one ends up targeted.
-        for bookedScreenId in screenOrder {
-            guard let windowId = snapshot[bookedScreenId],
-                  let managed = windowController.window(withId: windowId),
-                  !managed.isMinimizedPerAccessibility,
-                  let actualScreenId = detectScreenId(for: managed.backing.element),
-                  actualScreenId != bookedScreenId else {
-                continue
-            }
-
-            Logger.debug(
-                "\(reason.capitalized): minimizing floating occupant window \(windowId); live frame on screen \(screenContextStore.loggingIndex(for: actualScreenId)) but booked on screen \(screenContextStore.loggingIndex(for: bookedScreenId))"
-            )
-            let driftReason = "\(reason)-floating-screen-drifted"
-            removeWindowFromAllZones(windowId: windowId, reason: driftReason)
-            minimizeWindowProgrammatically(managed, reason: driftReason)
-            minimizedCount += 1
-        }
-        return minimizedCount
     }
 }
