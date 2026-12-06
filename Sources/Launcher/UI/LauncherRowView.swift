@@ -1,18 +1,22 @@
-/// Renders a single item row (icon + name) including selected state styling
+/// Renders a single main-list row (icon + title) including selected state styling
 
 import AppKit
 import SwiftUI
 
-struct LaunchItemRowView: View {
-    let item: LaunchItem
+struct LauncherRowView: View {
+    /// The launch item whose icon leads the row: the row's own item, or a window's app.
+    let iconItem: LaunchItem
+    let title: String
+    /// Shown at the trailing edge: a window's app name.
+    var detail: String?
     let isSelected: Bool
     var isRunning: Bool = false
-    var hasDefaultWindowInZone: Bool = false
+    var showsWindowGlyph: Bool = false
 
     @State private var loadedIcon: NSImage?
 
     private var displayIcon: NSImage? {
-        loadedIcon ?? item.icon
+        loadedIcon ?? iconItem.icon
     }
 
     var body: some View {
@@ -35,16 +39,26 @@ struct LaunchItemRowView: View {
                     .frame(width: 22, height: 22)
             }
 
-            Text(item.displayName)
+            Text(title)
                 .font(.system(size: 14, weight: .regular))
                 .lineLimit(1)
                 .truncationMode(.middle)
 
-            if hasDefaultWindowInZone {
+            if showsWindowGlyph {
                 WindowIndicatorGlyphView(isVisible: true)
             }
 
             Spacer(minLength: 0)
+
+            if let detail {
+                // A long title gives way before the detail does
+                Text(detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                    .padding(.trailing, 4)
+            }
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 8)
@@ -59,8 +73,8 @@ struct LaunchItemRowView: View {
             }
         }
         .onAppear {
-            if loadedIcon == nil && item.icon == nil {
-                loadedIcon = LauncherAppCache.shared.icon(for: item.url)
+            if loadedIcon == nil && iconItem.icon == nil {
+                loadedIcon = LauncherAppCache.shared.icon(for: iconItem.url)
             }
         }
     }

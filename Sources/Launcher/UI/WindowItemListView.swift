@@ -5,8 +5,8 @@ import SwiftUI
 struct WindowItemListView: View {
     let windows: [LauncherWindowItem]
     @Binding var selectedWindowId: UUID?
+    /// Activates the selected row: a window, or the app header.
     let onOpenSelected: () -> Void
-    let onOpenApp: () -> Void
     let appName: String
     let appIcon: NSImage?
     let onBeginDrag: (LauncherDragPayload) -> Void
@@ -32,7 +32,7 @@ struct WindowItemListView: View {
                             onClick: {
                                 skipNextScrollToSelected = true
                                 selectedWindowId = nil
-                                onOpenApp()
+                                onOpenSelected()
                             },
                             onMouseMove: {
                                 guard selectedWindowId != nil else { return }

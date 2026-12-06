@@ -6,9 +6,8 @@ import SwiftUI
 struct LauncherView: View {
     @ObservedObject var model: LauncherModel
     let onDismiss: () -> Void
-    let onLaunchApp: (URL) -> Void
-    let onSelectWindow: (LauncherWindowItem) -> Void
-    let onActivateApp: (String) -> Void
+    /// Activates the selected row, as Return does.
+    let onActivateSelection: () -> Void
     let onBeginDrag: (LauncherDragPayload) -> Void
 
     @FocusState private var isSearchFocused: Bool
@@ -63,19 +62,19 @@ struct LauncherView: View {
             Group {
                 switch model.mode {
                 case .appList:
-                    if model.filteredItems.isEmpty {
+                    if model.rows.isEmpty {
                         EmptyStateView(title: "No matches", systemImageName: "magnifyingglass")
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
-                        LaunchItemListView(
-                            items: model.filteredItems,
-                            selectedItemURL: $model.selectedItemURL,
-                            onOpenSelected: handleAppLaunch,
+                        LauncherRowListView(
+                            rows: model.rows,
+                            selectedRowID: $model.selectedRowID,
+                            onOpenSelected: onActivateSelection,
                             windowCountsByBundleIdentifier: model.windowCountsByBundleIdentifier,
                             runningBundleIdentifiers: model.runningBundleIdentifiers,
                             appsWithDefaultWindowInZoneBundleIdentifiers: model.appsWithDefaultWindowInZoneBundleIdentifiers,
                             isOptionHeld: model.isOptionHeld,
-                            onExpandApp: handleExpandApp,
+                            onExpandSelected: model.enterWindowMode,
                             onBeginDrag: onBeginDrag
                         )
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -84,8 +83,7 @@ struct LauncherView: View {
                     WindowItemListView(
                         windows: model.filteredWindowItems,
                         selectedWindowId: $model.selectedWindowId,
-                        onOpenSelected: handleWindowSelection,
-                        onOpenApp: handleAppActivation,
+                        onOpenSelected: onActivateSelection,
                         appName: appName,
                         appIcon: model.windowModeAppIcon,
                         onBeginDrag: onBeginDrag
@@ -117,29 +115,6 @@ struct LauncherView: View {
         case .windowList(_, let appName):
             return "Search \(appName) windows..."
         }
-    }
-
-    private func handleAppLaunch() {
-        if let url = model.recordAndGetSelectedItem() {
-            onLaunchApp(url)
-        }
-    }
-
-    private func handleWindowSelection() {
-        if let window = model.selectedWindowItem() {
-            onSelectWindow(window)
-        }
-    }
-
-    private func handleAppActivation() {
-        if let bundleId = model.windowModeBundleIdentifier() {
-            onActivateApp(bundleId)
-        }
-    }
-
-    private func handleExpandApp(_ url: URL) {
-        model.selectedItemURL = url
-        model.enterWindowMode()
     }
 }
 

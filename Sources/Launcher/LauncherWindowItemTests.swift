@@ -49,5 +49,13 @@ enum LauncherWindowItemTests {
         // A refresh that changes nothing must compare equal, so publishes can be suppressed.
         let unchanged = rows.refreshingPlacement { _ in true }
         check(unchanged == rows, "no-op refresh should compare equal to the original rows")
+
+        // The Launcher's main list holds window rows next to launch items, under the same contract.
+        let app = LaunchItem(url: URL(fileURLWithPath: "/Applications/A.app"), displayName: "A", icon: nil, kind: .application, alias: nil)
+        let mainRows: [LauncherRow] = [.item(app), .window(rows[0], app: app), .window(rows[1], app: app)]
+        let refreshedMainRows = mainRows.refreshingPlacement { windowId in windowId == 2 }
+        check(refreshedMainRows.map(\.id) == mainRows.map(\.id), "main-list refresh should preserve membership, order, and identity")
+        check(refreshedMainRows != mainRows, "a main-list window row with a different placement flag should not be equal")
+        check(mainRows.refreshingPlacement { _ in true } == mainRows, "no-op main-list refresh should compare equal")
     }
 }

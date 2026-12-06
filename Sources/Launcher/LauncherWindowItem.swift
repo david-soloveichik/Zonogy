@@ -45,16 +45,21 @@ struct LauncherWindowItem: Identifiable, Equatable {
     }
 }
 
+extension LauncherWindowItem {
+    /// Returns the row with its placed-in-zone flag re-read through the resolver; a row
+    /// without a managed id keeps its snapshot value.
+    func refreshingPlacement(isPlacedInZone: (Int) -> Bool) -> LauncherWindowItem {
+        guard let managedWindowId else { return self }
+        var updated = self
+        updated.isPlacedInZone = isPlacedInZone(managedWindowId)
+        return updated
+    }
+}
+
 extension Array where Element == LauncherWindowItem {
-    /// Returns the same rows with each managed row's placed-in-zone flag re-read through
-    /// the resolver. Membership and order are preserved so an open chooser never reorders
-    /// under the user; rows without a managed id keep their snapshot value.
+    /// Returns the same rows with each one's placed-in-zone flag refreshed. Membership and
+    /// order are preserved so an open chooser never reorders under the user.
     func refreshingPlacement(isPlacedInZone: (Int) -> Bool) -> [LauncherWindowItem] {
-        map { item in
-            guard let managedWindowId = item.managedWindowId else { return item }
-            var updated = item
-            updated.isPlacedInZone = isPlacedInZone(managedWindowId)
-            return updated
-        }
+        map { $0.refreshingPlacement(isPlacedInZone: isPlacedInZone) }
     }
 }

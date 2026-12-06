@@ -86,38 +86,15 @@ extension AppController: CmdTabControllerDelegate {
     }
 
     func managedWindowsOrderedByRecency(bundleIdentifier: String?) -> [LauncherWindowItem] {
-        var items: [LauncherWindowItem] = []
-
-        // Collect managed windows across applications in shared recency order.
-        for window in windowController.allWindowsOrderedByRecency() {
-            let element = window.backing.element
-            let pid = window.backing.pid
-
-            // Get bundle identifier. Other apps' windows are skipped before their titles are read,
-            // which takes an AX call each.
-            let app = NSRunningApplication(processIdentifier: pid)
-            let bundleId = app?.bundleIdentifier
-            if let bundleIdentifier, bundleId != bundleIdentifier { continue }
-
-            // Resolve the display title via the shared switcher resolver (same logic as Launcher).
-            // Intentionally includes parked (minimized) windows — CmdTab surfaces them so the user
-            // can switch to and unminimize them; do NOT gate on `isPlacedInZone`. Empty-title
-            // managed windows fall back to the open document filename, then the app name.
-            let title = SwitcherWindowTitle.resolve(for: element, appName: app?.localizedName)
-
-            let item = LauncherWindowItem(
-                title: title,
-                isPlacedInZone: isWindowVisiblyPlaced(window),
-                axElement: element,
-                lastActiveTime: windowController.lastActiveTime(for: window.windowId),
-                bundleIdentifier: bundleId,
-                pid: pid,
-                managedWindowId: window.windowId
-            )
-            items.append(item)
+        // Collect managed windows across applications in shared recency order, parked (minimized)
+        // ones included: do NOT gate on `isPlacedInZone`.
+        windowController.allWindowsOrderedByRecency().compactMap { window in
+            // Other apps' windows are skipped before their rows are built: reading a title takes
+            // an AX call.
+            let app = NSRunningApplication(processIdentifier: window.backing.pid)
+            if let bundleIdentifier, app?.bundleIdentifier != bundleIdentifier { return nil }
+            return windowItem(for: window, app: app)
         }
-
-        return items
     }
 }
 

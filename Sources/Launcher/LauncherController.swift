@@ -163,9 +163,7 @@ final class LauncherController {
             let launcherView = LauncherView(
                 model: model,
                 onDismiss: { [weak self] in self?.cancel() },
-                onLaunchApp: { [weak self] url in self?.handleAppLaunch(url: url) },
-                onSelectWindow: { [weak self] window in self?.handleWindowSelection(window: window) },
-                onActivateApp: { [weak self] bundleId in self?.handleAppActivation(bundleId: bundleId) },
+                onActivateSelection: { [weak self] in self?.activateSelection() },
                 onBeginDrag: { [weak self] payload in self?.beginDrag(payload: payload) }
             )
 
@@ -468,20 +466,44 @@ final class LauncherController {
 
     // MARK: - Event Handling
 
-    private func handleAppLaunch(url: URL) {
-        // Capture state synchronously, before `hide()` tears down the model. Option-new-window
-        // only applies to application rows; file/folder rows always just open.
+    /// Activates the selected row, as Return and a click on it do.
+    private func activateSelection() {
+        MainActor.assumeIsolated {
+            guard let model else { return }
+            switch model.mode {
+            case .appList:
+                switch model.recordAndGetSelectedRow() {
+                case .item(let item):
+                    handleItemLaunch(item)
+                case .window(let window, _):
+                    handleWindowSelection(window: window)
+                case nil:
+                    break
+                }
+            case .windowList:
+                if model.isAppHeaderSelected {
+                    if let bundleId = model.windowModeBundleIdentifier() {
+                        handleAppActivation(bundleId: bundleId)
+                    }
+                } else if let windowItem = model.selectedWindowItem() {
+                    handleWindowSelection(window: windowItem)
+                }
+            }
+        }
+    }
+
+    private func handleItemLaunch(_ item: LaunchItem) {
+        // Option-new-window only applies to application rows; file/folder rows always just open.
         let isOptionHeld = NSEvent.modifierFlags.contains(.option)
-        let isAppItem = MainActor.assumeIsolated { model?.selectedItem()?.kind == .application }
         hide()
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            if !isAppItem {
-                self.delegate?.launcherController(self, didOpenFileOrFolder: url)
+            if item.kind != .application {
+                self.delegate?.launcherController(self, didOpenFileOrFolder: item.url)
             } else if isOptionHeld {
-                self.delegate?.launcherController(self, didRequestNewWindowForApp: url)
+                self.delegate?.launcherController(self, didRequestNewWindowForApp: item.url)
             } else {
-                self.delegate?.launcherController(self, didLaunchApp: url)
+                self.delegate?.launcherController(self, didLaunchApp: item.url)
             }
         }
     }
@@ -674,20 +696,7 @@ final class LauncherController {
                 if !event.modifierFlags.intersection([.command, .control]).isEmpty {
                     return false
                 }
-                switch model.mode {
-                case .appList:
-                    if let url = model.recordAndGetSelectedItem() {
-                        handleAppLaunch(url: url)
-                    }
-                case .windowList:
-                    if model.isAppHeaderSelected {
-                        if let bundleId = model.windowModeBundleIdentifier() {
-                            handleAppActivation(bundleId: bundleId)
-                        }
-                    } else if let windowItem = model.selectedWindowItem() {
-                        handleWindowSelection(window: windowItem)
-                    }
-                }
+                activateSelection()
                 return true
 
             case 48:  // Tab

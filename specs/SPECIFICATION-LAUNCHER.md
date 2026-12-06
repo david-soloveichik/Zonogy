@@ -82,6 +82,7 @@ The launcher window should be a floating panel that stays above all other window
    - Window-in-zone indicator (small window glyph after the name) for running applications whose preferred window is currently placed in a tiling or floating zone. The preferred window is the one that selecting the app would activate (see Window Placement → "If selecting a running app with 1+ managed windows").
    - Window count (small number next to the expandable indicator) for running applications with one or more managed windows
    - Expandable indicator (">") for running applications
+4. A window row in the main list (see **Windows**) displays the application icon, the window title, the window-in-zone indicator if the window is placed in a zone, and the application name at the right edge
 
 ### Empty State
 
@@ -99,17 +100,22 @@ All applications known to the OS are included, except ignored ones (see `ignored
 
 ### Windows
 
-When a running application is selected, the user can drill down to that application's window list (even when Zonogy currently tracks zero managed windows):
+Windows are found in two ways:
+
+- **Search:** Typing in the main list also finds the windows of every application by title (see **Search and Filtering**). A window whose title is just its application's name is left out (its row would only repeat the application's).
+- **Drill-down:** When a running application is selected, the user can drill down to that application's window list (even when Zonogy currently tracks zero managed windows).
+
+In both:
 
 - Uses Zonogy's tracked windows as the source of truth (rather than direct Accessibility API enumeration)
 - Only shows windows that Zonogy has captured (i.e., zone-manageable standard windows)
 - Displays window title from accessibility API (titles change frequently so cannot be cached)
-- **Title cleanup:** Strips redundant app name suffixes (e.g., " - Safari", " — Xcode") since the app is already shown in the header
+- **Title cleanup:** Strips redundant app name suffixes (e.g., " - Safari", " — Xcode") since the app is already shown in the row or the header
 - Shows a window icon glyph for windows placed in a zone; windows not in any zone have no icon. Glyphs stay current while the list is open.
 
 **Window Ordering:**
 
-Windows not placed in any zone are shown first, then windows in zones. The rationale is that zoned windows are already visible and tiled, so users are more likely to want to select a window that is not currently in a zone.
+An application's drill-down window list shows windows not placed in any zone first, then windows in zones. The rationale is that zoned windows are already visible and tiled, so users are more likely to want to select a window that is not currently in a zone.
 
 Within each group, windows are ordered by recency (most recently active first). Zonogy tracks when each managed window becomes active. Windows without recency data fall back to Zonogy ID order (discovery order), which typically places the main window first.
 
@@ -129,28 +135,30 @@ Search uses subsequence matching: characters typed must appear in the item name 
 
 ### Ranking
 
-For non-empty queries, items are sorted by:
+When the query is non-empty, the matching items and windows are sorted together by:
 
-1. **Per-query count** (descending): How many times this item was selected for this exact query in the last 5 selections. If count ≥ 3 (majority), the item is guaranteed to rank first regardless of other factors.
+1. **Per-query count** (descending): How many times this item was selected for this exact query in the last 5 selections. If count ≥ 3 (majority), the item is guaranteed to rank first regardless of other factors. All windows share one count: how many of those selections were a window, regardless of which one. Window titles change too often to remember a particular window, so a query only learns that it is used to pick a window rather than an application, file, or folder.
 2. **Combined score** (descending): Weighted blend of match quality (70%) and recency (30%):
-   - **Match quality** (0.0–1.0): Scored based on how well the query matches the item name or alias:
+   - **Match quality** (0.0–1.0): Scored based on how well the query matches the item name or alias, or the window title:
      - **Exact alias match:** Query exactly matches an item's configured alias (case-insensitive) → 1.0
      - **Word boundary bonus:** Matches at start of string or after whitespace score highest
      - **Delimiter bonus:** Matches after `-`, `_`, `.`, `/` score well
      - **CamelCase bonus:** Matches at uppercase letters following lowercase
      - **Consecutive bonus:** Consecutive matched characters score higher than scattered matches
      - **Gap penalty:** Gaps between matched characters reduce score
-   - **Recency score** (0.0–1.0): `1 / (1 + 0.03 × rank)` where rank is position in Zonogy's app recency list. Apps never used are treated as rank 50.
+   - **Recency score** (0.0–1.0): `1 / (1 + 0.03 × rank)` where rank is position in Zonogy's app recency list. Apps never used are treated as rank 50. A window scores 0.
    - **Formula:** `0.7 × matchQuality + 0.3 × recencyScore`
-3. **Alphabetical**: case-insensitive name (tiebreaker).
+3. **Tiebreaker**: items alphabetically (case-insensitive name), then windows as in **Window Ordering**.
 
-When query is empty, ranking uses recency then alphabetical.
+Items thus generally come before windows: with no recency score, a window comes first only when its title matches the query clearly better than the items' names do. So to reach a window, type something that does not also match an application well, or pick the window: once windows have been picked for a query more often than an item, they come before it. Example: with an application named "Zonogy" and an editor window titled "main.swift — Zonogy", typing "zonogy" lists the application first. After the window is picked for "zonogy", the window is listed first.
+
+When the query is empty, the list shows no windows, and ranking uses recency then alphabetical.
 
 ### History Persistence
 
 Persisted to `~/Library/Application Support/Zonogy/launcher-history.json`:
 
-- **Per-query history:** Last 5 selections for each query (recorded on activation or drill-down)
+- **Per-query history:** Last 5 selections for each query (recorded on activation or drill-down). A window selection is recorded as such, without saying which window.
 - **Application recency:** Apps ordered by last activation (updated by Zonogy's window management)
 
 ## Navigation and Interaction
@@ -169,7 +177,7 @@ Persisted to `~/Library/Application Support/Zonogy/launcher-history.json`:
 
 ### Option Mode
 
-While the Launcher is open in app-list mode and Option is held, each application row replaces its `[window count] >` chevron with a non-interactive "+" badge. Releasing Option restores the chevron. Selecting an application row (Enter or click) while Option is held opens a new window of that app in the targeted zone instead of performing the default action (for running apps Zonogy activates the app and simulates a Cmd-N keystroke; for non-running apps Zonogy launches the app). Option mode only affects application rows; file and folder rows are unchanged. No effect in the window list mode.
+While the Launcher is open in app-list mode and Option is held, each application row replaces its `[window count] >` chevron with a non-interactive "+" badge. Releasing Option restores the chevron. Selecting an application row (Enter or click) while Option is held opens a new window of that app in the targeted zone instead of performing the default action (for running apps Zonogy activates the app and simulates a Cmd-N keystroke; for non-running apps Zonogy launches the app). Option mode only affects application rows; other rows are unchanged. No effect in the window list mode.
 
 ### Mouse Interaction
 

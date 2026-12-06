@@ -111,28 +111,11 @@ extension AppController: DockMenusCoordinatorDelegate {
             return nil
         }
 
-        if let item = windowsForApp(bundleIdentifier: bundleId).first(where: { $0.managedWindowId == preferredManaged.windowId }) {
-            return item
-        }
-
-        // Fallback: construct a minimal LauncherWindowItem for drag feedback and placement.
-        // The window may be parked — do NOT gate on `isPlacedInZone`; the user is initiating a
-        // drag and needs a displayable title. Use the shared resolver so the empty-title fallback
-        // (document filename, then app name) matches the Launcher/DockMenus/CmdTab lists.
-        let element = preferredManaged.backing.element
-        let pid = preferredManaged.backing.pid
-
-        let appName = NSRunningApplication(processIdentifier: pid)?.localizedName
-        let title = SwitcherWindowTitle.resolve(for: element, appName: appName)
-
-        return LauncherWindowItem(
-            title: title,
-            isPlacedInZone: isWindowVisiblyPlaced(preferredManaged),
-            axElement: element,
-            lastActiveTime: windowController.lastActiveTime(for: preferredManaged.windowId),
-            bundleIdentifier: bundleId,
-            pid: pid,
-            managedWindowId: preferredManaged.windowId
+        // The row the window lists show for it. The window may be parked: the user is initiating
+        // a drag, and it needs a displayable title either way.
+        return windowItem(
+            for: preferredManaged,
+            app: NSRunningApplication(processIdentifier: preferredManaged.backing.pid)
         )
     }
 

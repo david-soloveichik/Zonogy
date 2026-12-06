@@ -5,7 +5,10 @@ import Foundation
 
 /// Protocol for providing window information from Zonogy's window controller
 protocol LauncherWindowProvider: AnyObject {
+    /// One app's window rows, most recently used first.
     func windowsForApp(bundleIdentifier: String) -> [LauncherWindowItem]
+    /// The rows `windowsForApp` gives, for every app at once, most recently used first.
+    func windowsForAllApps() -> [LauncherWindowItem]
     func windowCount(for bundleIdentifier: String) -> Int
     func isDefaultWindowInZone(forBundleIdentifier bundleId: String) -> Bool
     func isWindowPlacedInZone(managedWindowId: Int) -> Bool
@@ -17,15 +20,17 @@ final class LauncherModel: ObservableObject {
         didSet {
             switch mode {
             case .appList:
-                updateFilteredItems(preserveSelection: false)
+                updateRows(preserveSelection: false)
             case .windowList:
                 updateFilteredWindowItems()
             }
         }
     }
 
-    @Published private(set) var filteredItems: [LaunchItem] = []
-    @Published var selectedItemURL: URL?
+    /// The main list: the launch items, and once the user types, also the windows whose titles
+    /// match.
+    @Published private(set) var rows: [LauncherRow] = []
+    @Published var selectedRowID: LauncherRow.ID?
 
     @Published private(set) var mode: LauncherMode = .appList
     @Published private(set) var filteredWindowItems: [LauncherWindowItem] = []
@@ -55,7 +60,11 @@ final class LauncherModel: ObservableObject {
 
     private var windowItems: [LauncherWindowItem] = []
     private var savedAppQuery: String = ""
+    /// The launch items, in alphabetical order.
     private var allItems: [LaunchItem] = []
+    /// Every window the main list can find, read when the user starts typing (see
+    /// `loadWindowRows`). Nil while nothing is typed.
+    private var searchableWindowRows: [LauncherRow]?
     private var runningApplicationsObservation: NSKeyValueObservation?
     private var defaultCenterObservers: [NSObjectProtocol] = []
 
@@ -117,16 +126,23 @@ final class LauncherModel: ObservableObject {
     }
 
     /// Re-reads each window row's placed-in-zone flag from the provider so the window icon
-    /// glyphs track minimizes, closes, and restores that land while the window list is open.
+    /// glyphs track minimizes, closes, and restores that land while the Launcher is open.
     /// Rows are deliberately not reordered mid-open; the next list rebuild applies the
     /// usual not-in-zone-first ordering.
     func refreshWindowItemPlacementStates() {
-        guard case .windowList = mode, let windowProvider else { return }
+        guard let windowProvider else { return }
         let resolve: (Int) -> Bool = { windowProvider.isWindowPlacedInZone(managedWindowId: $0) }
         windowItems = windowItems.refreshingPlacement(isPlacedInZone: resolve)
         let refreshedFiltered = filteredWindowItems.refreshingPlacement(isPlacedInZone: resolve)
         if refreshedFiltered != filteredWindowItems {
             filteredWindowItems = refreshedFiltered
+        }
+        // The main list has window rows only while something is typed.
+        guard let windowRows = searchableWindowRows else { return }
+        searchableWindowRows = windowRows.refreshingPlacement(isPlacedInZone: resolve)
+        let refreshedRows = rows.refreshingPlacement(isPlacedInZone: resolve)
+        if refreshedRows != rows {
+            rows = refreshedRows
         }
     }
 
@@ -152,7 +168,7 @@ final class LauncherModel: ObservableObject {
     private func reloadItems(preserveSelection: Bool) {
         allItems = LauncherAppCache.shared.cachedItems()
         if case .appList = mode {
-            updateFilteredItems(preserveSelection: preserveSelection)
+            updateRows(preserveSelection: preserveSelection)
         }
     }
 
@@ -161,145 +177,110 @@ final class LauncherModel: ObservableObject {
     }
 
     func moveSelection(by delta: Int) {
-        guard !filteredItems.isEmpty else {
-            selectedItemURL = nil
+        guard !rows.isEmpty else {
+            selectedRowID = nil
             return
         }
 
-        let currentIndex = filteredItems.firstIndex { $0.url == selectedItemURL } ?? 0
-        let nextIndex = min(max(0, currentIndex + delta), filteredItems.count - 1)
-        selectedItemURL = filteredItems[nextIndex].url
+        let currentIndex = rows.firstIndex { $0.id == selectedRowID } ?? 0
+        let nextIndex = min(max(0, currentIndex + delta), rows.count - 1)
+        selectedRowID = rows[nextIndex].id
     }
 
-    /// Returns the selected item for launching
-    func selectedItem() -> LaunchItem? {
-        guard let url = selectedItemURL ?? filteredItems.first?.url else { return nil }
-        return filteredItems.first { $0.url == url } ?? allItems.first { $0.url == url }
+    private func selectedRow() -> LauncherRow? {
+        rows.first { $0.id == selectedRowID }
     }
 
-    /// Record usage and return the item URL for launching
-    func recordAndGetSelectedItem() -> URL? {
-        guard let url = selectedItemURL ?? filteredItems.first?.url else { return nil }
+    /// Returns the selected row for activation, recorded as the pick for what is typed.
+    func recordAndGetSelectedRow() -> LauncherRow? {
+        guard let row = selectedRow() else { return nil }
+        recordPick(of: row)
+        return row
+    }
 
-        let resolved = url.standardizedFileURL.resolvingSymlinksInPath()
+    /// Records `row` as the pick for what is typed, if anything is.
+    private func recordPick(of row: LauncherRow) {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        // Always record selection for non-empty queries
         if !trimmedQuery.isEmpty {
-            usageStore.recordSelection(query: trimmedQuery, itemURL: resolved)
+            usageStore.recordSelection(query: trimmedQuery, itemKey: row.usageKey)
         }
-
-        updateFilteredItems(preserveSelection: true)
-        return resolved
     }
 
-    private func updateFilteredItems(preserveSelection: Bool) {
+    private func updateRows(preserveSelection: Bool) {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previousSelection = preserveSelection ? selectedItemURL : nil
+        let previousSelection = preserveSelection ? selectedRowID : nil
 
         if trimmedQuery.isEmpty {
-            // Empty query: sort by recency then alphabetical
-            let scoredItems = allItems.map { item -> (item: LaunchItem, recencyRank: Int) in
-                let bundleId = ApplicationIdentity.bundleIdentifier(forApplicationURL: item.url) ?? ""
-                let recencyRank = usageStore.recencyRank(bundleIdentifier: bundleId)
-                return (item: item, recencyRank: recencyRank)
-            }
-
-            filteredItems = scoredItems
+            // Nothing typed: the launch items alone, by recency then alphabetical
+            searchableWindowRows = nil
+            rows = allItems
+                .map { item in (item: item, recencyRank: recencyRank(of: item)) }
                 .sorted { lhs, rhs in
                     if lhs.recencyRank != rhs.recencyRank { return lhs.recencyRank < rhs.recencyRank }
                     return lhs.item.displayName.localizedCaseInsensitiveCompare(rhs.item.displayName) == .orderedAscending
                 }
-                .map(\.item)
+                .map { .item($0.item) }
         } else {
-            // Non-empty query: filter with match quality, then sort by spec order
-            // 1. Per-query count (desc)
-            // 2. Match quality (desc)
-            // 3. Recency rank (asc)
-            // 4. Alphabetical
-
-            // Filter and compute match quality
-            let normalizedQuery = trimmedQuery.lowercased()
-            let matchedItems: [(item: LaunchItem, matchScore: Double)] = allItems.compactMap { item in
-                // Check for exact alias match first (gets maximum score 1.0)
-                if let alias = item.alias, alias.lowercased() == normalizedQuery {
-                    return (item, 1.0)
-                }
-
-                // Try display name
-                let displayResult = SubsequenceMatcher.scoreMatch(query: trimmedQuery, candidate: item.displayName)
-                if displayResult.isMatch {
-                    // Also check alias for potentially better score
-                    if let alias = item.alias {
-                        let aliasResult = SubsequenceMatcher.scoreMatch(query: trimmedQuery, candidate: alias)
-                        if aliasResult.isMatch && aliasResult.score > displayResult.score {
-                            return (item, aliasResult.score)
-                        }
-                    }
-                    return (item, displayResult.score)
-                }
-
-                // Try alias as fallback
-                if let alias = item.alias {
-                    let aliasResult = SubsequenceMatcher.scoreMatch(query: trimmedQuery, candidate: alias)
-                    if aliasResult.isMatch {
-                        return (item, aliasResult.score)
-                    }
-                }
-                return nil
-            }
-
-            // Compute all scoring components
-            let scoredItems = matchedItems.map { (item, matchScore) -> (item: LaunchItem, perQueryCount: Int, combinedScore: Double) in
-                let itemKey = LaunchItemUsageStore.normalizedItemKey(for: item.url)
-                let perQueryCount = usageStore.perQueryCount(itemKey: itemKey, query: trimmedQuery)
-                let matchQuality = matchScore * matchScore  // squared for emphasis
-                let bundleId = ApplicationIdentity.bundleIdentifier(forApplicationURL: item.url) ?? ""
-                let recencyRank = usageStore.recencyRank(bundleIdentifier: bundleId)
-                // Never-used apps (Int.max) treated as rank 50 for smooth continuity
-                let effectiveRank = Double(recencyRank == Int.max ? 50 : recencyRank)
-                let recencyScore = 1.0 / (1.0 + 0.03 * effectiveRank)
-                let combinedScore = 0.7 * matchQuality + 0.3 * recencyScore
-                return (item: item, perQueryCount: perQueryCount, combinedScore: combinedScore)
-            }
-
-            filteredItems = scoredItems
-                .sorted { lhs, rhs in
-                    // 1. Per-query count (descending)
-                    if lhs.perQueryCount != rhs.perQueryCount { return lhs.perQueryCount > rhs.perQueryCount }
-                    // 2. Combined score (descending) - blends match quality and recency
-                    if lhs.combinedScore != rhs.combinedScore { return lhs.combinedScore > rhs.combinedScore }
-                    // 3. Alphabetical (tiebreaker)
-                    return lhs.item.displayName.localizedCaseInsensitiveCompare(rhs.item.displayName) == .orderedAscending
-                }
-                .map(\.item)
+            let windowRows = searchableWindowRows ?? loadWindowRows()
+            searchableWindowRows = windowRows
+            // Rows that rank the same keep this order: launch items alphabetically, then windows.
+            rows = LauncherRowRanking.rank(
+                allItems.map(LauncherRow.item) + windowRows,
+                query: trimmedQuery,
+                pickCount: { usageStore.perQueryCount(itemKey: $0.usageKey, query: trimmedQuery) },
+                recencyRank: recencyRank(of:)
+            )
         }
 
-        if let previousSelection, filteredItems.contains(where: { $0.url == previousSelection }) {
-            selectedItemURL = previousSelection
+        if let previousSelection, rows.contains(where: { $0.id == previousSelection }) {
+            selectedRowID = previousSelection
         } else {
-            selectedItemURL = filteredItems.first?.url
+            selectedRowID = rows.first?.id
+        }
+    }
+
+    /// How recently the item's app was used: 0 for the most recent.
+    private func recencyRank(of item: LaunchItem) -> Int {
+        let bundleId = ApplicationIdentity.bundleIdentifier(forApplicationURL: item.url) ?? ""
+        return usageStore.recencyRank(bundleIdentifier: bundleId)
+    }
+
+    /// Every app's windows as main-list rows, in the order a window list shows them. Each row's
+    /// app is found, by where it runs from, among the launch items; an app the list lacks gets
+    /// an item of its own. A window titled just as its app is left out: its row would only
+    /// repeat the app's.
+    private func loadWindowRows() -> [LauncherRow] {
+        let windows = windowProvider?.windowsForAllApps() ?? []
+        // Items hold their URL resolved (see `LaunchItemBuilder`), so its path is their key.
+        let listedItems = Dictionary(allItems.map { ($0.url.path, $0) }, uniquingKeysWith: { first, _ in first })
+        var apps: [pid_t: (name: String?, item: LaunchItem)] = [:]
+        return sortWindowsNotInZoneFirst(windows).compactMap { window in
+            if apps[window.pid] == nil,
+               let runningApp = NSRunningApplication(processIdentifier: window.pid),
+               let url = runningApp.bundleURL ?? runningApp.executableURL,
+               let item = listedItems[LaunchItemUsageStore.normalizedItemKey(for: url)]
+                   ?? LaunchItemBuilder.makeItem(for: url, skipIcon: true) {
+                apps[window.pid] = (runningApp.localizedName, item)
+            }
+            guard let app = apps[window.pid], window.title != app.name, window.title != app.item.displayName else {
+                return nil
+            }
+            return .window(window, app: app.item)
         }
     }
 
     // MARK: - Window Navigation
 
     func enterWindowMode() {
-        guard let url = selectedItemURL,
-              let item = filteredItems.first(where: { $0.url == url }),
+        guard case .item(let item)? = selectedRow(),
               item.kind == .application,
-              let bundleId = ApplicationIdentity.bundleIdentifier(forApplicationURL: url) else { return }
+              let bundleId = ApplicationIdentity.bundleIdentifier(forApplicationURL: item.url) else { return }
 
         // Only allow drill-down for running apps
         guard runningBundleIdentifiers.contains(bundleId) else { return }
-        let resolved = url.standardizedFileURL.resolvingSymlinksInPath()
 
         // Record selection for the app (drill-down counts as activation per spec)
-        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmedQuery.isEmpty {
-            usageStore.recordSelection(query: trimmedQuery, itemURL: resolved)
-        }
-        updateFilteredItems(preserveSelection: true)
+        recordPick(of: .item(item))
 
         // Get windows from Zonogy's tracking (allow drilling into any running app)
         let windows = windowProvider?.windowsForApp(bundleIdentifier: bundleId) ?? []

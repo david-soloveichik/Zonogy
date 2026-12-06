@@ -915,13 +915,36 @@ extension AppController: LauncherControllerDelegate {
 // MARK: - LauncherWindowProvider
 
 extension AppController: LauncherWindowProvider {
-    /// Whether `window` is one of `pid`'s rows in the per-app window lists (the Launcher and
-    /// DockMenus): every managed window of the app, parked (minimized) and empty-title ones
-    /// included, except a full-screen window. macOS controls that window's frame, so the move
-    /// that selecting or dragging it implies cannot happen. The list, the window count, and the
-    /// app's preferred window all apply this one rule, so they always agree.
+    /// Whether `window` gets a row in the window lists (the Launcher's and DockMenus'): every
+    /// managed window, parked (minimized) and empty-title ones included, except a full-screen
+    /// window. macOS controls that window's frame, so the move that selecting or dragging it
+    /// implies cannot happen.
+    private func isListedWindow(_ window: ManagedWindow) -> Bool {
+        !isTrackedFullScreenWindow(window)
+    }
+
+    /// Whether `window` is one of `pid`'s rows in the per-app window lists. The list, the window
+    /// count, and the app's preferred window all apply this one rule, so they always agree.
     private func isListedAppWindow(_ window: ManagedWindow, pid: pid_t) -> Bool {
-        window.backing.pid == pid && !isTrackedFullScreenWindow(window)
+        window.backing.pid == pid && isListedWindow(window)
+    }
+
+    /// The chooser row (Launcher, DockMenus, CmdTab) for `window`, which belongs to `app`. The
+    /// title comes from the shared switcher resolver, read now: choosers show titles as they are
+    /// (if a title cache is added later, each show must refresh it). Parked (minimized) windows
+    /// get rows like any other, since choosers are how the user brings them back, and so do
+    /// empty-title ones (Zonogy manages them): the resolver falls back to the open document
+    /// filename, then the app name.
+    func windowItem(for window: ManagedWindow, app: NSRunningApplication?) -> LauncherWindowItem {
+        LauncherWindowItem(
+            title: SwitcherWindowTitle.resolve(for: window.backing.element, appName: app?.localizedName),
+            isPlacedInZone: isWindowVisiblyPlaced(window),
+            axElement: window.backing.element,
+            lastActiveTime: windowController.lastActiveTime(for: window.windowId),
+            bundleIdentifier: app?.bundleIdentifier,
+            pid: window.backing.pid,
+            managedWindowId: window.windowId
+        )
     }
 
     func windowsForApp(bundleIdentifier: String) -> [LauncherWindowItem] {
@@ -930,36 +953,17 @@ extension AppController: LauncherWindowProvider {
         }
 
         let pid = runningApp.processIdentifier
-        var items: [LauncherWindowItem] = []
 
         // Use Zonogy's tracked windows as the source of truth, already ordered by shared recency semantics.
-        for window in windowController.allWindowsOrderedByRecency() {
-            guard isListedAppWindow(window, pid: pid) else {
-                continue
-            }
-            let element = window.backing.element
+        return windowController.allWindowsOrderedByRecency()
+            .filter { isListedAppWindow($0, pid: pid) }
+            .map { windowItem(for: $0, app: runningApp) }
+    }
 
-            // Resolve the display title via the shared switcher resolver. Intentionally includes
-            // parked (minimized) windows since the Launcher and DockMenus surface them; this also
-            // feeds `dockMenusCoordinator(_, windowsForBundleId:)`, where freshness is user-visible
-            // (if a title cache is added later, that path must refresh per show). Empty-title
-            // managed windows are surfaced too (Zonogy manages them): the resolver falls back to
-            // the open document filename, then the app name.
-            let title = SwitcherWindowTitle.resolve(for: element, appName: runningApp.localizedName)
-
-            let item = LauncherWindowItem(
-                title: title,
-                isPlacedInZone: isWindowVisiblyPlaced(window),
-                axElement: element,
-                lastActiveTime: windowController.lastActiveTime(for: window.windowId),
-                bundleIdentifier: bundleIdentifier,
-                pid: pid,
-                managedWindowId: window.windowId
-            )
-            items.append(item)
-        }
-
-        return items
+    func windowsForAllApps() -> [LauncherWindowItem] {
+        windowController.allWindowsOrderedByRecency()
+            .filter(isListedWindow)
+            .map { windowItem(for: $0, app: NSRunningApplication(processIdentifier: $0.backing.pid)) }
     }
 
     func windowCount(for bundleIdentifier: String) -> Int {

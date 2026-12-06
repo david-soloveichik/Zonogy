@@ -1,4 +1,4 @@
-/// Persists launch history (per-query selections + app recency) to rank launch items.
+/// Persists launch history (per-query selections + app recency) to rank the Launcher's main list.
 
 import Foundation
 
@@ -6,8 +6,13 @@ final class LaunchItemUsageStore {
     /// Shared instance for use by both Launcher and Zonogy's window management
     static let shared = LaunchItemUsageStore()
 
+    /// The item key every window shares in the per-query history: window titles come and go, so
+    /// a query only learns that it picks windows.
+    static let windowItemKey = "window"
+
     /// Per-query selection history: last 5 items selected for each query
-    /// Key: normalized query string, Value: ordered list of item keys (most recent first)
+    /// Key: normalized query string, Value: ordered list of item keys (most recent first): a
+    /// launch item's path (see `normalizedItemKey`), or `windowItemKey` for any window
     private var perQueryHistory: [String: [String]]
 
     /// Query recency: ordered list of query keys (most recently used first)
@@ -57,11 +62,10 @@ final class LaunchItemUsageStore {
     }
 
     /// Record that an item was selected for a query
-    func recordSelection(query: String, itemURL: URL) {
+    func recordSelection(query: String, itemKey: String) {
         let queryKey = Self.normalizedQueryKey(query)
         guard !queryKey.isEmpty else { return }
 
-        let itemKey = Self.normalizedItemKey(for: itemURL)
         var history = perQueryHistory[queryKey] ?? []
 
         // Add to front, cap at 5

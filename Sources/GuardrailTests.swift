@@ -79,6 +79,8 @@ enum GuardrailTests {
         CmdTabBehaviorPreferencesStoreTests.run,
         LauncherBehaviorPreferencesStoreTests.run,
         SubsequenceMatcherTests.run,
+        LaunchItemTests.run,
+        LauncherRowRankingTests.run,
         PreferredWindowSelectionTests.run,
         SwitcherWindowTitleTests.run,
         WinShotSnapshotOccupancySignatureTests.run,
