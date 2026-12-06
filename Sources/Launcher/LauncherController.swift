@@ -627,6 +627,17 @@ final class LauncherController {
 
             guard let model = model else { return false }
 
+            // Select All, Cut, Copy, Paste, Undo, and Redo in the search string
+            if let fieldEditor = window?.firstResponder as? NSTextView, fieldEditor.performEditingShortcut(event) {
+                return true
+            }
+
+            // Cmd-W removes the targeted zone (same as Cmd-M)
+            if event.commandLetter == "w", event.modifierFlags.contains(.command) {
+                delegate?.launcherControllerDidRequestRemoveZone(self)
+                return true
+            }
+
             switch event.keyCode {
             case 53:  // Escape
                 switch model.mode {
@@ -712,23 +723,6 @@ final class LauncherController {
                 }
                 return false
 
-            case 13:  // W key
-                // Cmd-W removes the targeted zone (same as Cmd-M)
-                if event.modifierFlags.contains(.command) {
-                    delegate?.launcherControllerDidRequestRemoveZone(self)
-                    return true
-                }
-                return false
-
-            case 0:  // A key
-                // Cmd-A selects the whole search string (Zonogy has no Edit menu to supply Select All).
-                guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
-                      let fieldEditor = window?.firstResponder as? NSTextView else {
-                    return false
-                }
-                fieldEditor.selectAll(nil)
-                return true
-
             default:
                 // Forward specific shortcuts to the menu bar owner app
                 if forwardShortcutIfNeeded(event) {
@@ -785,7 +779,8 @@ final class LauncherController {
         let modifiers = event.modifierFlags
         let keyCode = event.keyCode
 
-        // Check for specific shortcuts to forward.
+        // Check for specific shortcuts to forward, by the letter typed (see `NSEvent.commandLetter`).
+        // The app gets the key that was pressed, which it reads with the same keyboard layout.
         // Use lenient modifier matching: require certain modifiers, forbid others,
         // but ignore caps lock, function, numericPad, and help keys.
         let hasCommand = modifiers.contains(.command)
@@ -796,8 +791,8 @@ final class LauncherController {
         let shouldForward: Bool
         let forwardModifiers: CGEventFlags
 
-        switch keyCode {
-        case 45:  // N key
+        switch event.commandLetter {
+        case "n":
             if hasCommand && !hasOption && !hasControl {
                 if hasShift {
                     // Cmd-Shift-N
@@ -812,7 +807,7 @@ final class LauncherController {
                 shouldForward = false
                 forwardModifiers = []
             }
-        case 12:  // Q key
+        case "q":
             if hasCommand && !hasShift && !hasOption && !hasControl {
                 // Cmd-Q
                 shouldForward = true
@@ -821,7 +816,7 @@ final class LauncherController {
                 shouldForward = false
                 forwardModifiers = []
             }
-        case 31:  // O key
+        case "o":
             if hasCommand && !hasShift && !hasOption && !hasControl {
                 // Cmd-O
                 shouldForward = true
@@ -830,9 +825,6 @@ final class LauncherController {
                 shouldForward = false
                 forwardModifiers = []
             }
-        case 13:  // W key (Cmd-W handled above as zone removal)
-            shouldForward = false
-            forwardModifiers = []
         default:
             shouldForward = false
             forwardModifiers = []
