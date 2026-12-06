@@ -2,7 +2,8 @@ import AppKit
 import Foundation
 
 /// Guardrail tests for `LauncherRowRanking`: launch items and windows share one ranking, in which
-/// a launch item wins a comparable match and the picks made for a query come first.
+/// a launch item wins a comparable match and the picks made for a query come first. A window pick
+/// counts for every window of its app, and the window picked leads them.
 enum LauncherRowRankingTests {
     static func run() {
         // A local AX element token; never sent to the AX server, so no permissions involved.
@@ -17,20 +18,20 @@ enum LauncherRowRankingTests {
                 alias: nil
             )
         }
-        func window(_ title: String) -> LauncherRow {
-            .window(LauncherWindowItem(title: title, axElement: element, pid: 1), app: item("Editor"))
+        func window(_ title: String, id: Int, app: String = "Editor") -> LauncherRow {
+            .window(LauncherWindowItem(title: title, axElement: element, pid: 1, managedWindowId: id), app: item(app))
         }
-        /// The ranked rows by what they show. `picks` goes by usage key, `recencyRanks` by app name.
+        /// The ranked rows by what they show. `recencyRanks` goes by app name.
         func ranked(
             _ rows: [LauncherRow],
             for query: String,
-            picks: [String: Int] = [:],
+            picks: [LauncherPick] = [],
             recencyRanks: [String: Int] = [:]
         ) -> [String] {
             LauncherRowRanking.rank(
                 rows,
                 query: query,
-                pickCount: { picks[$0.usageKey] ?? 0 },
+                picks: picks,
                 recencyRank: { recencyRanks[$0.displayName] ?? Int.max }
             ).map { row in
                 switch row {
@@ -43,8 +44,7 @@ enum LauncherRowRankingTests {
         }
 
         let zonogy = LauncherRow.item(item("Zonogy"))
-        let sourceWindow = window("AppController.swift — Zonogy")
-        let specWindow = window("SPECIFICATION.md — Zonogy")
+        let sourceWindow = window("AppController.swift — Zonogy", id: 1)
 
         // A launch item wins a match as good as a window's: the window gets no credit for recency,
         // and even the least recently used app gets some.
@@ -60,31 +60,56 @@ enum LauncherRowRankingTests {
 
         // A window wins over a launch item whose name matches clearly worse.
         check(
-            ranked([.item(item("Folder Actions Setup")), window("Lecture 21 notes")], for: "lect")
+            ranked([.item(item("Folder Actions Setup")), window("Lecture 21 notes", id: 2)], for: "lect")
                 == ["Lecture 21 notes", "Folder Actions Setup"],
             "a window whose title starts with the query should come before an app matched by scattered letters"
         )
 
         // Rows the query does not match are left out.
         check(
-            ranked([zonogy, sourceWindow, window("Inbox")], for: "zonogy") == ["Zonogy", "AppController.swift — Zonogy"],
+            ranked([zonogy, sourceWindow, window("Inbox", id: 3)], for: "zonogy")
+                == ["Zonogy", "AppController.swift — Zonogy"],
             "a window whose title does not match should be left out"
         )
 
-        // Picks for the query come first. Windows share one pick count, and those that rank the
-        // same keep the order given.
-        let windowPicks = [LaunchItemUsageStore.windowItemKey: 1]
+        // A window picked for the query comes before an app that was not. Another app's window
+        // gains nothing from that pick.
         check(
-            ranked([zonogy, sourceWindow, specWindow], for: "zonogy", picks: windowPicks)
-                == ["AppController.swift — Zonogy", "SPECIFICATION.md — Zonogy", "Zonogy"],
-            "once a window was picked for the query, every matching window should come before an unpicked app"
+            ranked(
+                [zonogy, sourceWindow, window("Zonogy notes", id: 4, app: "Finder")],
+                for: "zonogy",
+                picks: [sourceWindow.pick]
+            ) == ["AppController.swift — Zonogy", "Zonogy", "Zonogy notes"],
+            "a picked window should come first, and another app's window should stay behind the app"
         )
+
+        // The pick lifts every window of the picked window's app, and the window picked leads them
+        // even when another one matches better.
+        let draftWindow = window("Prezonogy draft", id: 5)
+        check(
+            ranked([zonogy, sourceWindow, draftWindow], for: "zonogy", picks: [draftWindow.pick])
+                == ["Prezonogy draft", "AppController.swift — Zonogy", "Zonogy"],
+            "the window picked should lead its app's other windows, which should still come before the app"
+        )
+
+        // A pick read back from the history file no longer says which window it was: the app's
+        // windows are still lifted, and rank among themselves by match.
+        check(
+            ranked(
+                [zonogy, sourceWindow, draftWindow],
+                for: "zonogy",
+                picks: [LauncherPick(itemKey: draftWindow.pick.itemKey)]
+            ) == ["AppController.swift — Zonogy", "Prezonogy draft", "Zonogy"],
+            "a pick that names no window should lift its app's windows without favoring one"
+        )
+
+        // An app picked more often than a window's app stays ahead of that window.
         let helper = LauncherRow.item(item("Zonogy Helper"))
         check(
             ranked(
                 [zonogy, helper, sourceWindow],
                 for: "zonogy",
-                picks: [zonogy.usageKey: 2, LaunchItemUsageStore.windowItemKey: 1]
+                picks: [zonogy.pick, sourceWindow.pick, zonogy.pick]
             ) == ["Zonogy", "AppController.swift — Zonogy", "Zonogy Helper"],
             "an app picked more often than windows should stay ahead of them, and windows ahead of an unpicked app"
         )

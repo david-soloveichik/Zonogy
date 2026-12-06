@@ -6,14 +6,9 @@ final class LaunchItemUsageStore {
     /// Shared instance for use by both Launcher and Zonogy's window management
     static let shared = LaunchItemUsageStore()
 
-    /// The item key every window shares in the per-query history: window titles come and go, so
-    /// a query only learns that it picks windows.
-    static let windowItemKey = "window"
-
-    /// Per-query selection history: last 5 items selected for each query
-    /// Key: normalized query string, Value: ordered list of item keys (most recent first): a
-    /// launch item's path (see `normalizedItemKey`), or `windowItemKey` for any window
-    private var perQueryHistory: [String: [String]]
+    /// Per-query selection history: the last 5 picks for each query, most recent first
+    /// Key: normalized query string
+    private var perQueryHistory: [String: [LauncherPick]]
 
     /// Query recency: ordered list of query keys (most recently used first)
     /// Used to determine which queries to prune when we exceed the limit
@@ -46,30 +41,27 @@ final class LaunchItemUsageStore {
         let url = Self.historyFileURL()
         self.fileURL = url
         let loaded = Self.loadState(from: url)
-        self.perQueryHistory = loaded.perQuery
+        self.perQueryHistory = loaded.perQuery.mapValues { $0.map { LauncherPick(itemKey: $0) } }
         self.queryRecency = loaded.queryRecency
         self.appRecency = loaded.appRecency
     }
 
     // MARK: - Per-Query History
 
-    /// Returns how many times this item appears in the last 5 selections for this query (0-5)
-    func perQueryCount(itemKey: String, query: String) -> Int {
-        let queryKey = Self.normalizedQueryKey(query)
-        guard !queryKey.isEmpty else { return 0 }
-        guard let history = perQueryHistory[queryKey] else { return 0 }
-        return history.filter { $0 == itemKey }.count
+    /// Returns the last selections made for this query, most recent first (at most 5)
+    func picks(forQuery query: String) -> [LauncherPick] {
+        perQueryHistory[Self.normalizedQueryKey(query)] ?? []
     }
 
-    /// Record that an item was selected for a query
-    func recordSelection(query: String, itemKey: String) {
+    /// Record that a pick was made for a query
+    func recordSelection(query: String, pick: LauncherPick) {
         let queryKey = Self.normalizedQueryKey(query)
         guard !queryKey.isEmpty else { return }
 
         var history = perQueryHistory[queryKey] ?? []
 
         // Add to front, cap at 5
-        history.insert(itemKey, at: 0)
+        history.insert(pick, at: 0)
         if history.count > Constants.maxSelectionsPerQuery {
             history = Array(history.prefix(Constants.maxSelectionsPerQuery))
         }
@@ -160,7 +152,12 @@ final class LaunchItemUsageStore {
 
     /// Actually perform the persistence (called after debounce)
     private func persistNow() {
-        let snapshot = PersistedState(perQuery: perQueryHistory, queryRecency: queryRecency, appRecency: appRecency)
+        // Which window a pick was stays out of the file (see `LauncherPick`).
+        let snapshot = PersistedState(
+            perQuery: perQueryHistory.mapValues { $0.map(\.itemKey) },
+            queryRecency: queryRecency,
+            appRecency: appRecency
+        )
         let url = fileURL
 
         let encoder = JSONEncoder()

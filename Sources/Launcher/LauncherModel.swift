@@ -202,7 +202,7 @@ final class LauncherModel: ObservableObject {
     private func recordPick(of row: LauncherRow) {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedQuery.isEmpty {
-            usageStore.recordSelection(query: trimmedQuery, itemKey: row.usageKey)
+            usageStore.recordSelection(query: trimmedQuery, pick: row.pick)
         }
     }
 
@@ -227,7 +227,7 @@ final class LauncherModel: ObservableObject {
             rows = LauncherRowRanking.rank(
                 allItems.map(LauncherRow.item) + windowRows,
                 query: trimmedQuery,
-                pickCount: { usageStore.perQueryCount(itemKey: $0.usageKey, query: trimmedQuery) },
+                picks: usageStore.picks(forQuery: trimmedQuery),
                 recencyRank: recencyRank(of:)
             )
         }

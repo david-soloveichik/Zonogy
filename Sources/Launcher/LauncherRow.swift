@@ -21,14 +21,13 @@ enum LauncherRow: Identifiable, Equatable {
         }
     }
 
-    /// The row's key in the per-query pick history. Windows share one key: their titles come and
-    /// go, so a query only learns that it picks windows.
-    var usageKey: String {
+    /// What picking the row adds to the query's history.
+    var pick: LauncherPick {
         switch self {
         case .item(let item):
-            return LaunchItemUsageStore.normalizedItemKey(for: item.url)
-        case .window:
-            return LaunchItemUsageStore.windowItemKey
+            return LauncherPick(itemKey: LaunchItemUsageStore.normalizedItemKey(for: item.url))
+        case .window(let window, let app):
+            return LauncherPick(itemKey: LauncherPick.windowKey(appURL: app.url), windowId: window.managedWindowId)
         }
     }
 

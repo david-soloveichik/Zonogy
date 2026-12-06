@@ -75,20 +75,22 @@ The launcher window should be a floating panel that stays above all other window
 
 1. **Search field** at the top - focused immediately when launcher opens
 2. **Results list** below showing filtered items
-3. Each item row displays:
-   - Icon (application icon, window glyph, or file icon)
+3. Each non-window item row displays:
+   - Icon (application icon or file icon)
    - Display name
    - Running indicator (small dot) for running applications
    - Window-in-zone indicator (small window glyph after the name) for running applications whose preferred window is currently placed in a tiling or floating zone. The preferred window is the one that selecting the app would activate (see Window Placement → "If selecting a running app with 1+ managed windows").
    - Window count (small number next to the expandable indicator) for running applications with one or more managed windows
    - Expandable indicator (">") for running applications
-4. A window row in the main list (see **Windows**) displays the application icon, the window title, the window-in-zone indicator if the window is placed in a zone, and the application name at the right edge
+4. A window item row in the main list (see **Windows**) displays the application icon, the window title, the window-in-zone indicator if the window is placed in a zone, and the application name at the right edge
 
 ### Empty State
 
 When no items match the search query, display a friendly empty state message rather than a blank list.
 
 ## Item Types and Sources
+
+An item is anything the Launcher lists. A window item is a window; a non-window item is an application, a file, or a directory.
 
 ### Applications
 
@@ -135,30 +137,35 @@ Search uses subsequence matching: characters typed must appear in the item name 
 
 ### Ranking
 
-When the query is non-empty, the matching items and windows are sorted together by:
+When the query is non-empty, the matching items are sorted by:
 
-1. **Per-query count** (descending): How many times this item was selected for this exact query in the last 5 selections. If count ≥ 3 (majority), the item is guaranteed to rank first regardless of other factors. All windows share one count: how many of those selections were a window, regardless of which one. Window titles change too often to remember a particular window, so a query only learns that it is used to pick a window rather than an application, file, or folder.
-2. **Combined score** (descending): Weighted blend of match quality (70%) and recency (30%):
-   - **Match quality** (0.0–1.0): Scored based on how well the query matches the item name or alias, or the window title:
+1. **Per-query count** (descending): How many of the last 5 selections for this exact query count for this item. If count ≥ 3 (majority), the item is guaranteed to rank first regardless of other factors. What counts:
+   - **For a non-window item:** selections of that item.
+   - **For a window item:** selections of any window of the same application (but not of the application itself). So an application's window items all have the same count for the query.
+2. **Selected window** (descending): Orders an application's window items among themselves, by how many of the selections were that very window. A window selected before is thus listed above the application's other windows, even ones that match the query better. A window is known by its Zonogy window id, not by its title (which changes), and only until Zonogy quits.
+3. **Combined score** (descending): Weighted blend of match quality (70%) and recency (30%):
+   - **Match quality** (0.0–1.0): Scored based on how well the query matches the item's name or alias (for a window item, the window's title):
      - **Exact alias match:** Query exactly matches an item's configured alias (case-insensitive) → 1.0
      - **Word boundary bonus:** Matches at start of string or after whitespace score highest
      - **Delimiter bonus:** Matches after `-`, `_`, `.`, `/` score well
      - **CamelCase bonus:** Matches at uppercase letters following lowercase
      - **Consecutive bonus:** Consecutive matched characters score higher than scattered matches
      - **Gap penalty:** Gaps between matched characters reduce score
-   - **Recency score** (0.0–1.0): `1 / (1 + 0.03 × rank)` where rank is position in Zonogy's app recency list. Apps never used are treated as rank 50. A window scores 0.
+   - **Recency score** (0.0–1.0): `1 / (1 + 0.03 × rank)` where rank is position in Zonogy's app recency list. Apps never used are treated as rank 50. A window item scores 0.
    - **Formula:** `0.7 × matchQuality + 0.3 × recencyScore`
-3. **Tiebreaker**: items alphabetically (case-insensitive name), then windows as in **Window Ordering**.
+4. **Tiebreaker**: non-window items alphabetically (case-insensitive name), then window items as in **Window Ordering**.
 
-Items thus generally come before windows: with no recency score, a window comes first only when its title matches the query clearly better than the items' names do. So to reach a window, type something that does not also match an application well, or pick the window: once windows have been picked for a query more often than an item, they come before it. Example: with an application named "Zonogy" and an editor window titled "main.swift — Zonogy", typing "zonogy" lists the application first. After the window is picked for "zonogy", the window is listed first.
+Non-window items thus generally come before window items: with no recency score, a window item comes first only when its title matches the query clearly better than their names do. So to reach a window, type something that does not also match an application well, or pick the window item: once an application's windows have been picked for a query more often than a non-window item, they come before it.
 
-When the query is empty, the list shows no windows, and ranking uses recency then alphabetical.
+Example: with an application named "Zonogy" and an editor window titled "main.swift — Zonogy", typing "zonogy" lists the application first. After the window is picked for "zonogy", it is listed first, also once its title changes to "notes.md — Zonogy". The editor's other matching windows come right after it, and other applications' windows are unaffected. After Zonogy restarts, the editor's matching windows still come first, without one of them being preferred.
+
+When the query is empty, the list shows no window items, and ranking uses recency then alphabetical.
 
 ### History Persistence
 
 Persisted to `~/Library/Application Support/Zonogy/launcher-history.json`:
 
-- **Per-query history:** Last 5 selections for each query (recorded on activation or drill-down). A window selection is recorded as such, without saying which window.
+- **Per-query history:** Last 5 selections for each query (recorded on activation or drill-down). For a selected window item, only its application is recorded, as a selection of one of that application's windows; which window it was (i.e., its Zonogy window id) is not persisted.
 - **Application recency:** Apps ordered by last activation (updated by Zonogy's window management)
 
 ## Navigation and Interaction
@@ -301,7 +308,7 @@ The launcher window should be configured as:
 
 - **Application caching:** The app list is pre-loaded at Zonogy startup and cached in memory. Launcher opens display the cached list instantly.
 - **Lazy icon loading:** Icons are loaded on-demand as rows appear, avoiding upfront I/O overhead.
-- **Automatic refresh:** Zonogy watches standard application roots (`/Applications`, `/System/Applications`, `/System/Library/CoreServices/Applications`, `~/Applications`) and debounces filesystem events before reloading launcher items; if Launcher is open in app-list mode, its list updates in place.
-- **Manual refresh fallback:** Opening Preferences forces an immediate rescan of launcher items, reloads `launcher-config.json` (for alias changes), and reloads all `config.json` fields (exceptions, ignored bundle identifiers, `deriveBundleIdFromPathForProcesses`), using the same in-place update behavior for the launcher list.
+- **Automatic refresh:** Zonogy watches standard application roots (`/Applications`, `/System/Applications`, `/System/Library/CoreServices/Applications`, `~/Applications`) and debounces filesystem events before reloading the non-window items; if Launcher is open in app-list mode, its list updates in place.
+- **Manual refresh fallback:** Opening Preferences forces an immediate rescan of the non-window items, reloads `launcher-config.json` (for alias changes), and reloads all `config.json` fields (exceptions, ignored bundle identifiers, `deriveBundleIdFromPathForProcesses`), using the same in-place update behavior for the launcher list.
 - Search filtering should be responsive (< 16ms for 60fps feel)
 - Window enumeration on tab-into-app should be fast (uses Zonogy's tracked windows)
