@@ -1,6 +1,6 @@
 /// Zonogy's own content windows: Preferences, the tour, and the software update windows. Unlike its
 /// panels and overlays, they are ordinary windows the user reads and clicks in, so zone resize bars
-/// keep clear of them.
+/// keep clear of them, and placeholders and the Launcher make way for them as for other apps' windows.
 import AppKit
 
 enum OwnContentWindows {
@@ -26,6 +26,15 @@ enum OwnContentWindows {
 
     /// Cocoa frames of the content windows on screen now, and of their sheets, which can reach past them.
     static var visibleFrames: [CGRect] {
-        NSApp.windows.filter { $0.isVisible && contains($0) }.map(\.frame)
+        visibleWindows.map(\.frame)
+    }
+
+    /// Window numbers of the content windows on screen now, and of their sheets.
+    static var visibleWindowNumbers: Set<Int> {
+        Set(visibleWindows.map(\.windowNumber))
+    }
+
+    private static var visibleWindows: [NSWindow] {
+        NSApp.windows.filter { $0.isVisible && contains($0) }
     }
 }

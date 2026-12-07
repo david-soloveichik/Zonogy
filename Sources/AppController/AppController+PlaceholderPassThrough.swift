@@ -14,7 +14,8 @@ extension AppController {
     /// animation ends, so a refresh during the animation punches a hole over it; programmatic
     /// minimizes suppress the notification's zone-removal sync, leaving that trigger as the
     /// only heal), when the Launcher opens or moves to a new target (to record what it now
-    /// covers), shortly after any
+    /// covers), when one of Zonogy's content windows appears, moves, resizes, or closes (see
+    /// `handleOwnContentWindowChange`), shortly after any
     /// global click while holes are active or the Launcher is open (see
     /// `installPlaceholderPassThroughClickMonitor`), and after debounced Desktop folder or
     /// volume-mount changes (see `DesktopChangeWatchService`). Windows that move,
@@ -57,6 +58,7 @@ extension AppController {
         }
 
         let zonogyPid = getpid()
+        let ownContentWindowNumbers = OwnContentWindows.visibleWindowNumbers
         // Icon frames cost a synchronous walk of Finder's hierarchy; skip it when nothing punches.
         let desktopIconFrames = placeholders.isEmpty ? [] : currentDesktopIconFrames()
 
@@ -66,6 +68,7 @@ extension AppController {
                 placeholderCgWindowId: placeholder.cgWindowId,
                 rowsFrontToBack: rows,
                 zonogyPid: zonogyPid,
+                ownContentWindowNumbers: ownContentWindowNumbers,
                 desktopIconFrames: desktopIconFrames
             )
             anyHoles = anyHoles || !holes.isEmpty

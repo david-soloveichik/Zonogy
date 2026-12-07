@@ -60,6 +60,19 @@ enum PlaceholderPassThroughPolicyTests {
             assertEqual(holes.rects, [], label: "own-pid-excluded")
         }
 
+        // One of Zonogy's content windows behind (e.g. the software update alert) → hole, like any
+        // application's window.
+        do {
+            let contentWindow = row(2, CGRect(x: 300, y: 300, width: 400, height: 300), pid: zonogyPid)
+            let holes = PlaceholderPassThroughPolicy.holes(
+                placeholderCgWindowId: 1,
+                rowsFrontToBack: [placeholder, contentWindow],
+                zonogyPid: zonogyPid,
+                ownContentWindowNumbers: [2]
+            )
+            assertEqual(holes.rects, [CGRect(x: 300, y: 300, width: 200, height: 200)], label: "own-content-window-punches")
+        }
+
         // Non-normal-level window behind (e.g. a floating panel dipping under) → no hole.
         do {
             let floating = row(2, CGRect(x: 300, y: 300, width: 400, height: 300), layer: 3)

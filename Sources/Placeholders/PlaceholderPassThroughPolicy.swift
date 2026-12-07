@@ -4,7 +4,8 @@ import Foundation
 /// Pure, deterministic policy deciding where a placeholder's click-catching background should be
 /// punched out so clicks pass through to windows stuck behind it and to desktop icons under it.
 ///
-/// Zone syncs re-raise placeholders, which can leave another application's window behind one.
+/// Zone syncs re-raise placeholders, which can leave another application's window, or one of
+/// Zonogy's own content windows (see `OwnContentWindows`), behind one.
 /// Without a punch-out the placeholder's hit-test surface would swallow every click aimed at
 /// that window. Every such window punches its overlap, so the policy only decides where the
 /// placeholder yields; the window server then routes each click to whichever window is topmost
@@ -47,13 +48,14 @@ enum PlaceholderPassThroughPolicy {
     static let iconLabelBandHeight: CGFloat = 44
 
     /// Returns the holes (in the rows' own coordinate space) for the placeholder with the given
-    /// window number: its overlap with every other application's window *behind* it, and with
-    /// every desktop icon (plus each icon's label band). A placeholder missing from the rows
+    /// window number: its overlap with every qualifying window *behind* it, and with every
+    /// desktop icon (plus each icon's label band). A placeholder missing from the rows
     /// (mid-transition) gets no holes.
     static func holes(
         placeholderCgWindowId: Int,
         rowsFrontToBack: [WindowServerWindowRow],
         zonogyPid: pid_t,
+        ownContentWindowNumbers: Set<Int> = [],
         desktopIconFrames: [CGRect] = [],
         avoidanceInset: CGFloat = 6,
         minIntersectionDimension: CGFloat = 1
@@ -65,6 +67,7 @@ enum PlaceholderPassThroughPolicy {
             placeholderFrame: rowsFrontToBack[placeholderIndex].frame,
             rowsBehind: Array(rowsFrontToBack[(placeholderIndex + 1)...]),
             zonogyPid: zonogyPid,
+            ownContentWindowNumbers: ownContentWindowNumbers,
             desktopIconFrames: desktopIconFrames,
             avoidanceInset: avoidanceInset,
             minIntersectionDimension: minIntersectionDimension
@@ -78,9 +81,10 @@ enum PlaceholderPassThroughPolicy {
     ///
     /// A row qualifies when it is a normal-level window (layer 0), is not invisible (alpha > 0,
     /// since the window server already passes clicks through fully transparent windows), does
-    /// not belong to Zonogy, and its overlap survives the shadow-tolerance inset test (the same
-    /// rule `WindowOcclusionPolicy` uses). The contributed region is the *un-inset*
-    /// intersection so clicks near the window's visible edges pass through too.
+    /// not belong to Zonogy unless it is one of `ownContentWindowNumbers`, and its overlap
+    /// survives the shadow-tolerance inset test (the same rule `WindowOcclusionPolicy` uses).
+    /// The contributed region is the *un-inset* intersection so clicks near the window's
+    /// visible edges pass through too.
     ///
     /// Desktop icons sit behind every normal window, so they punch unconditionally — no z-order
     /// or shadow-inset test (their frames are exact). If a qualifying window covers an icon, the
@@ -90,6 +94,7 @@ enum PlaceholderPassThroughPolicy {
         placeholderFrame: CGRect,
         rowsBehind: [WindowServerWindowRow],
         zonogyPid: pid_t,
+        ownContentWindowNumbers: Set<Int> = [],
         desktopIconFrames: [CGRect] = [],
         avoidanceInset: CGFloat = 6,
         minIntersectionDimension: CGFloat = 1
@@ -100,7 +105,7 @@ enum PlaceholderPassThroughPolicy {
         for row in rowsBehind {
             guard row.layer == 0,
                   row.alpha > 0,
-                  row.ownerPid != zonogyPid else {
+                  row.ownerPid != zonogyPid || ownContentWindowNumbers.contains(row.windowNumber) else {
                 continue
             }
 

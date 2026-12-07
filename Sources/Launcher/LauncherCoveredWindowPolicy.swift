@@ -53,12 +53,18 @@ enum LauncherCoveredWindowPolicy {
         zoneFrames: [CGRect],
         rows: [WindowServerWindowRow],
         zonogyPid: pid_t,
+        ownContentWindowNumbers: Set<Int> = [],
         managedWindowNumbers: Set<Int>,
         minOverlapDimension: CGFloat = 1
     ) -> Set<Int> {
         var covered = Set<Int>()
         for zoneFrame in zoneFrames {
-            let holes = PlaceholderPassThroughPolicy.holes(placeholderFrame: zoneFrame, rowsBehind: rows, zonogyPid: zonogyPid)
+            let holes = PlaceholderPassThroughPolicy.holes(
+                placeholderFrame: zoneFrame,
+                rowsBehind: rows,
+                zonogyPid: zonogyPid,
+                ownContentWindowNumbers: ownContentWindowNumbers
+            )
             for hole in holes.windows where !managedWindowNumbers.contains(hole.windowNumber) {
                 let overlap = hole.rect.intersection(launcherFrame)
                 if !overlap.isNull, overlap.width > minOverlapDimension, overlap.height > minOverlapDimension {

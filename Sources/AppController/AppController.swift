@@ -484,9 +484,10 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
         )
 
         // Zone resize bars keep clear of our content windows (Preferences, the tour, the update
-        // windows), so refresh them when one of those, or a sheet on it, appears or closes (its
-        // occlusion state changes), moves, resizes (the update alert can), or ends a sheet. None
-        // of these depends on Zonogy being active.
+        // windows), and placeholders punch pass-through holes for them, so refresh both when one
+        // of those, or a sheet on it, appears or closes (its occlusion state changes), moves,
+        // resizes (the update alert can), or ends a sheet. None of these depends on Zonogy being
+        // active.
         for name in [
             NSWindow.didChangeOcclusionStateNotification, NSWindow.didMoveNotification,
             NSWindow.didResizeNotification, NSWindow.didEndSheetNotification,
@@ -586,8 +587,9 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
         reloadLauncherItems()
     }
 
-    /// Refreshes the resize bars once the change has settled: a dragged window reports every step
-    /// of its move, and showing or closing a window posts several of these notifications.
+    /// Refreshes the resize bars and placeholder holes once the change has settled: a dragged
+    /// window reports every step of its move, and showing or closing a window posts several of
+    /// these notifications.
     @objc private func handleOwnContentWindowChange(_ notification: Notification) {
         guard let window = notification.object as? NSWindow, OwnContentWindows.contains(window) else {
             return
@@ -595,6 +597,7 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
         pendingOwnContentWindowRefreshWorkItem?.cancel()
         let workItem = DispatchWorkItem { [weak self] in
             self?.refreshResizeHandles()
+            self?.schedulePlaceholderPassThroughRefresh(reason: "own-content-window")
         }
         pendingOwnContentWindowRefreshWorkItem = workItem
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: workItem)

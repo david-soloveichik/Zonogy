@@ -31,6 +31,7 @@ extension AppController {
             zoneFrames: zoneFrames,
             rows: rows,
             zonogyPid: getpid(),
+            ownContentWindowNumbers: OwnContentWindows.visibleWindowNumbers,
             managedWindowNumbers: windowController.managedOrPendingPruneCgWindowIds
         )
     }
