@@ -1,7 +1,8 @@
 import Foundation
 
-/// Guardrail tests for `SubsequenceMatcher`: a query matches exactly when it is a subsequence of the
-/// candidate, and word boundaries only affect the score.
+/// Guardrail tests for `SubsequenceMatcher`: a query matches exactly when each of its words is a
+/// subsequence of the candidate. Word boundaries only affect the score, which takes the best way
+/// to place each word's characters.
 enum SubsequenceMatcherTests {
     static func run() {
         func matches(_ query: String, _ candidate: String) -> Bool {
@@ -57,5 +58,29 @@ enum SubsequenceMatcherTests {
         check(!matches("shopx", "Photoshop Settings"), "a character the name lacks should not match")
         check(matches("", "Photoshop"), "an empty query should match everything")
         check(!matches("shop", ""), "nothing but an empty query should match an empty name")
+
+        // The query's words are matched separately, in any order, and each must match.
+        let title = "main.swift — Zonogy"
+        check(matches("zonogy main", title), "words should match in any order")
+        check(score("zonogy main", title) == score("main zonogy", title), "the order of the words should not change the score")
+        check(score("  main   zonogy ", title) == score("main zonogy", title), "extra spaces should not change the score")
+        check(!matches("zonogy xyz", title), "every word should have to match")
+
+        // A word is scored by the best way to place its characters, not the first one found: "m"
+        // may not settle on "Meeting" when "main" stands whole later in the text.
+        check(
+            score("main", "Meeting notes — main.swift") == score("main", "main.swift"),
+            "a word spelled out later in the text should score as it does at the start"
+        )
+        check(
+            score("main", "Meeting notes — main.swift") > score("main", "Migration Assistant"),
+            "a word spelled out in the text should outscore scattered letters"
+        )
+
+        // A gap costs its start penalty only when the character before it did not itself come
+        // after a gap: "b" and "c" each come after a gap in "aXbYc", and only "b" pays for the start.
+        check(score("abc", "aXbYc") == 63.0 / 116.0, "back-to-back gaps should pay the start penalty once")
+        // A character that directly follows the one before it ends that: "d" pays for a start again.
+        check(score("abcd", "aXbcYd") == 80.0 / 156.0, "a gap after a consecutive match should pay the start penalty again")
     }
 }

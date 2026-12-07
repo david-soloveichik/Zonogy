@@ -34,122 +34,85 @@ enum SubsequenceMatcher {
         }
     }
 
-    /// Returns detailed match result with quality score
+    /// Returns detailed match result with quality score. The query's words, set apart by spaces,
+    /// are matched separately: the candidate matches when each word's characters appear in it in
+    /// order, wherever the word falls, and each word is scored by the best way to place them.
     static func scoreMatch(query: String, candidate: String) -> MatchResult {
-        guard !query.isEmpty else {
+        let words = fold(query).split(whereSeparator: \.isWhitespace).map { Array($0) }
+        guard !words.isEmpty else {
             return MatchResult(isMatch: true, score: 1.0)
         }
-        guard !candidate.isEmpty else {
-            return .noMatch
-        }
 
-        let normalizedQuery = Array(fold(query))
         let characters = CandidateCharacters(candidate)
-
-        // The query matches exactly when it is a subsequence of the candidate. Which occurrence each
-        // character takes only affects the score, so the search below stays within these bounds.
-        guard let latestIndices = latestMatchIndices(of: normalizedQuery, in: characters.folded) else {
+        guard words.allSatisfy({ isSubsequence($0, of: characters.folded) }) else {
             return .noMatch
         }
 
-        var candidateSearchStart = 0
-        var prevMatchIndex: Int?
-        var isFirstChar = true
         var rawScore: Double = 0
-        var inGap = false
-
-        for (queryChar, latestIndex) in zip(normalizedQuery, latestIndices) {
-            // Find best match for this query character
-            let matchIndex = findBestMatch(
-                for: queryChar,
-                in: characters,
-                startingFrom: candidateSearchStart,
-                through: latestIndex,
-                isConsecutivePreferred: !isFirstChar
-            )
-
-            // Calculate gap penalty
-            if let prev = prevMatchIndex {
-                let gapLength = matchIndex - prev - 1
-                if gapLength > 0 {
-                    if !inGap {
-                        rawScore += gapPenaltyStart
-                        inGap = true
-                    }
-                    rawScore += Double(gapLength) * gapPenaltyExtension
-                } else {
-                    // Consecutive match bonus
-                    rawScore += bonusConsecutive
-                    inGap = false
-                }
-            }
-
-            // Calculate match bonus based on position
-            let bonus = bonusFor(characters, at: matchIndex)
-            let charScore = scoreMatch + (isFirstChar ? bonus * firstCharMultiplier : bonus)
-
-            rawScore += charScore
-            prevMatchIndex = matchIndex
-            candidateSearchStart = matchIndex + 1
-            isFirstChar = false
+        var maxScore: Double = 0
+        for word in words {
+            rawScore += bestScore(of: word, in: characters)
+            let length = Double(word.count)
+            maxScore += length * (scoreMatch + bonusBoundaryWhite * firstCharMultiplier) + (length - 1) * bonusConsecutive
         }
 
         // Normalize score to 0.0-1.0
-        let queryLength = Double(normalizedQuery.count)
-        let maxScore = queryLength * (scoreMatch + bonusBoundaryWhite * firstCharMultiplier)
-            + max(0, queryLength - 1) * bonusConsecutive
-        let normalizedScore = max(0, min(1, rawScore / maxScore))
-
-        return MatchResult(isMatch: true, score: normalizedScore)
+        return MatchResult(isMatch: true, score: max(0, min(1, rawScore / maxScore)))
     }
 
     private static func fold(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
     }
 
-    /// The latest position each query character can take with the rest of the query still fitting
-    /// after it, or nil when the query is not a subsequence of the candidate.
-    private static func latestMatchIndices(of query: [Character], in candidate: [Character]) -> [Int]? {
-        var latestIndices: [Int] = []
-        var end = candidate.endIndex
-        for queryChar in query.reversed() {
-            guard let index = candidate[..<end].lastIndex(of: queryChar) else {
-                return nil
-            }
-            latestIndices.append(index)
-            end = index
+    private static func isSubsequence(_ word: [Character], of candidate: [Character]) -> Bool {
+        var matched = 0
+        for character in candidate where matched < word.count && character == word[matched] {
+            matched += 1
         }
-        return latestIndices.reversed()
+        return matched == word.count
     }
 
-    /// The occurrence of `char` with the best bonus from `start` through `latest`, which is itself
-    /// an occurrence.
-    private static func findBestMatch(
-        for char: Character,
-        in characters: CandidateCharacters,
-        startingFrom start: Int,
-        through latest: Int,
-        isConsecutivePreferred: Bool
-    ) -> Int {
-        var bestMatch = latest
-        var bestBonus: Double = -.infinity
-
-        for index in start...latest where characters.folded[index] == char {
-            let bonus = bonusFor(characters, at: index)
-
-            // Strong preference for consecutive matches when continuing a run
-            let effectiveBonus = isConsecutivePreferred && index == start ? bonus + 100 : bonus
-
-            if effectiveBonus > bestBonus {
-                bestBonus = effectiveBonus
-                bestMatch = index
-            }
-
-            // If we found a boundary match, stop searching (good enough)
-            if bonus >= bonusBoundary { break }
+    /// The most points `word`, a subsequence of the candidate, can get over every way to place its
+    /// characters in order. A character gets `scoreMatch` plus its position's bonus (doubled for
+    /// the word's first character). One that directly follows the character before it gets
+    /// `bonusConsecutive`; one that comes after a gap loses `gapPenaltyExtension` per character
+    /// skipped, and `gapPenaltyStart` too unless the character before it also came after a gap.
+    private static func bestScore(of word: [Character], in characters: CandidateCharacters) -> Double {
+        let candidate = characters.folded
+        // The best points for the characters placed so far, by the position of the latest one and
+        // by whether it came after a gap.
+        var direct = [Double](repeating: -.infinity, count: candidate.count)
+        var afterGap = direct
+        for position in candidate.indices where candidate[position] == word[0] {
+            direct[position] = scoreMatch + bonusFor(characters, at: position) * firstCharMultiplier
         }
 
-        return bestMatch
+        for character in word.dropFirst() {
+            var nextDirect = [Double](repeating: -.infinity, count: candidate.count)
+            var nextAfterGap = nextDirect
+            // The best points over the earlier positions a gap away. A gap costs the same for each
+            // character skipped, so each total is kept offset by its own position, and the current
+            // position's offset then completes the cost of the gap between the two.
+            var bestDirectBefore = -Double.infinity
+            var bestAfterGapBefore = -Double.infinity
+            for position in candidate.indices.dropFirst() {
+                if position >= 2 {
+                    let earlier = position - 2
+                    bestDirectBefore = max(bestDirectBefore, direct[earlier] - gapPenaltyExtension * Double(earlier))
+                    bestAfterGapBefore = max(bestAfterGapBefore, afterGap[earlier] - gapPenaltyExtension * Double(earlier))
+                }
+                guard candidate[position] == character else { continue }
+
+                let characterScore = scoreMatch + bonusFor(characters, at: position)
+                nextDirect[position] = max(direct[position - 1], afterGap[position - 1]) + bonusConsecutive + characterScore
+                nextAfterGap[position] = max(bestDirectBefore + gapPenaltyStart, bestAfterGapBefore)
+                    + gapPenaltyExtension * Double(position - 1) + characterScore
+            }
+            direct = nextDirect
+            afterGap = nextAfterGap
+        }
+
+        return max(direct.max() ?? -.infinity, afterGap.max() ?? -.infinity)
     }
 
     private static func bonusFor(_ characters: CandidateCharacters, at index: Int) -> Double {

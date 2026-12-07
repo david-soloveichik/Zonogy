@@ -133,7 +133,7 @@ Users can extend the searchable list via configuration:
 
 ### Fuzzy Matching
 
-Search uses subsequence matching: characters typed must appear in the item name in order, but not necessarily consecutively. Example: "ff" matches "Firefox". Matching is case-insensitive.
+Search uses subsequence matching: the characters of each typed word must appear in the item name in order, but not necessarily consecutively. Example: "ff" matches "Firefox". Words typed with spaces between them are matched separately, in any order: "zonogy main" matches "main.swift — Zonogy". Matching is case-insensitive.
 
 ### Ranking
 
@@ -151,6 +151,7 @@ When the query is non-empty, the matching items are sorted by:
      - **CamelCase bonus:** Matches at uppercase letters following lowercase
      - **Consecutive bonus:** Consecutive matched characters score higher than scattered matches
      - **Gap penalty:** Gaps between matched characters reduce score
+     - **Best placement:** Each typed word is scored at the place in the name where it fits best, even if its letters also appear earlier
    - **Recency score** (0.0–1.0): `1 / (1 + 0.03 × rank)` where rank is position in Zonogy's app recency list. Apps never used are treated as rank 50. A window item scores 0.
    - **Formula:** `0.7 × matchQuality + 0.3 × recencyScore`
 4. **Tiebreaker**: non-window items alphabetically (case-insensitive name), then window items as in **Window Ordering**.
