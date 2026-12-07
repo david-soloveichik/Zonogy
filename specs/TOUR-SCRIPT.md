@@ -5,6 +5,10 @@ words live in `Sources/Tour/` and in the scene generators run by `scripts/build-
 script is kept in sync with them. To change the wording, edit it here and have the edit (see `git diff`)
 carried into the sources; pages and captions are then re-checked to still fit.
 
+The tour's web page, `docs/tour.md` (linked from the README), is built from this file by
+`scripts/build-web-tour.py`, with each token's default keys. Run it after changing this file;
+`scripts/build-tour-animations.sh` also runs it after regenerating the scenes.
+
 ## How to edit
 
 - Change wording freely. You can also delete, add, split, merge, or reorder paragraphs, bullets, and pages.

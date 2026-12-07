@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Regenerates the scenes of the tour's chapters, the SVG animations in Resources/Tour that build.sh
-# bundles.
+# bundles, then the tour's web page from them (see build-web-tour.py).
 # Usage: ./scripts/build-tour-animations.sh
 
 set -e
@@ -14,3 +14,4 @@ for scene in zones destination replace finding moving keyboard-zones keyboard-on
              keyboard-acting winshot-display; do
     python3 "scripts/tour-$scene-animation.py" "Resources/Tour/$scene.svg"
 done
+python3 scripts/build-web-tour.py

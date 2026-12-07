@@ -10,6 +10,8 @@ Zonogy divides each display into persistent tiling zones plus a floating zone. A
 
 <img src="docs/images/activefit-winshot-animation.svg" alt="Animation: a window too wide for its zone slides into view while focused (ActiveFit) and back when another window is focused; then holding Control-Command and tapping Tab opens the WinShot chooser, a timeline of automatically saved window arrangements; releasing the keys restores the selected one, zones and windows, and switching back works the same way." width="1333" />
 
+**[Take the Zonogy tour →](docs/tour.md)** (also in the app, under Help > Zonogy Tour...)
+
 ## Contents
 
 - [Overview](#overview)
