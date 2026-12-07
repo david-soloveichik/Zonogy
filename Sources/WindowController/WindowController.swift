@@ -620,7 +620,8 @@ extension ManagedWindow {
 internal struct FrameRetryState {
     let chainId: UInt64
     var attempt: Int = 0
-    var targetScreenFrame: CGRect
+    /// In Accessibility (global) coordinates, so the same spot on another display is another target.
+    var targetFrame: CGRect
     var workItem: DispatchWorkItem?
 
     mutating func cancel() {

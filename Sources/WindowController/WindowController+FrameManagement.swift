@@ -4,21 +4,23 @@ import ApplicationServices
 
 /// Frame application, retry logic, and coordinate system handling for window positioning.
 extension WindowController {
+    /// Cancels a window's pending frame retry chain when a new target replaces its target. Both are
+    /// in Accessibility (global) coordinates, so the same spot on another display is a new target.
     func cancelAccessibilityFrameRetryIfSuperseded(
         windowId: Int,
-        newTargetScreenFrame: CGRect,
+        newTargetFrame: CGRect,
         reason: String
     ) {
         guard let existing = accessibilityFrameRetryStates[windowId] else {
             return
         }
-        guard !framesRoughlyEqual(existing.targetScreenFrame, newTargetScreenFrame) else {
+        guard !framesRoughlyEqual(existing.targetFrame, newTargetFrame) else {
             return
         }
 
         Logger.debug(
             "Cancelling stale frame retry chain for window \(windowId) " +
-            "(old target: \(existing.targetScreenFrame), new target: \(newTargetScreenFrame), reason: \(reason))"
+            "(old target: \(existing.targetFrame), new target: \(newTargetFrame), reason: \(reason))"
         )
         var stale = existing
         stale.cancel()
@@ -35,12 +37,13 @@ extension WindowController {
             currentScreenFrame: currentFrame
         )
 
+        let targetFrame = screen.screenToAccessibility(effectiveTargetScreenFrame)
         cancelAccessibilityFrameRetryIfSuperseded(
             windowId: managedWindow.windowId,
-            newTargetScreenFrame: effectiveTargetScreenFrame,
+            newTargetFrame: targetFrame,
             reason: "new-programmatic-move"
         )
-        managedWindow.requestedFrame = screen.screenToAccessibility(effectiveTargetScreenFrame)
+        managedWindow.requestedFrame = targetFrame
 
         let currentFrameForSkip = currentFrame ?? .zero
         if framesRoughlyEqual(currentFrameForSkip, effectiveTargetScreenFrame) {
@@ -114,6 +117,7 @@ extension WindowController {
         case postApplyFrameReadFailure
         case oppositeOrderApplyFailure
         case postRetryOverflow
+        case crossDisplaySizeMismatch
 
         var logLabel: String {
             switch self {
@@ -121,24 +125,15 @@ extension WindowController {
             case .postApplyFrameReadFailure: return "post-apply-frame-read-failure"
             case .oppositeOrderApplyFailure: return "opposite-order-apply-failure"
             case .postRetryOverflow: return "post-retry-overflow"
-            }
-        }
-
-        /// True when the trigger is the app *rejecting* an AX write (vs. accepting it but
-        /// leaving the frame mismatched, e.g. min/max-size clamping). See `FrameRetryPolicy`.
-        var representsRejectedWrite: Bool {
-            switch self {
-            case .applyFailure, .oppositeOrderApplyFailure:
-                return true
-            case .postApplyFrameReadFailure, .postRetryOverflow:
-                return false
+            case .crossDisplaySizeMismatch: return "cross-display-size-mismatch"
             }
         }
     }
 
     /// Apply a desired screen-frame to an AX-managed window, choosing a safe order,
     /// retrying with the opposite order if needed, and scheduling a delayed retry when the
-    /// window has not settled (origin off-target, or the app rejected the write).
+    /// window has not settled (origin off-target, the app rejected the write, or a window
+    /// from another display came out the wrong size).
     internal func applyScreenFrameWithBestEffort(
         windowId: Int,
         element: AXUIElement,
@@ -174,7 +169,8 @@ extension WindowController {
                 element: element,
                 targetScreenFrame: targetScreenFrame,
                 screen: screen,
-                trigger: .applyFailure
+                trigger: .applyFailure,
+                writeConclusive: false
             )
             return
         }
@@ -186,7 +182,13 @@ extension WindowController {
                 element: element,
                 targetScreenFrame: targetScreenFrame,
                 screen: screen,
-                trigger: .postApplyFrameReadFailure
+                trigger: .postApplyFrameReadFailure,
+                writeConclusive: FrameRetryPolicy.acceptedWriteIsConclusive(
+                    startFrame: currentFrame,
+                    finalFrame: nil,
+                    target: targetScreenFrame,
+                    displayBounds: screen.screenBounds
+                )
             )
             return
         }
@@ -231,15 +233,33 @@ extension WindowController {
                     order: retryOrder
                 )
                 // The opposite-order write was accepted, so a mismatch at a correct origin is
-                // a size constraint (ActiveFit's domain); only retry while the origin is still
-                // wrong. (A rejected write takes the `else` branch below and retries regardless.)
+                // usually a size constraint (ActiveFit's domain), and only a wrong origin retries.
+                // A window moved from another display retries anyway: right after the move, macOS
+                // can judge the new size against the display the window left, and a write once
+                // the move has landed gets the full size (see `FrameRetryPolicy`). (A rejected
+                // write takes the `else` branch below and retries regardless.)
+                let writeConclusive = FrameRetryPolicy.acceptedWriteIsConclusive(
+                    startFrame: currentFrame,
+                    finalFrame: final,
+                    target: targetScreenFrame,
+                    displayBounds: screen.screenBounds
+                )
+                let trigger: AccessibilityFrameRetryTrigger?
                 if !originsRoughlyEqual(final.origin, targetScreenFrame.origin) {
+                    trigger = .postRetryOverflow
+                } else if !writeConclusive {
+                    trigger = .crossDisplaySizeMismatch
+                } else {
+                    trigger = nil
+                }
+                if let trigger {
                     scheduleAccessibilityFrameRetryIfNeeded(
                         windowId: windowId,
                         element: element,
                         targetScreenFrame: targetScreenFrame,
                         screen: screen,
-                        trigger: .postRetryOverflow
+                        trigger: trigger,
+                        writeConclusive: writeConclusive
                     )
                 }
             }
@@ -250,7 +270,8 @@ extension WindowController {
                 element: element,
                 targetScreenFrame: targetScreenFrame,
                 screen: screen,
-                trigger: .oppositeOrderApplyFailure
+                trigger: .oppositeOrderApplyFailure,
+                writeConclusive: false
             )
         }
     }
@@ -291,7 +312,8 @@ extension WindowController {
         element: AXUIElement,
         targetScreenFrame: CGRect,
         screen: ScreenDescriptor,
-        trigger: AccessibilityFrameRetryTrigger
+        trigger: AccessibilityFrameRetryTrigger,
+        writeConclusive: Bool
     ) {
         // Avoid scheduling retries while a zone resize drag is in progress.
         if delegate?.isZoneResizeDragInProgress() ?? false {
@@ -299,24 +321,22 @@ extension WindowController {
             return
         }
 
-        // Don't schedule if the frame has already settled (positioned and the write was
-        // accepted); a rejected write still retries here even at a correct origin.
+        // Don't schedule if the frame has already settled (positioned and the write conclusive);
+        // an inconclusive write still retries here even at a correct origin.
         let originAtTarget: Bool
         if let current = accessibilityFrameForWindow(element: element, on: screen) {
             originAtTarget = originsRoughlyEqual(current.origin, targetScreenFrame.origin)
         } else {
             originAtTarget = false
         }
-        if FrameRetryPolicy.hasSettled(
-            originAtTarget: originAtTarget,
-            writeAccepted: !trigger.representsRejectedWrite
-        ) {
-            Logger.debug("Skipping frame retry for window \(windowId) - frame settled (origin at target, write accepted)")
+        if FrameRetryPolicy.hasSettled(originAtTarget: originAtTarget, writeConclusive: writeConclusive) {
+            Logger.debug("Skipping frame retry for window \(windowId) - frame settled (origin at target, write conclusive)")
             return
         }
 
+        let targetFrame = screen.screenToAccessibility(targetScreenFrame)
         if let existing = accessibilityFrameRetryStates[windowId] {
-            if framesRoughlyEqual(existing.targetScreenFrame, targetScreenFrame) {
+            if framesRoughlyEqual(existing.targetFrame, targetFrame) {
                 Logger.debug(
                     "Skipping frame retry schedule for window \(windowId) - retry already pending " +
                     "(trigger: \(trigger.logLabel))"
@@ -326,7 +346,7 @@ extension WindowController {
             // Target changed — cancel the stale chain and start fresh.
             cancelAccessibilityFrameRetryIfSuperseded(
                 windowId: windowId,
-                newTargetScreenFrame: targetScreenFrame,
+                newTargetFrame: targetFrame,
                 reason: "retry-target-changed"
             )
         }
@@ -339,7 +359,7 @@ extension WindowController {
 
         let chainId = nextAccessibilityFrameRetryChainId
         nextAccessibilityFrameRetryChainId &+= 1
-        var state = FrameRetryState(chainId: chainId, targetScreenFrame: targetScreenFrame)
+        var state = FrameRetryState(chainId: chainId, targetFrame: targetFrame)
         scheduleNextFrameRetryAttempt(
             state: &state,
             windowId: windowId,
@@ -463,24 +483,32 @@ extension WindowController {
                     self.scheduleFollowUpRetryIfNeeded(
                         windowId: windowId, element: element,
                         targetScreenFrame: targetScreenFrame, screen: screen,
-                        trigger: trigger, lastWriteAccepted: result.applied
+                        trigger: trigger, lastWriteConclusive: false
                     )
                     return
                 }
 
-                guard let final = self.accessibilityFrameForWindow(element: element, on: screen) else {
+                // This attempt may itself be the one that moves the window from another display.
+                let final = self.accessibilityFrameForWindow(element: element, on: screen)
+                let writeConclusive = FrameRetryPolicy.acceptedWriteIsConclusive(
+                    startFrame: currentFrame,
+                    finalFrame: final,
+                    target: targetScreenFrame,
+                    displayBounds: screen.screenBounds
+                )
+                guard let final else {
                     self.logFrameReadFailure(windowId: windowId, screen: screen, context: "retry-\(currentAttempt)")
                     self.scheduleFollowUpRetryIfNeeded(
                         windowId: windowId, element: element,
                         targetScreenFrame: targetScreenFrame, screen: screen,
-                        trigger: trigger, lastWriteAccepted: result.applied
+                        trigger: trigger, lastWriteConclusive: writeConclusive
                     )
                     return
                 }
 
                 if FrameRetryPolicy.hasSettled(
                     originAtTarget: self.originsRoughlyEqual(final.origin, targetScreenFrame.origin),
-                    writeAccepted: result.applied
+                    writeConclusive: writeConclusive
                 ) {
                     Logger.debug(
                         "Frame retry \(currentAttempt)/\(delays.count) for window \(windowId) " +
@@ -500,7 +528,7 @@ extension WindowController {
                     self.scheduleFollowUpRetryIfNeeded(
                         windowId: windowId, element: element,
                         targetScreenFrame: targetScreenFrame, screen: screen,
-                        trigger: trigger, lastWriteAccepted: result.applied
+                        trigger: trigger, lastWriteConclusive: writeConclusive
                     )
                 }
             }
@@ -519,12 +547,12 @@ extension WindowController {
         targetScreenFrame: CGRect,
         screen: ScreenDescriptor,
         trigger: AccessibilityFrameRetryTrigger,
-        lastWriteAccepted: Bool
+        lastWriteConclusive: Bool
     ) {
         guard var state = accessibilityFrameRetryStates[windowId] else { return }
 
-        // Settle if positioned and the write was accepted; otherwise schedule the next
-        // attempt. A rejected write retries even at a correct origin.
+        // Settle if positioned and the last write was conclusive; otherwise schedule the next
+        // attempt. An inconclusive write retries even at a correct origin.
         let originAtTarget: Bool
         if let current = accessibilityFrameForWindow(element: element, on: screen) {
             originAtTarget = originsRoughlyEqual(current.origin, targetScreenFrame.origin)
@@ -533,9 +561,9 @@ extension WindowController {
         }
         if FrameRetryPolicy.hasSettled(
             originAtTarget: originAtTarget,
-            writeAccepted: lastWriteAccepted
+            writeConclusive: lastWriteConclusive
         ) {
-            Logger.debug("Stopping frame retry chain for window \(windowId) - frame settled (origin at target, write accepted)")
+            Logger.debug("Stopping frame retry chain for window \(windowId) - frame settled (origin at target, write conclusive)")
             accessibilityFrameRetryStates.removeValue(forKey: windowId)
             delegate?.frameRetryDidSettle(windowId: windowId)
             return

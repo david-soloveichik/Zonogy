@@ -21,12 +21,13 @@ extension WindowController {
             requestedFrame: frame,
             on: screen
         )
+        let targetFrame = screen.screenToAccessibility(effectiveTargetScreenFrame)
         cancelAccessibilityFrameRetryIfSuperseded(
             windowId: managedWindow.windowId,
-            newTargetScreenFrame: effectiveTargetScreenFrame,
+            newTargetFrame: targetFrame,
             reason: "show-window"
         )
-        managedWindow.requestedFrame = screen.screenToAccessibility(effectiveTargetScreenFrame)
+        managedWindow.requestedFrame = targetFrame
         let element = managedWindow.backing.element
         // Accessibility API uses screen coordinates directly
         performProgrammaticUpdate(for: managedWindow.windowId) {

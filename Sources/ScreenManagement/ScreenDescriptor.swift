@@ -16,6 +16,11 @@ struct ScreenDescriptor {
         self.primaryBounds = primaryBounds
     }
 
+    /// The display's full bounds in screen-local coordinates.
+    var screenBounds: CGRect {
+        CGRect(origin: .zero, size: cocoaBounds.size)
+    }
+
     /// Visible bounds expressed in screen-local coordinates (origin at top-left of the display).
     var visibleScreenBounds: CGRect {
         CoordinateConversion.cocoaToScreen(cocoaFrame: visibleCocoaBounds, screenBounds: cocoaBounds)
