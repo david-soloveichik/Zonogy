@@ -32,7 +32,7 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(installedApplicationsDidChange),
-            name: .launcherAppCacheDidReload,
+            name: .launcherAppCacheDidLoad,
             object: nil
         )
     }

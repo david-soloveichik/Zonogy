@@ -5,7 +5,8 @@ import Foundation
 import OSLog
 
 extension Notification.Name {
-    static let launcherAppCacheDidReload = Notification.Name("LauncherAppCacheDidReload")
+    /// Posted after every scan, the startup one included, so an open Launcher or Exceptions pane refreshes.
+    static let launcherAppCacheDidLoad = Notification.Name("LauncherAppCacheDidLoad")
 }
 
 @MainActor
@@ -53,8 +54,6 @@ final class LauncherAppCache {
 
         iconCache.removeAll()
         await loadItems()
-
-        NotificationCenter.default.post(name: .launcherAppCacheDidReload, object: nil)
         Logger.debug("LauncherAppCache: Reloaded \(items.count) items, icon cache cleared")
     }
 
@@ -99,6 +98,7 @@ final class LauncherAppCache {
         let combined = merge(apps: shownApps, configEntries: LauncherConfigurationStore.loadEntries())
         items = combined.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
         isLoaded = true
+        NotificationCenter.default.post(name: .launcherAppCacheDidLoad, object: nil)
         return apps.count - shownApps.count
     }
 

@@ -73,8 +73,8 @@ Keep entries short. When applicable, prefer phrasing them generally rather than 
 - Bug report: Sleep/wake can leave delayed retries or timers running into AX-not-ready periods, causing false window pruning or other incorrect lifecycle actions.
   - Think about: Route sleep-sensitive timer/work-item cancellation through `cancelSleepSensitiveAsyncWork(reason:)` (in `AppController+SleepWake.swift`), only resume AX-dependent work after wake readiness gates are satisfied, and keep sync-pruned windows in deferred-prune bookkeeping long enough to restore the same `windowId` if the same pid/CGWindowID reappears.
 
-- Bug report: Launcher app-list cache can refresh in the background while the Launcher is open, but the visible list stays stale until close/reopen.
-  - Think about: Keep reload behavior consistent across manual and automatic paths, and refresh live Launcher app-list state in place (without dismissing) when cache reload completes.
+- Bug report: Launcher app-list cache can load or refresh in the background while the Launcher is open, but the visible list stays stale until close/reopen.
+  - Think about: Keep load behavior consistent across startup, manual, and automatic paths, and refresh live Launcher app-list state in place (without dismissing) whenever a cache load completes.
 
 - Bug report: Launcher can appear somewhere other than the targeted zone.
   - Think about: Preserve the invariant that Launcher only ever follows the real current target and never keeps an independent destination.

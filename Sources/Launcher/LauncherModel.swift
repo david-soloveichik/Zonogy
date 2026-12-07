@@ -97,7 +97,7 @@ final class LauncherModel: ObservableObject {
 
     private func setupCacheObservers() {
         let observer = NotificationCenter.default.addObserver(
-            forName: .launcherAppCacheDidReload,
+            forName: .launcherAppCacheDidLoad,
             object: nil,
             queue: .main
         ) { [weak self] _ in
