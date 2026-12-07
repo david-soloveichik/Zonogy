@@ -65,13 +65,27 @@ extension WindowController {
 
     /// Unminimize a window. No raise follows: macOS restores it above every window, and a raise
     /// could only push it back (see `showWindow`).
+    ///
+    /// The request still goes to an application marked as not answering (see `AXUnavailableApps`),
+    /// without waiting for its answer, so the window can come up once the application handles it:
+    /// an application slow to handle the pre-position writes can have been marked by now.
     /// - Parameters:
     ///   - managedWindow: The window to unminimize
     ///   - synchronous: If false (default), adds a small delay to let any pre-positioning settle before the unminimize animation
     func unminimizeWindow(_ managedWindow: ManagedWindow, synchronous: Bool = false) {
         let element = managedWindow.backing.element
         let windowId = managedWindow.windowId
+        let pid = managedWindow.backing.pid
         let perform = {
+            if AXUnavailableApps.contains(pid) {
+                // Sent directly: `AXCall` fails requests to the application without sending them.
+                var status = AXError.success
+                AXCall.withoutWaiting(for: element) {
+                    status = AXUIElementSetAttributeValue(element, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+                }
+                Logger.debug("Sent unminimize for window \(windowId) without waiting, its application not answering (status: \(status.logDescription))")
+                return
+            }
             let error = AXCall.setAttribute(element, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
             if error != .success {
                 Logger.error("WARNING: Unminimize AX call failed for window \(windowId) (error \(error.rawValue))")

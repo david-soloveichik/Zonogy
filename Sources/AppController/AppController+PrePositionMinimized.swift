@@ -110,11 +110,12 @@ extension AppController {
         // after moving a minimized window to another display, so the size goes first; the final
         // write keeps position-then-size as the tail for moves where that order works.
         //
-        // Without waiting, each write returns within about 1 ms of being sent, answered or not. That
-        // is best effort: nothing confirms the application handles the requests, though Messages
-        // and Slack were seen to handle all three in order. Waiting for each answer holds up the
-        // caller while an application that is slow to resize (Messages lays out its window again on
-        // every size write) handles each one.
+        // Not waiting is best effort (see `AXCall.withoutWaiting`), though Messages and Slack were
+        // seen to handle all three writes in order. Waiting for each answer holds
+        // up the caller while an application that is slow to resize (Messages lays out its window
+        // again on every size write) handles each one, and a write can time out (Keynote took over
+        // a second for each size write to a minimized window), marking the application unavailable
+        // just before the unminimize (see `WindowController.unminimizeWindow`).
         let apply = {
             var size = accessibilityFrame.size
             var position = accessibilityFrame.origin
@@ -131,9 +132,7 @@ extension AppController {
                 AXEnhancedUserInterface.whileOff(for: element, writes)
             } else {
                 // AXEnhancedUserInterface is left alone: checking it would wait for the application.
-                AXUIElementSetMessagingTimeout(element, 0.001)
-                writes()
-                AXUIElementSetMessagingTimeout(element, 0)  // back to the global timeout
+                AXCall.withoutWaiting(for: element, writes)
             }
         }
 

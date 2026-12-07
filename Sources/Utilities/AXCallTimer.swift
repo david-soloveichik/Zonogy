@@ -29,14 +29,25 @@ private func _AXUIElementGetWindow(_ element: AXUIElement, _ windowID: UnsafeMut
 /// `AXUnavailableApps`): until the application answers again, calls to it return
 /// `.cannotComplete` at once instead of each waiting out the timeout.
 ///
-/// `AXCall` also hosts small shared AX value-decoding helpers (e.g. element arrays), so
-/// call sites pair the instrumented calls with one canonical way to interpret results.
+/// `AXCall` also hosts small shared helpers: AX value decoding (e.g. element arrays), so call
+/// sites pair the instrumented calls with one canonical way to interpret results, and
+/// `withoutWaiting`, for requests that must not wait for the application's answer.
 enum AXCall {
     /// Calls slower than this are logged. Anything below is silent.
     static var thresholdSeconds: TimeInterval = 0.1
 
     /// The persisted log category holding one line per slow call.
     static let slowCallCategory = "SlowAX"
+
+    /// Runs `requests` to `element` without waiting for the application's answers: each request is
+    /// sent but returns within about 1 ms, answered or not (unanswered, with `.cannotComplete`, too
+    /// soon to count as slow). That is best effort: nothing confirms that the application handles
+    /// the requests.
+    static func withoutWaiting(for element: AXUIElement, _ requests: () -> Void) {
+        AXUIElementSetMessagingTimeout(element, 0.001)
+        requests()
+        AXUIElementSetMessagingTimeout(element, 0)  // back to the global timeout
+    }
 
     /// Decode an attribute value expected to hold an array of AX elements (e.g. kAXWindows,
     /// kAXChildren). Bridged NSArray and raw CFArray representations are toll-free bridged, so
