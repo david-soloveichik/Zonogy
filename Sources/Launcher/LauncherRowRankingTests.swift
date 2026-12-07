@@ -3,7 +3,7 @@ import Foundation
 
 /// Guardrail tests for `LauncherRowRanking`: launch items and windows share one ranking, in which
 /// a launch item wins a comparable match and the picks made for a query come first. A window pick
-/// counts for every window of its app, and the window picked leads them.
+/// counts for that window while it is known and open, and for its app's windows otherwise.
 enum LauncherRowRankingTests {
     static func run() {
         // A local AX element token; never sent to the AX server, so no permissions involved.
@@ -83,24 +83,58 @@ enum LauncherRowRankingTests {
             "a picked window should come first, and another app's window should stay behind the app"
         )
 
-        // The pick lifts every window of the picked window's app, and the window picked leads them
-        // even when another one matches better.
+        // Nor does the picked window's own app's other window, even one that matches better.
         let draftWindow = window("Prezonogy draft", id: 5)
         check(
             ranked([zonogy, sourceWindow, draftWindow], for: "zonogy", picks: [draftWindow.pick])
-                == ["Prezonogy draft", "AppController.swift — Zonogy", "Zonogy"],
-            "the window picked should lead its app's other windows, which should still come before the app"
+                == ["Prezonogy draft", "Zonogy", "AppController.swift — Zonogy"],
+            "only the window picked should come before the app, not its app's other window"
         )
 
-        // A pick read back from the history file no longer says which window it was: the app's
-        // windows are still lifted, and rank among themselves by match.
+        // A pick read back from the history file no longer says which window it was, and neither
+        // does one of a window that has closed: the app's windows all count it, and rank among
+        // themselves by match.
+        let unnamedPick = LauncherPick(itemKey: draftWindow.pick.itemKey)
+        let closedWindowPick = LauncherPick(itemKey: draftWindow.pick.itemKey, windowId: 99)
+        for pick in [unnamedPick, closedWindowPick] {
+            check(
+                ranked([zonogy, sourceWindow, draftWindow], for: "zonogy", picks: [pick])
+                    == ["AppController.swift — Zonogy", "Prezonogy draft", "Zonogy"],
+                "a pick that names no open window should lift its app's windows without favoring one"
+            )
+        }
+
+        // Once one of them is picked again, such picks count for it alone.
+        check(
+            ranked([zonogy, sourceWindow, draftWindow], for: "zonogy", picks: [draftWindow.pick, unnamedPick, unnamedPick])
+                == ["Prezonogy draft", "Zonogy", "AppController.swift — Zonogy"],
+            "picks that name no open window should follow the window picked since"
+        )
         check(
             ranked(
                 [zonogy, sourceWindow, draftWindow],
                 for: "zonogy",
-                picks: [LauncherPick(itemKey: draftWindow.pick.itemKey)]
-            ) == ["AppController.swift — Zonogy", "Prezonogy draft", "Zonogy"],
-            "a pick that names no window should lift its app's windows without favoring one"
+                picks: [draftWindow.pick, unnamedPick, unnamedPick, zonogy.pick, zonogy.pick]
+            ) == ["Prezonogy draft", "Zonogy", "AppController.swift — Zonogy"],
+            "the window picked since should count the unnamed picks too, and so outrank an app picked twice"
+        )
+
+        // When two of them were picked since, such a pick counts for both, and not for a third.
+        check(
+            ranked(
+                [zonogy, sourceWindow, draftWindow, window("Zonogy plan", id: 7)],
+                for: "zonogy",
+                picks: [sourceWindow.pick, draftWindow.pick, unnamedPick]
+            ) == ["AppController.swift — Zonogy", "Prezonogy draft", "Zonogy", "Zonogy plan"],
+            "a pick that names no open window should count for each window picked since, and for no other"
+        )
+
+        // A picked window that is open but no longer matches the query lifts nothing of its app.
+        let inboxWindow = window("Inbox", id: 6)
+        check(
+            ranked([zonogy, sourceWindow, inboxWindow], for: "zonogy", picks: [inboxWindow.pick])
+                == ["Zonogy", "AppController.swift — Zonogy"],
+            "a pick of an open window that does not match should not lift its app's other windows"
         )
 
         // An app picked more often than a window's app stays ahead of that window.

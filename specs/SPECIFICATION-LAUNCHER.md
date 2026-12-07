@@ -141,9 +141,8 @@ When the query is non-empty, the matching items are sorted by:
 
 1. **Per-query count** (descending): How many of the last 5 selections for this exact query count for this item. If count ≥ 3 (majority), the item is guaranteed to rank first regardless of other factors. What counts:
    - **For a non-window item:** selections of that item.
-   - **For a window item:** selections of any window of the same application (but not of the application itself). So an application's window items all have the same count for the query.
-2. **Selected window** (descending): Orders an application's window items among themselves, by how many of the selections were that very window. A window selected before is thus listed above the application's other windows, even ones that match the query better. A window is known by its Zonogy window id, not by its title (which changes), and only until Zonogy quits.
-3. **Combined score** (descending): Weighted blend of match quality (70%) and recency (30%):
+   - **For a window item:** selections of that particular window. A window is known by its Zonogy window id, not by its title (which changes), and only until the window closes or Zonogy quits. After that, the selection could have been any window of the same application, so it counts for every window item of that application that matches the query (see **Fuzzy Matching**). Once one of them is selected for the query again, the earlier selection counts for that window only.
+2. **Combined score** (descending): Weighted blend of match quality (70%) and recency (30%):
    - **Match quality** (0.0–1.0): Scored based on how well the query matches the item's name or alias (for a window item, the window's title):
      - **Exact alias match:** Query exactly matches an item's configured alias (case-insensitive) → 1.0
      - **Word boundary bonus:** Matches at start of string or after whitespace score highest
@@ -154,11 +153,11 @@ When the query is non-empty, the matching items are sorted by:
      - **Best placement:** Each typed word is scored at the place in the name where it fits best, even if its letters also appear earlier
    - **Recency score** (0.0–1.0): `1 / (1 + 0.03 × rank)` where rank is position in Zonogy's app recency list. Apps never used are treated as rank 50. A window item scores 0.
    - **Formula:** `0.7 × matchQuality + 0.3 × recencyScore`
-4. **Tiebreaker**: non-window items alphabetically (case-insensitive name), then window items as in **Window Ordering**.
+3. **Tiebreaker**: non-window items alphabetically (case-insensitive name), then window items as in **Window Ordering**.
 
-Non-window items thus generally come before window items: with no recency score, a window item comes first only when its title matches the query clearly better than their names do. So to reach a window, type something that does not also match an application well, or pick the window item: once an application's windows have been picked for a query more often than a non-window item, they come before it.
+Non-window items thus generally come before window items: with no recency score, a window item comes first only when its title matches the query clearly better than their names do. So to reach a window, type something that does not also match an application well, or pick the window item: once the window has been picked for a query more often than a non-window item, the window comes first of the two.
 
-Example: with an application named "Zonogy" and an editor window titled "main.swift — Zonogy", typing "zonogy" lists the application first. After the window is picked for "zonogy", it is listed first, also once its title changes to "notes.md — Zonogy". The editor's other matching windows come right after it, and other applications' windows are unaffected. After Zonogy restarts, the editor's matching windows still come first, without one of them being preferred.
+Example: with an application named "Zonogy" and an editor window titled "main.swift — Zonogy", typing "zonogy" lists the application first. After the window is picked for "zonogy", it is listed first, also once its title changes to "notes.md — Zonogy". The editor's other windows are unaffected, even ones that match "zonogy". After Zonogy restarts, every editor window that matches "zonogy" comes before the application, until one of them is picked again.
 
 When the query is empty, the list shows no window items, and ranking uses recency then alphabetical.
 
