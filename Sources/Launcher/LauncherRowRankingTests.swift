@@ -60,8 +60,8 @@ enum LauncherRowRankingTests {
 
         // A window wins over a launch item whose name matches clearly worse.
         check(
-            ranked([.item(item("Folder Actions Setup")), window("Lecture 21 notes", id: 2)], for: "lect")
-                == ["Lecture 21 notes", "Folder Actions Setup"],
+            ranked([.item(item("Fleetcast")), window("Lecture 21 notes", id: 2)], for: "lect")
+                == ["Lecture 21 notes", "Fleetcast"],
             "a window whose title starts with the query should come before an app matched by scattered letters"
         )
 

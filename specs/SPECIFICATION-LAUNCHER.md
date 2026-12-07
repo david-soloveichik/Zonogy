@@ -86,7 +86,7 @@ The launcher window should be a floating panel that stays above all other window
 
 ### Empty State
 
-When no items match the search query, display a friendly empty state message rather than a blank list.
+When no items match the query, display a friendly empty state message rather than a blank list.
 
 ## Item Types and Sources
 
@@ -133,7 +133,13 @@ Users can extend the searchable list via configuration:
 
 ### Fuzzy Matching
 
-Search uses subsequence matching: the characters of each typed word must appear in the item name in order, but not necessarily consecutively. Example: "ff" matches "Firefox". Words typed with spaces between them are matched separately, in any order: "zonogy main" matches "main.swift — Zonogy". Matching is case-insensitive.
+Search uses subsequence matching. Query words, set apart by spaces, are matched separately, in any order: "zonogy main" matches "main.swift — Zonogy". Matching is case-insensitive. A query word matches an item name when:
+
+1. **Order:** Its characters appear in the name in order, but not necessarily consecutively. Example: "ff" matches "Firefox".
+2. **Skips:** After skipped characters, the next query character is in the same word or begins another word. Example: "vsc" matches "Visual Studio Code", but "dict" does not match "Digital Color Meter".
+3. **Start:** The query word starts at the beginning of a word, unless its first two characters are side by side in the name. Example: "cal" matches "Fantastical", but "c" does not.
+
+Rules 2 and 3 keep scattered characters from matching long names. A capital after a lowercase letter, like the "G" in "ChatGPT", and a number inside a word also begin a word.
 
 ### Ranking
 
@@ -146,11 +152,11 @@ When the query is non-empty, the matching items are sorted by:
    - **Match quality** (0.0–1.0): Scored based on how well the query matches the item's name or alias (for a window item, the window's title):
      - **Exact alias match:** Query exactly matches an item's configured alias (case-insensitive) → 1.0
      - **Word boundary bonus:** Matches at start of string or after whitespace score highest
-     - **Delimiter bonus:** Matches after `-`, `_`, `.`, `/` score well
+     - **Delimiter bonus:** Matches after other characters that are not letters or digits, such as `-`, `_`, `.`, `/`, score well
      - **CamelCase bonus:** Matches at uppercase letters following lowercase
      - **Consecutive bonus:** Consecutive matched characters score higher than scattered matches
      - **Gap penalty:** Gaps between matched characters reduce score
-     - **Best placement:** Each typed word is scored at the place in the name where it fits best, even if its letters also appear earlier
+     - **Best placement:** Each query word is scored at the place in the name where it fits best, even if its letters also appear earlier
    - **Recency score** (0.0–1.0): `1 / (1 + 0.03 × rank)` where rank is position in Zonogy's app recency list. Apps never used are treated as rank 50. A window item scores 0.
    - **Formula:** `0.7 × matchQuality + 0.3 × recencyScore`
 3. **Tiebreaker**: non-window items alphabetically (case-insensitive name), then window items as in **Window Ordering**.
@@ -223,7 +229,7 @@ When drilling into an application's windows:
 
 After selecting any item via Enter:
 
-- Search text is cleared
+- Query is cleared
 - If in window mode, returns to main app list
 - Launcher window closes
 

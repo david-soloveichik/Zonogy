@@ -1,8 +1,9 @@
 import Foundation
 
-/// Guardrail tests for `SubsequenceMatcher`: a query matches exactly when each of its words is a
-/// subsequence of the candidate. Word boundaries only affect the score, which takes the best way
-/// to place each word's characters.
+/// Guardrail tests for `SubsequenceMatcher`: a query matches when each of its words can be placed in
+/// the candidate in order, where every gap stays within a word or ends where a word begins, and the
+/// first character sits where a word begins unless the second directly follows it. The score takes
+/// the best such placement.
 enum SubsequenceMatcherTests {
     static func run() {
         func matches(_ query: String, _ candidate: String) -> Bool {
@@ -21,11 +22,11 @@ enum SubsequenceMatcherTests {
         // Nor may a later capital: "t" may not jump to "Touch" and strand "er".
         check(matches("ter", "BetterTouchTool"), "a later capital should not hide the match")
 
-        // Every part of a name finds that name.
+        // Every part of a name finds that name, when it starts with two characters of one word.
         for name in ["Photoshop Settings", "BetterTouchTool", "Binary Ninja", "Xcode Cloud", "AltTab"] {
             let characters = Array(name)
-            for start in characters.indices {
-                for end in start..<characters.count {
+            for start in characters.indices.dropLast() where !characters[start].isWhitespace && !characters[start + 1].isWhitespace {
+                for end in (start + 1)..<characters.count {
                     let query = String(characters[start...end])
                     check(matches(query, name), "\"\(query)\" should match \"\(name)\"")
                 }
@@ -58,6 +59,29 @@ enum SubsequenceMatcherTests {
         check(!matches("shopx", "Photoshop Settings"), "a character the name lacks should not match")
         check(matches("", "Photoshop"), "an empty query should match everything")
         check(!matches("shop", ""), "nothing but an empty query should match an empty name")
+
+        // A gap stays within a word or ends where a word begins, so scattered characters do not land
+        // inside another word.
+        check(matches("msg", "Messages") && matches("ffox", "Firefox"), "characters may be skipped within a word")
+        check(matches("vsc", "Visual Studio Code"), "a gap may end where a word begins")
+        check(!matches("dict", "Digital Color Meter"), "a gap should not end inside another word")
+        check(
+            !matches("trash", "Stochastic Thermodynamics and Computer Science Theory"),
+            "characters scattered over a long name should not match inside a later word"
+        )
+        // A capital after a lowercase letter or a digit after a letter begins a word, and so does a
+        // character after punctuation.
+        check(matches("g", "ChatGPT"), "a capital after a lowercase letter should begin a word")
+        check(matches("2", "S26 Unconventional Computation"), "a digit after a letter should begin a word")
+        check(matches("c", "general (Channel)"), "a character after punctuation should begin a word")
+
+        // A query word starts where a word begins, unless its first two characters are together.
+        check(matches("cal", "Fantastical"), "a word may start inside a word when its first two characters are together")
+        check(!matches("c", "Fantastical"), "a lone character should match only where a word begins")
+        check(!matches("msg", "System Settings"), "a word should not start with a lone character inside a word")
+        // A placement the rule rules out does not count for the score either: "a" then "b" inside
+        // "xab" would score higher, but only "ab" spelled out inside "xab" counts.
+        check(score("ab", "a xab") == 36.0 / 76.0, "a gap ending inside another word should not count, even when it would score higher")
 
         // The query's words are matched separately, in any order, and each must match.
         let title = "main.swift — Zonogy"

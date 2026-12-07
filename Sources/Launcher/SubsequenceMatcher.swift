@@ -1,4 +1,5 @@
-/// Implements LaunchBar-style fuzzy matching with quality scoring based on position and density.
+/// Implements LaunchBar-style fuzzy matching, held to word beginnings, with quality scoring based on
+/// position and density.
 
 import Foundation
 
@@ -35,8 +36,9 @@ enum SubsequenceMatcher {
     }
 
     /// Returns detailed match result with quality score. The query's words, set apart by spaces,
-    /// are matched separately: the candidate matches when each word's characters appear in it in
-    /// order, wherever the word falls, and each word is scored by the best way to place them.
+    /// are matched separately: the candidate matches when each word's characters can be placed in
+    /// it in order (see `bestScore` for which placements count), wherever the word falls, and each
+    /// word is scored by its best placement.
     static func scoreMatch(query: String, candidate: String) -> MatchResult {
         let words = fold(query).split(whereSeparator: \.isWhitespace).map { Array($0) }
         guard !words.isEmpty else {
@@ -44,6 +46,8 @@ enum SubsequenceMatcher {
         }
 
         let characters = CandidateCharacters(candidate)
+        // Only a word whose characters appear in order can match: a quick test that spares most
+        // candidates the scoring.
         guard words.allSatisfy({ isSubsequence($0, of: characters.folded) }) else {
             return .noMatch
         }
@@ -51,7 +55,11 @@ enum SubsequenceMatcher {
         var rawScore: Double = 0
         var maxScore: Double = 0
         for word in words {
-            rawScore += bestScore(of: word, in: characters)
+            let wordScore = bestScore(of: word, in: characters)
+            guard wordScore > -.infinity else {
+                return .noMatch
+            }
+            rawScore += wordScore
             let length = Double(word.count)
             maxScore += length * (scoreMatch + bonusBoundaryWhite * firstCharMultiplier) + (length - 1) * bonusConsecutive
         }
@@ -72,49 +80,82 @@ enum SubsequenceMatcher {
         return matched == word.count
     }
 
-    /// The most points `word`, a subsequence of the candidate, can get over every way to place its
-    /// characters in order. A character gets `scoreMatch` plus its position's bonus (doubled for
-    /// the word's first character). One that directly follows the character before it gets
-    /// `bonusConsecutive`; one that comes after a gap loses `gapPenaltyExtension` per character
-    /// skipped, and `gapPenaltyStart` too unless the character before it also came after a gap.
+    /// The most points `word` can get over every allowed way to place its characters in order, or
+    /// -infinity when there is none. The candidate's words are set apart by characters other than
+    /// letters and digits. A gap must stay within a word or end at a position with a bonus (see
+    /// `bonusFor`), so that scattered characters cannot land inside another word. The first
+    /// character must also be at a position with a bonus, unless the second directly follows it.
+    ///
+    /// A character gets `scoreMatch` plus its position's bonus (doubled for the word's first
+    /// character). One that directly follows the character before it gets `bonusConsecutive`; one
+    /// that comes after a gap loses `gapPenaltyExtension` per character skipped, and
+    /// `gapPenaltyStart` too unless the character before it also came after a gap.
     private static func bestScore(of word: [Character], in characters: CandidateCharacters) -> Double {
         let candidate = characters.folded
+        let unplaced = [Double](repeating: -.infinity, count: candidate.count)
         // The best points for the characters placed so far, by the position of the latest one and
-        // by whether it came after a gap.
-        var direct = [Double](repeating: -.infinity, count: candidate.count)
-        var afterGap = direct
+        // by whether it came after a gap. A first character at a position without a bonus is kept
+        // apart, as only a character directly after it may follow it.
+        var direct = unplaced
+        var afterGap = unplaced
+        var firstInsideWord = unplaced
         for position in candidate.indices where candidate[position] == word[0] {
-            direct[position] = scoreMatch + bonusFor(characters, at: position) * firstCharMultiplier
+            let bonus = bonusFor(characters, at: position)
+            let points = scoreMatch + bonus * firstCharMultiplier
+            if bonus > 0 {
+                direct[position] = points
+            } else {
+                firstInsideWord[position] = points
+            }
         }
 
         for character in word.dropFirst() {
-            var nextDirect = [Double](repeating: -.infinity, count: candidate.count)
-            var nextAfterGap = nextDirect
-            // The best points over the earlier positions a gap away. A gap costs the same for each
-            // character skipped, so each total is kept offset by its own position, and the current
-            // position's offset then completes the cost of the gap between the two.
-            var bestDirectBefore = -Double.infinity
-            var bestAfterGapBefore = -Double.infinity
+            var nextDirect = unplaced
+            var nextAfterGap = unplaced
+            // The best points over the earlier positions a gap away: all of them, for a position
+            // with a bonus, and those in the same word, for any other. A gap costs the same
+            // for each character skipped, so each total is kept offset by its own position, and the
+            // current position's offset then completes the cost of the gap between the two.
+            var bestBefore = -Double.infinity
+            var bestBeforeInWord = -Double.infinity
+            var wordStart = 0
             for position in candidate.indices.dropFirst() {
+                if isSeparator(candidate[position - 1]) {
+                    wordStart = position
+                    bestBeforeInWord = -.infinity
+                }
                 if position >= 2 {
                     let earlier = position - 2
-                    bestDirectBefore = max(bestDirectBefore, direct[earlier] - gapPenaltyExtension * Double(earlier))
-                    bestAfterGapBefore = max(bestAfterGapBefore, afterGap[earlier] - gapPenaltyExtension * Double(earlier))
+                    let points = max(direct[earlier] + gapPenaltyStart, afterGap[earlier]) - gapPenaltyExtension * Double(earlier)
+                    bestBefore = max(bestBefore, points)
+                    if earlier >= wordStart {
+                        bestBeforeInWord = max(bestBeforeInWord, points)
+                    }
                 }
                 guard candidate[position] == character else { continue }
 
-                let characterScore = scoreMatch + bonusFor(characters, at: position)
-                nextDirect[position] = max(direct[position - 1], afterGap[position - 1]) + bonusConsecutive + characterScore
-                nextAfterGap[position] = max(bestDirectBefore + gapPenaltyStart, bestAfterGapBefore)
+                let bonus = bonusFor(characters, at: position)
+                let characterScore = scoreMatch + bonus
+                nextDirect[position] = max(direct[position - 1], afterGap[position - 1], firstInsideWord[position - 1])
+                    + bonusConsecutive + characterScore
+                nextAfterGap[position] = (bonus > 0 ? bestBefore : bestBeforeInWord)
                     + gapPenaltyExtension * Double(position - 1) + characterScore
             }
             direct = nextDirect
             afterGap = nextAfterGap
+            firstInsideWord = unplaced
         }
 
         return max(direct.max() ?? -.infinity, afterGap.max() ?? -.infinity)
     }
 
+    /// Whether `character` sets words apart: anything but a letter or digit.
+    private static func isSeparator(_ character: Character) -> Bool {
+        !character.isLetter && !character.isNumber
+    }
+
+    /// The bonus for the character at `index`: positive at a word's start, at a capital after a
+    /// lowercase letter, and at a digit after a non-digit.
     private static func bonusFor(_ characters: CandidateCharacters, at index: Int) -> Double {
         // Start of string
         if index == 0 {
@@ -128,8 +169,8 @@ enum SubsequenceMatcher {
             return bonusBoundaryWhite
         }
 
-        // After common delimiters
-        if "-_./".contains(prevChar) {
+        // After punctuation or another separator
+        if isSeparator(prevChar) {
             return bonusBoundary
         }
 
