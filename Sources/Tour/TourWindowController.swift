@@ -233,5 +233,6 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
     /// A closed tour keeps nothing running: no permission polling, no scene.
     func windowWillClose(_ notification: Notification) {
         removePage()
+        TourSceneView.releaseWebView()
     }
 }
