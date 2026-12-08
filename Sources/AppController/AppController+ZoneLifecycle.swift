@@ -286,9 +286,10 @@ extension AppController {
         minimizeReason: String,
         cleanupReason: String,
         manualResizeState: ManualResizeCleanupState,
-        attempt: Int = 1
+        attempt: Int = 1,
+        delay: TimeInterval? = nil
     ) {
-        let delay: TimeInterval = attempt == 1 ? 0.12 : 0.2
+        let delay = delay ?? (attempt == 1 ? 0.12 : 0.2)
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self = self else { return }
             guard !self.sleepWakeProtectionActive else {
@@ -297,6 +298,12 @@ extension AppController {
             }
             guard let managed = self.windowController.window(withId: windowId) else {
                 Logger.debug("Minimize verification: window \(windowId) no longer tracked (reason: \(cleanupReason))")
+                return
+            }
+            // Placed in a zone again since (restored, for one): nothing is left to verify, and a
+            // retry or rollback would undo the newer placement.
+            guard !managed.isPlacedInZone else {
+                Logger.debug("Minimize verification: window \(windowId) was placed again; stopping (reason: \(cleanupReason))")
                 return
             }
 
@@ -310,6 +317,23 @@ extension AppController {
             if isMinimized {
                 Logger.debug("Minimize verification succeeded for window \(windowId) on attempt \(attempt)")
                 self.finalizeProgrammaticMinimize(windowId: windowId, reason: cleanupReason)
+                return
+            }
+
+            // An application not answering cannot say whether the window minimized (the minimize
+            // still went to it; see `AXCall.setAttributeEvenIfUnavailable`): check again at the
+            // pace of its availability check, without using up the attempt.
+            if AXUnavailableApps.contains(managed.backing.pid) {
+                Logger.debug("Minimize verification for window \(windowId): its application is not answering; checking again (reason: \(cleanupReason))")
+                self.scheduleMinimizeVerification(
+                    windowId: windowId,
+                    emptiedZoneKey: emptiedZoneKey,
+                    minimizeReason: minimizeReason,
+                    cleanupReason: cleanupReason,
+                    manualResizeState: manualResizeState,
+                    attempt: attempt,
+                    delay: AXUnavailableApps.checkIntervalSeconds
+                )
                 return
             }
 

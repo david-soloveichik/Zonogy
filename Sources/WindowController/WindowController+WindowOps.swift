@@ -55,52 +55,42 @@ extension WindowController {
 
     /// Minimize a window
     func minimizeWindow(_ managedWindow: ManagedWindow) {
-        let error = AXCall.setAttribute(managedWindow.backing.element, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
-        if error != .success {
-            Logger.error("WARNING: Minimize AX call failed for window \(managedWindow.windowId) (error \(error.rawValue))")
-        } else {
-            Logger.debug("Minimized window \(managedWindow.windowId)")
-        }
+        setMinimized(true, element: managedWindow.backing.element, windowId: managedWindow.windowId)
     }
 
     /// Unminimize a window. No raise follows: macOS restores it above every window, and a raise
     /// could only push it back (see `showWindow`).
-    ///
-    /// The request still goes to an application marked as not answering (see `AXUnavailableApps`),
-    /// without waiting for its answer, so the window can come up once the application handles it:
-    /// an application slow to handle the pre-position writes can have been marked by now.
     /// - Parameters:
     ///   - managedWindow: The window to unminimize
     ///   - synchronous: If false (default), adds a small delay to let any pre-positioning settle before the unminimize animation
     func unminimizeWindow(_ managedWindow: ManagedWindow, synchronous: Bool = false) {
         let element = managedWindow.backing.element
         let windowId = managedWindow.windowId
-        let pid = managedWindow.backing.pid
-        let perform = {
-            if AXUnavailableApps.contains(pid) {
-                // Sent directly: `AXCall` fails requests to the application without sending them.
-                var status = AXError.success
-                AXCall.withoutWaiting(for: element) {
-                    status = AXUIElementSetAttributeValue(element, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
-                }
-                Logger.debug("Sent unminimize for window \(windowId) without waiting, its application not answering (status: \(status.logDescription))")
-                return
-            }
-            let error = AXCall.setAttribute(element, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
-            if error != .success {
-                Logger.error("WARNING: Unminimize AX call failed for window \(windowId) (error \(error.rawValue))")
-            } else {
-                Logger.debug("Unminimized window \(windowId)")
-            }
-        }
-
         if synchronous {
-            perform()
+            setMinimized(false, element: element, windowId: windowId)
         } else {
             // Small async delay to let pre-positioning settle before unminimize animation
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
-                perform()
+                self.setMinimized(false, element: element, windowId: windowId)
             }
+        }
+    }
+
+    /// Sets a window's minimized state. The request reaches an application marked as not answering
+    /// too (see `AXCall.setAttributeEvenIfUnavailable`), so the window changes once the application
+    /// handles it, as Zonogy's records already assume. An application slow to handle the
+    /// pre-position writes, for one, can have been marked just before an unminimize.
+    private func setMinimized(_ minimized: Bool, element: AXUIElement, windowId: Int) {
+        let action = minimized ? "Minimize" : "Unminimize"
+        let value: CFBoolean = minimized ? kCFBooleanTrue : kCFBooleanFalse
+        guard let status = AXCall.setAttributeEvenIfUnavailable(element, kAXMinimizedAttribute as CFString, value) else {
+            Logger.debug("\(action) of window \(windowId) sent again without waiting: its application did not complete the request")
+            return
+        }
+        if status != .success {
+            Logger.error("WARNING: \(action) AX call failed for window \(windowId) (error \(status.rawValue))")
+        } else {
+            Logger.debug("\(minimized ? "Minimized" : "Unminimized") window \(windowId)")
         }
     }
 }

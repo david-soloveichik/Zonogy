@@ -27,7 +27,8 @@ private func _AXUIElementGetWindow(_ element: AXUIElement, _ windowID: UnsafeMut
 ///
 /// A call that fails slowly with `.cannotComplete` marks its application unavailable (see
 /// `AXUnavailableApps`): until the application answers again, calls to it return
-/// `.cannotComplete` at once instead of each waiting out the timeout.
+/// `.cannotComplete` at once instead of each waiting out the timeout
+/// (`setAttributeEvenIfUnavailable` then sends its request anyway, without waiting).
 ///
 /// `AXCall` also hosts small shared helpers: AX value decoding (e.g. element arrays), so call
 /// sites pair the instrumented calls with one canonical way to interpret results, and
@@ -122,6 +123,27 @@ enum AXCall {
         endAXInterval("AXSetAttribute", interval, status: status)
         report(start: start, function: "AXUIElementSetAttributeValue", detail: attribute as String, element: element, status: status)
         return status
+    }
+
+    /// `setAttribute` for a request that must reach the application even while it is marked
+    /// unavailable: a request that fails with `.cannotComplete` (refused because the application is
+    /// marked, or timed out) is sent again without waiting for the answer (see `withoutWaiting`),
+    /// and nil is returned, since its outcome is unknown. The request may reach the application
+    /// twice, so it must be one that is harmless to repeat, such as setting a state.
+    @discardableResult
+    static func setAttributeEvenIfUnavailable(
+        _ element: AXUIElement,
+        _ attribute: CFString,
+        _ value: CFTypeRef
+    ) -> AXError? {
+        let status = setAttribute(element, attribute, value)
+        guard status == .cannotComplete else {
+            return status
+        }
+        withoutWaiting(for: element) {
+            _ = AXUIElementSetAttributeValue(element, attribute, value)
+        }
+        return nil
     }
 
     @discardableResult

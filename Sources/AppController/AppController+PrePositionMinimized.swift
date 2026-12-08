@@ -115,7 +115,7 @@ extension AppController {
         // up the caller while an application that is slow to resize (Messages lays out its window
         // again on every size write) handles each one, and a write can time out (Keynote took over
         // a second for each size write to a minimized window), marking the application unavailable
-        // just before the unminimize (see `WindowController.unminimizeWindow`).
+        // just before the unminimize, which still goes out (see `AXCall.setAttributeEvenIfUnavailable`).
         let apply = {
             var size = accessibilityFrame.size
             var position = accessibilityFrame.origin

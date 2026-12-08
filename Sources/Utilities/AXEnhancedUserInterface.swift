@@ -11,7 +11,9 @@ enum AXEnhancedUserInterface {
 
     /// Runs `writes`, which move or resize `window`, with its application's `AXEnhancedUserInterface`
     /// off, turning it back on afterward if it was on, so assistive applications keep working. When it
-    /// is already off, this costs one request to the application.
+    /// is already off, this costs one request to the application. It is turned back on even if a
+    /// write timed out meanwhile, marking the application unavailable (see
+    /// `AXCall.setAttributeEvenIfUnavailable`).
     static func whileOff(for window: AXUIElement, _ writes: () -> Void) {
         var pid: pid_t = 0
         var value: CFTypeRef?
@@ -27,6 +29,6 @@ enum AXEnhancedUserInterface {
         }
         AXCall.setAttribute(application, attribute, kCFBooleanFalse)
         writes()
-        AXCall.setAttribute(application, attribute, kCFBooleanTrue)
+        AXCall.setAttributeEvenIfUnavailable(application, attribute, kCFBooleanTrue)
     }
 }
