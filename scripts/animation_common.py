@@ -1,8 +1,9 @@
 """Shared drawing and keyframe helpers for the README animations (scripts/hero-animation.py and
-scripts/activefit-winshot-animation.py) and the tour's scenes (scripts/tour-*.py).
+scripts/activefit-winshot-animation.py), its still picture of zone layouts (scripts/zone-layouts-image.py), and
+the tour's scenes (scripts/tour-*.py).
 
-All draw an abstract macOS desktop as SVG and animate it with CSS keyframes only (no script), so they play
-wherever the README renders, and in the tour's web view with scripting off. Like the README's animated WebP
+All draw an abstract macOS desktop as SVG. The animations animate it with CSS keyframes only (no script), so they
+play wherever the README renders, and in the tour's web view with scripting off. Like the README's animated WebP
 images, they play even with Reduce Motion on.
 """
 import random

@@ -33,7 +33,6 @@ BAR_X = LEFT[0] + LEFT[2] + GAP / 2  # the gap between the columns, where the zo
 FLOATING = (center(S)[0] - 220, center(LEFT)[1] - 130, 440, 260)  # a window in the floating zone
 NEW_ZONE_BARS = {side: (x, S[1] + S[3] / 3, 5, S[3] / 3)  # on the display's side edges, a third of its height
                  for side, x in (("left", S[0] + 1.5), ("right", S[0] + S[2] - 6.5))}
-FLOATING_ZONE_BAR = (S[0] + S[2] / 3, S[1] + S[3] - 5, S[2] / 3, 4)  # on its bottom edge, under the Dock
 REPLY = mail_button(LEFT, "reply")  # Mail's Reply button, in the scenes with Mail in the left zone
 
 
@@ -64,8 +63,9 @@ def new_zone_bar(side, cls=""):
     return f'<g class="{cls}">{pill}</g>' if cls else pill
 
 
-def floating_zone_bar():
-    x, y, w, h = FLOATING_ZONE_BAR
+def floating_zone_bar(screen=S):
+    """The Floating Zone Bar, on the bottom edge of the display (under the Dock)."""
+    x, y, w, h = screen[0] + screen[2] / 3, screen[1] + screen[3] - 5, screen[2] / 3, 4
     return rect(x, y, w, h, h / 2, fill=ZBLUE, fill_opacity=".45", stroke=ZBLUE, stroke_opacity=".8", stroke_width=".8")
 
 
@@ -74,17 +74,23 @@ def destination_indicator(z):
     return bar(z[0] + z[2] / 3, z[1] - 6, z[2] / 3, 4, ZBLUE, .9)
 
 
-def label(cls, text, pos, target):
-    """A name for a part of the picture: `text` centered at `pos`, with a line to the part at `target`."""
+def label(cls, text, pos, target=None, k=1):
+    """A name for a part of the picture: `text` centered at `pos`, with a line to the part at `target`, unless
+    the name is on that part. A line break in `text` starts a new line. `k` scales the name, for a canvas
+    wider than a scene's that is shown as wide (see scripts/zone-layouts-image.py)."""
     x, y = pos
-    w = 10.6 * len(text) + 26
+    lines, lh = text.split("\n"), 24 * k  # lh: line height
+    w, h = (10.6 * max(map(len, lines)) + 26) * k, 32 * k + lh * (len(lines) - 1)
+    line_to = [f'<path d="M{n(x)} {n(y)}L{n(target[0])} {n(target[1])}" stroke="#fff" stroke-opacity=".8" '
+               f'stroke-width="{n(1.6 * k)}"/>',
+               f'<circle cx="{n(target[0])}" cy="{n(target[1])}" r="{n(3.4 * k)}" fill="#fff"/>'] if target else []
     return "\n".join([
         f'<g class="{cls}">',
-        f'<path d="M{n(x)} {n(y)}L{n(target[0])} {n(target[1])}" stroke="#fff" stroke-opacity=".8" stroke-width="1.6"/>',
-        f'<circle cx="{n(target[0])}" cy="{n(target[1])}" r="3.4" fill="#fff"/>',
-        rect(x - w / 2, y - 16, w, 32, 16, fill="#0b1020", fill_opacity=".88", stroke="#fff", stroke_opacity=".55"),
-        f'<text x="{n(x)}" y="{n(y + 6.5)}" text-anchor="middle" font-family="{FONT}" font-size="19" font-weight="500" '
-        f'fill="#fff">{text}</text>',
+        *line_to,
+        rect(x - w / 2, y - h / 2, w, h, 16 * k, fill="#0b1020", fill_opacity=".88", stroke="#fff", stroke_opacity=".55"),
+        *(f'<text x="{n(x)}" y="{n(y + (i - (len(lines) - 1) / 2) * lh + 6.5 * k)}" text-anchor="middle" '
+          f'font-family="{FONT}" font-size="{n(19 * k)}" font-weight="500" fill="#fff">{line}</text>'
+          for i, line in enumerate(lines)),
         "</g>",
     ])
 

@@ -55,7 +55,7 @@ Each display has 1–4 **tiling zones** that form the main layout, plus a **floa
 
 At most one zone is the **destination** at any moment, indicated by a glowing indicator. New or unminimized windows are placed into the destination zone. When no zone is the destination, they go into the floating zone of the display with the focused window.
 
-<img src="docs/images/zone-layouts.svg" alt="Zones core concepts" width="800" />
+<img src="docs/images/zone-layouts.svg" alt="Two zone layouts: two tiling zones, the empty one showing a placeholder and marked as the destination; and three tiling zones with a window in the floating zone above them." width="580" />
 
 Filling the destination zone advances it to the next empty tiling zone (if available). Emptying a tiling zone makes it the destination automatically. You can also make any tiling zone the destination with `Control-Cmd`-click, or a floating zone by clicking its Floating Zone Bar.
 
