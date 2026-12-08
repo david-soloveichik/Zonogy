@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT, SCENES = ROOT / "specs/TOUR-SCRIPT.md", ROOT / "Resources/Tour"
 PAGE, IMAGES = ROOT / "docs/tour.md", ROOT / "docs/images/tour"
+SCENE_WIDTH = 580  # as wide as the app shows a scene (TourPageView.contentWidth): the page's are no larger
 
 INTRO = ("The tour Zonogy opens on first launch. Keys shown are the default shortcuts, which you can change in "
          "Preferences > Shortcuts.")
@@ -35,8 +36,7 @@ def scene(name, keys):
 
     (IMAGES / f"{name}.svg").write_text(re.sub(r">\{(.+?)\}<", cap, svg))
     title = re.search(r"<title[^>]*>(.*?)</title>", svg, re.S)[1]
-    width = re.search(r'viewBox="0 0 (\S+) ', svg)[1]
-    return f'<img src="images/tour/{name}.svg" alt="{html.escape(html.unescape(title))}" width="{width}" />'
+    return f'<img src="images/tour/{name}.svg" alt="{html.escape(html.unescape(title))}" width="{SCENE_WIDTH}" />'
 
 
 def page(title, body, keys):

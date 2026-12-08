@@ -657,7 +657,7 @@ def drag_pill(title_w):
 
 
 def captions(texts, width, y):
-    """Captions centered on a canvas `width` wide. The README shows every animation at the page's width, so
+    """Captions centered on a canvas `width` wide. The README and the tour show every animation at one width, so
     sizing captions to the canvas width makes them read the same size in each."""
     return "\n".join(f'<text class="cap{i}" x="{n(width / 2)}" y="{n(y)}" text-anchor="middle" font-family="{FONT}" '
                      f'font-size="{n(width / 40)}" font-weight="500" fill="#e6eaf2">{text}</text>'

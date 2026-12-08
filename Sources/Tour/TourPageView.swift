@@ -2,6 +2,7 @@
 import AppKit
 
 final class TourPageView: NSView {
+    /// The width of a page and its scene. The README and scripts/build-web-tour.py show animations no wider.
     static let contentWidth: CGFloat = 580
     private static let bodyFont = NSFont.systemFont(ofSize: 13)
     private static let pointIndent: CGFloat = 14

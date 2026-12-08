@@ -27,7 +27,7 @@ from animation_common import (CURSOR, EIO, EOUT, FRAME, GAP, MARGIN, Timeline, a
 TOUR = "--tour" in sys.argv
 DUR = 9.2 if TOUR else 14.0  # loop length, seconds
 T_STILL = 2.8 if TOUR else 7.8  # frame shown where CSS animations don't run: the chooser open on the older arrangement
-# The README fits its canvas to the page's width: 1333 rather than 1000 shows it at three quarters.
+# The README shows its canvas as wide as the tour's scenes: 1333 rather than 1000 shows it at three quarters.
 W, H = (tour_common.W, tour_common.H) if TOUR else (1333, 746)
 TITLE = (
     "WinShot snapshots in Zonogy. The chooser shows a timeline of saved window arrangements, most recent first. "

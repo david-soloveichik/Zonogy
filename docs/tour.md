@@ -10,7 +10,7 @@ The tour Zonogy opens on first launch. Keys shown are the default shortcuts, whi
 
 ### Zones
 
-<img src="images/tour/zones.svg" alt="Zones in Zonogy. A bar on each side edge of the display adds a tiling zone there. A new zone is empty: it shows a placeholder, with the Launcher open in it to pick a window for it. Clicking the placeholder&#x27;s close button removes the zone." width="920" />
+<img src="images/tour/zones.svg" alt="Zones in Zonogy. A bar on each side edge of the display adds a tiling zone there. A new zone is empty: it shows a placeholder, with the Launcher open in it to pick a window for it. Clicking the placeholder&#x27;s close button removes the zone." width="580" />
 
 An empty zone shows a placeholder that holds the space for a window. Click a New Zone Bar at the side of the display to add a zone, and × on an empty zone to remove it.
 
@@ -18,7 +18,7 @@ An empty zone shows a placeholder that holds the space for a window. Click a New
 
 ### The destination zone
 
-<img src="images/tour/destination.svg" alt="The destination zone in Zonogy. One empty zone is the destination, marked by a glow: replying to an email in Mail opens the reply there. The destination then moves to another empty zone, where the next reply opens. When every zone is full, a new window floats above the tiles." width="920" />
+<img src="images/tour/destination.svg" alt="The destination zone in Zonogy. One empty zone is the destination, marked by a glow: replying to an email in Mail opens the reply there. The destination then moves to another empty zone, where the next reply opens. When every zone is full, a new window floats above the tiles." width="580" />
 
 The next window opens in the destination zone, marked by a glow.
 
@@ -28,7 +28,7 @@ When every zone is full, new windows float above the tiles.
 
 ### Any zone as the destination
 
-<img src="images/tour/replace.svg" alt="Making an occupied zone the destination in Zonogy. With every zone full, holding the modifier keys and clicking a window makes its zone the destination, marked by a glow. Replying to an email in Mail then opens the reply there, and the window it replaces is minimized. Doing the same on Mail itself makes the next reply take Mail&#x27;s place." width="920" />
+<img src="images/tour/replace.svg" alt="Making an occupied zone the destination in Zonogy. With every zone full, holding the modifier keys and clicking a window makes its zone the destination, marked by a glow. Replying to an email in Mail then opens the reply there, and the window it replaces is minimized. Doing the same on Mail itself makes the next reply take Mail&#x27;s place." width="580" />
 
 Hold `⌃⌘` and click a zone to make it the destination, even if a window is in it. The next window replaces that window, which is minimized.
 
@@ -36,7 +36,7 @@ Hold `⌃⌘` and click a zone to make it the destination, even if a window is i
 
 ### Finding windows
 
-<img src="images/tour/finding.svg" alt="Finding windows in Zonogy. CmdTab lists windows, most recent first, and the one chosen fills the empty destination zone. Hovering over a Dock icon lists that app&#x27;s windows, and the one clicked fills the zone." width="920" />
+<img src="images/tour/finding.svg" alt="Finding windows in Zonogy. CmdTab lists windows, most recent first, and the one chosen fills the empty destination zone. Hovering over a Dock icon lists that app&#x27;s windows, and the one clicked fills the zone." width="580" />
 
 - **Launcher (`⌃⌘Space`):** type to find any app or window. `Tab` lists an app's windows.
 - **CmdTab (`⌘⇥`):** switches between windows, not apps, most recent first.
@@ -46,7 +46,7 @@ Hold `⌃⌘` and click a zone to make it the destination, even if a window is i
 
 ### Moving and resizing
 
-<img src="images/tour/moving.svg" alt="Moving and resizing in Zonogy. Dragging a window onto another zone moves it there, and the window in that zone takes its place. Dragging the bar between two zones resizes them, and their windows follow. A window that can&#x27;t shrink to its zone runs off the display&#x27;s edge, and slides fully into view while it is in use." width="920" />
+<img src="images/tour/moving.svg" alt="Moving and resizing in Zonogy. Dragging a window onto another zone moves it there, and the window in that zone takes its place. Dragging the bar between two zones resizes them, and their windows follow. A window that can&#x27;t shrink to its zone runs off the display&#x27;s edge, and slides fully into view while it is in use." width="580" />
 
 Drag a window onto another zone to move it there. A window already there swaps places.
 
@@ -78,7 +78,7 @@ Every shortcut is in Preferences > Shortcuts, and this tour is under Help in the
 
 ### Adding and removing zones
 
-<img src="images/tour/keyboard-zones.svg" alt="Adding and removing zones with the keyboard in Zonogy. A shortcut adds a zone, which opens empty, with the Launcher in it. Minimizing a window leaves its zone in place, empty, with the Launcher open; minimizing again removes the zone." width="920" />
+<img src="images/tour/keyboard-zones.svg" alt="Adding and removing zones with the keyboard in Zonogy. A shortcut adds a zone, which opens empty, with the Launcher in it. Minimizing a window leaves its zone in place, empty, with the Launcher open; minimizing again removes the zone." width="580" />
 
 Press `⌃⌘=` to add a zone. It opens empty, with the Launcher in it.
 
@@ -88,7 +88,7 @@ Press `⌘M` to minimize the focused window. Its zone stays, with the Launcher o
 
 ### One zone
 
-<img src="images/tour/keyboard-one-zone.svg" alt="Keeping one zone with the keyboard in Zonogy. A shortcut keeps only the focused window&#x27;s zone: the window fills the display, and the other windows are minimized." width="920" />
+<img src="images/tour/keyboard-one-zone.svg" alt="Keeping one zone with the keyboard in Zonogy. A shortcut keeps only the focused window&#x27;s zone: the window fills the display, and the other windows are minimized." width="580" />
 
 Press `⌃⌘0` to keep only the focused window's zone. The window fills the display, and the other windows are minimized.
 
@@ -96,7 +96,7 @@ Press `⌃⌘0` to keep only the focused window's zone. The window fills the dis
 
 ### Clearing the display
 
-<img src="images/tour/keyboard-clear.svg" alt="Clearing a display with the keyboard in Zonogy. A shortcut minimizes every window on the display, and its zones stay, empty, with the Launcher open in one. Pressed again, it resets the display to one zone." width="920" />
+<img src="images/tour/keyboard-clear.svg" alt="Clearing a display with the keyboard in Zonogy. A shortcut minimizes every window on the display, and its zones stay, empty, with the Launcher open in one. Pressed again, it resets the display to one zone." width="580" />
 
 Press `⌃⌘⎋` to clear the display: every window on it is minimized, and its zones stay. Press it again to go back to one zone.
 
@@ -104,7 +104,7 @@ Press `⌃⌘⎋` to clear the display: every window on it is minimized, and its
 
 ### Stepping between zones
 
-<img src="images/tour/keyboard-stepping.svg" alt="Stepping between zones with the keyboard in Zonogy. While the modifier keys are held, each arrow key moves a circle to the next zone in that direction. Releasing over an empty zone makes it the destination and opens the Launcher there. Releasing over a window&#x27;s zone focuses that window." width="920" />
+<img src="images/tour/keyboard-stepping.svg" alt="Stepping between zones with the keyboard in Zonogy. While the modifier keys are held, each arrow key moves a circle to the next zone in that direction. Releasing over an empty zone makes it the destination and opens the Launcher there. Releasing over a window&#x27;s zone focuses that window." width="580" />
 
 Hold `⌃⌘` and press an arrow key. A circle marks a zone, and each arrow steps it to the next zone in that direction.
 
@@ -116,7 +116,7 @@ Release `⌃⌘` to focus this zone's window, or to make this zone the destinati
 
 ### Acting on this zone
 
-<img src="images/tour/keyboard-acting.svg" alt="Acting on a zone with the keyboard in Zonogy. While the modifier keys are held and the circle is on a zone, one key moves the focused window into that zone, swapping with the window there, and another adds a zone under it, where the Launcher opens." width="920" />
+<img src="images/tour/keyboard-acting.svg" alt="Acting on a zone with the keyboard in Zonogy. While the modifier keys are held and the circle is on a zone, one key moves the focused window into that zone, swapping with the window there, and another adds a zone under it, where the Launcher opens." width="580" />
 
 While still holding `⌃⌘`, these keys act on the circle's zone (`esc` cancels):
 
@@ -130,7 +130,7 @@ While still holding `⌃⌘`, these keys act on the circle's zone (`esc` cancels
 
 ### WinShot snapshots
 
-<img src="images/tour/winshot-switching.svg" alt="WinShot snapshots in Zonogy. The chooser shows a timeline of saved window arrangements, most recent first. Restoring one brings back its zones and its windows. The same window can be part of several arrangements." width="920" />
+<img src="images/tour/winshot-switching.svg" alt="WinShot snapshots in Zonogy. The chooser shows a timeline of saved window arrangements, most recent first. Restoring one brings back its zones and its windows. The same window can be part of several arrangements." width="580" />
 
 A snapshot records which windows are in which zones on a display. Switching to it brings the whole arrangement back: the zones, and the windows in them.
 
@@ -151,7 +151,7 @@ Without Screen Recording, thumbnails show gray blocks.
 
 ### Switching snapshots
 
-<img src="images/tour/winshot-display.svg" alt="Opening a WinShot snapshot on another display. Dragging a snapshot&#x27;s thumbnail from the chooser onto another display opens that arrangement there, fitted to that display." width="1600" />
+<img src="images/tour/winshot-display.svg" alt="Opening a WinShot snapshot on another display. Dragging a snapshot&#x27;s thumbnail from the chooser onto another display opens that arrangement there, fitted to that display." width="580" />
 
 Hold `⌃⌘` and tap `⇥` to open the chooser on the active display, and tap again to step through its snapshots, most recent first. Release to restore the selected snapshot.
 
