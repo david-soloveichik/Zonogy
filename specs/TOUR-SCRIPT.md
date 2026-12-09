@@ -18,6 +18,7 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
   - A plain paragraph is a paragraph of body text.
   - `- **Lead** text` is a bullet. The bold part is set in bold in the app.
   - `> Try it: ...` is the tinted "Try it" line. The words "Try it:" are added by the app.
+  - `> **Lead** text` is a note, set off in an orange box.
   - `[Button: ...]`, `[Checkbox: ...]` and `[Banners: ...]` are controls. Only a button's or checkbox's title can be edited here.
   - Lines under `Scene captions` are text drawn inside the animation above the page: `Caption:` lines appear one after another under the picture, `Label:` lines point at parts of it, and `Keycap:` lines are the keycaps drawn under the display for keys the user can change (keys that cannot change, such as the arrows, are not listed). Each is a token: the cap shows the current keys, or the token's words while that shortcut is unset.
 - Keep the `{tokens}`. The app replaces each with the user's current binding. Keys the text names directly are in backticks, such as `⌘W`. The app sets both in the accent color, so they stand out.
@@ -44,7 +45,7 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 
 ## What limits the wording
 
-- **Window height.** The window is as tall as the tour's tallest page, in any chapter. Heights now (with both permissions granted; a missing one adds the hint line below its banners, about 20 points), in points: Welcome 206, 516, 526, 529, 544, 552, 274, 76; Keyboard 555, 529, 529, 581, 583; WinShot Snapshots 512, 252, 428. The scene takes 378 of that on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. A line of body text is about 16 points, and holds about 88 characters.
+- **Window height.** The window is as tall as the tour's tallest page, in any chapter. Heights now (with both permissions granted; a missing one adds the hint line below its banners, about 20 points), in points: Welcome 206, 516, 526, 529, 544, 552, 274, 224; Keyboard 555, 529, 529, 581, 583; WinShot Snapshots 512, 252, 428. The scene takes 378 of that on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. A line of body text is about 16 points, and holds about 88 characters.
 - **Captions** sit on one line under the picture. The longest now is 70 characters; much longer will not fit.
 - **Labels** are placed by hand around the picture. Keep them about as short as they are.
 - **Shared text.** Three things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
@@ -148,7 +149,11 @@ More suggestions, such as remapping Caps Lock, are in the README.
 
 ### 8. More to discover
 
-- **Drag a Dock icon, file, or link** onto an empty zone or a New Zone Bar to open it there.
+- **Drag a Dock icon, file, link, email, etc.** onto an empty zone or a New Zone Bar to open it there.
+- **Floating Zone Bar (bottom edge):** click it to float the next window above the tiles, or drop a window on it.
+- **Hold `Option`** while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app.
+
+> **App misbehaving?** Add it in Preferences > Exceptions. If a window is not being managed by Zonogy as expected, try turning on “Manage non-standard windows” for that app.
 
 Every shortcut is in Preferences > Shortcuts, and this tour is under Help in the Zonogy menu.
 

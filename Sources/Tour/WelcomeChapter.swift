@@ -46,8 +46,11 @@ extension TourPage {
             finishSettingUp,
             TourPage(title: "More to discover", blocks: [
                 .points([
-                    Point(lead: "Drag a Dock icon, file, or link", text: "onto an empty zone or a New Zone Bar to open it there."),
+                    Point(lead: "Drag a Dock icon, file, link, email, etc.", text: "onto an empty zone or a New Zone Bar to open it there."),
+                    Point(lead: "Floating Zone Bar (bottom edge):", text: "click it to float the next window above the tiles, or drop a window on it."),
+                    Point(lead: "Hold \(keys("Option"))", text: "while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app."),
                 ]),
+                .note(lead: "App misbehaving?", text: "Add it in Preferences > Exceptions. If a window is not being managed by Zonogy as expected, try turning on “Manage non-standard windows” for that app."),
                 .paragraph("Every shortcut is in Preferences > Shortcuts, and this tour is under Help in the Zonogy menu."),
             ]),
         ]

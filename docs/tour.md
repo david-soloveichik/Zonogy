@@ -70,7 +70,11 @@ More suggestions, such as remapping Caps Lock, are in the README.
 
 ### More to discover
 
-- **Drag a Dock icon, file, or link** onto an empty zone or a New Zone Bar to open it there.
+- **Drag a Dock icon, file, link, email, etc.** onto an empty zone or a New Zone Bar to open it there.
+- **Floating Zone Bar (bottom edge):** click it to float the next window above the tiles, or drop a window on it.
+- **Hold `Option`** while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app.
+
+> **App misbehaving?** Add it in Preferences > Exceptions. If a window is not being managed by Zonogy as expected, try turning on “Manage non-standard windows” for that app.
 
 Every shortcut is in Preferences > Shortcuts, and this tour is under Help in the Zonogy menu.
 

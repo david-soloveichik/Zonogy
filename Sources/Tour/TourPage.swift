@@ -16,6 +16,8 @@ struct TourPage {
         case points([Point])
         /// Something to do right now, on the windows beside the tour.
         case tryIt(String)
+        /// Advice for when something goes wrong, set off in orange. `lead` opens it in bold.
+        case note(lead: String, text: String)
         /// Banners saying whether these permissions are granted, each with a button to its settings.
         case permissions(PermissionBannersView.Permissions)
         /// A checkbox for a setting: `isOn` reads it when the page is shown, and `set` stores a change.

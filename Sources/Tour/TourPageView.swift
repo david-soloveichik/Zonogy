@@ -54,7 +54,7 @@ final class TourPageView: NSView {
             switch block {
             case .button, .toggle:
                 break  // These keep their own width.
-            case .paragraph, .points, .tryIt, .permissions:
+            case .paragraph, .points, .tryIt, .note, .permissions:
                 view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
             }
         }
@@ -117,7 +117,9 @@ final class TourPageView: NSView {
             list.spacing = 6
             return list
         case .tryIt(let text):
-            return TryItView(text: text, width: width)
+            return TintedBoxView(lead: "Try it:", text: text, leadColor: .controlAccentColor, tint: .controlAccentColor, width: width)
+        case .note(let lead, let text):
+            return TintedBoxView(lead: lead, text: text, leadColor: .labelColor, tint: .systemOrange, width: width)
         case .permissions(let permissions):
             let banners = PermissionBannersView(showing: permissions)
             permissionBanners = banners
@@ -199,14 +201,16 @@ final class TourPageView: NSView {
     }
 }
 
-/// A "Try it" line, set off on a tint of the accent color.
-private final class TryItView: NSView {
+/// Text set off on a tint, its lead in bold: a "Try it" line, or a note.
+private final class TintedBoxView: NSView {
     private static let inset = NSSize(width: 10, height: 7)
+    private let tint: NSColor
 
-    init(text: String, width: CGFloat) {
+    init(lead: String, text: String, leadColor: NSColor, tint: NSColor, width: CGFloat) {
+        self.tint = tint
         super.init(frame: .zero)
         let label = TourPageView.makeLabel(
-            TourPageView.leadIn("Try it:", to: text, color: .controlAccentColor), width: width - Self.inset.width * 2)
+            TourPageView.leadIn(lead, to: text, color: leadColor), width: width - Self.inset.width * 2)
         label.translatesAutoresizingMaskIntoConstraints = false
         addSubview(label)
         NSLayoutConstraint.activate([
@@ -222,7 +226,7 @@ private final class TryItView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.controlAccentColor.withAlphaComponent(0.12).setFill()
+        tint.withAlphaComponent(0.12).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill()
     }
 }
