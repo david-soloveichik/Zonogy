@@ -165,7 +165,7 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
             }
             AppController.shared.restartAfterAccessibilityGranted()
         }
-        view.permissionBanners?.startPolling()
+        view.startPolling()
 
         chapterStrip.show(
             chapter, pageTitles: pages.map(\.title), page: index,
@@ -193,7 +193,7 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
     }
 
     private func removePage() {
-        pageView?.permissionBanners?.stopPolling()
+        pageView?.stopPolling()
         pageView?.removeFromSuperview()
         pageView = nil
     }
@@ -230,7 +230,7 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
 
     // MARK: - NSWindowDelegate
 
-    /// A closed tour keeps nothing running: no permission polling, no scene.
+    /// A closed tour keeps nothing running: no polling, no scene.
     func windowWillClose(_ notification: Notification) {
         removePage()
         TourSceneView.releaseWebView()

@@ -43,19 +43,7 @@ extension TourPage {
                 .paragraph("A window too big for its zone slides fully into view while you use it."),
                 .tryIt("Drag a window onto another zone."),
             ]),
-            TourPage(title: "Finish setting up", blocks: [
-                .paragraph("These settings in System Settings > Desktop & Dock make Zonogy work better."),
-                .points([
-                    Point(lead: "Minimize windows using:", text: "Scale Effect. Zonogy minimizes often, and Scale is quicker."),
-                    Point(lead: "Minimize windows into application icon:", text: "on, so minimized windows do not fill the Dock."),
-                    Point(lead: "Drag windows to left or right edge of screen to tile:", text: "off. It interferes with dropping windows on a New Zone Bar."),
-                    Point(lead: "Displays have separate Spaces:", text: "on (the macOS default)."),
-                    Point(lead: "Stage Manager:", text: "off. Zonogy takes its place."),
-                ]),
-                .button(title: "Open Desktop & Dock Settings…") { AppLinks.open(AppLinks.desktopAndDockSettings) },
-                .paragraph("More suggestions, such as remapping Caps Lock, are in the README."),
-                .button(title: "Open Additional Suggestions…") { AppLinks.open(AppLinks.additionalSuggestions) },
-            ]),
+            finishSettingUp,
             TourPage(title: "More to discover", blocks: [
                 .points([
                     Point(lead: "Drag a Dock icon, file, or link", text: "onto an empty zone or a New Zone Bar to open it there."),

@@ -58,7 +58,7 @@ A window too big for its zone slides fully into view while you use it.
 
 ### Finish setting up
 
-These settings in System Settings > Desktop & Dock make Zonogy work better.
+These settings in System Settings > Desktop & Dock are recommended.
 
 - **Minimize windows using:** Scale Effect. Zonogy minimizes often, and Scale is quicker.
 - **Minimize windows into application icon:** on, so minimized windows do not fill the Dock.

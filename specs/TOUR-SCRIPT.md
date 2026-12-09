@@ -47,9 +47,10 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 - **Window height.** The window is as tall as the tour's tallest page, in any chapter. Heights now (with both permissions granted; a missing one adds the hint line below its banners, about 20 points), in points: Welcome 206, 516, 526, 529, 544, 552, 274, 76; Keyboard 555, 529, 529, 581, 583; WinShot Snapshots 512, 252, 428. The scene takes 378 of that on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. A line of body text is about 16 points, and holds about 88 characters.
 - **Captions** sit on one line under the picture. The longest now is 70 characters; much longer will not fit.
 - **Labels** are placed by hand around the picture. Keep them about as short as they are.
-- **Shared text.** Two things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
+- **Shared text.** Three things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
   - The banner text is also shown in Preferences > General.
   - "Enable WinShot" is also the checkbox title in Preferences > Snapshots.
+  - The Finish setting up page is also shown in a sheet from Preferences > General (Details… on its Desktop & Dock banner).
 
 ---
 
@@ -131,7 +132,7 @@ A window too big for its zone slides fully into view while you use it.
 
 ### 7. Finish setting up
 
-These settings in System Settings > Desktop & Dock make Zonogy work better.
+These settings in System Settings > Desktop & Dock are recommended.
 
 - **Minimize windows using:** Scale Effect. Zonogy minimizes often, and Scale is quicker.
 - **Minimize windows into application icon:** on, so minimized windows do not fill the Dock.
@@ -278,6 +279,10 @@ Hold {chooser hold} and tap {chooser tap} to open the chooser on the active disp
 - Window title: Zonogy Tour
 - Strip along the top: every chapter's name, with a dot for each of the current chapter's pages after its name (hovering over a dot shows its page's title)
 - Buttons: Back, Continue (on a chapter's last page, Continue opens the next chapter; the last chapter ends with Done)
+
+### Check marks
+
+- On Finish setting up, a green check mark takes the place of a bullet while its setting is already as the bullet recommends. The marks follow System Settings as it changes.
 
 ### Where the tour is opened from
 

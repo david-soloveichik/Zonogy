@@ -28,6 +28,11 @@ final class GeneralPreferencesViewController: NSViewController {
         permissionBanners.onAccessibilityGranted = {
             AppController.shared.restartAfterAccessibilityGranted()
         }
+        // Below them, whether the Desktop & Dock settings that the tour recommends are set, with the tour's page
+        // about them.
+        permissionBanners.onShowRecommendedSettings = { [weak self] in
+            self?.presentAsSheet(TourPageSheetViewController(page: .finishSettingUp))
+        }
         permissionBanners.translatesAutoresizingMaskIntoConstraints = false
         containerView.addSubview(permissionBanners)
 

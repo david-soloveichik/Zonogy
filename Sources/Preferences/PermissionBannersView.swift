@@ -1,7 +1,8 @@
 /// The Accessibility and Screen Recording permission banners, shown in Preferences (General tab) and in the
 /// tour. Each says whether its permission is granted and opens its System Settings pane; while one is
-/// missing, a hint below covers System Settings showing it on anyway. macOS posts no notification when a
-/// permission changes, so the banners poll while their owner has them on screen.
+/// missing, a hint below covers System Settings showing it on anyway. Preferences adds a banner below them
+/// saying whether the Desktop & Dock settings that the tour recommends are set. macOS posts no notification
+/// when a permission or a setting changes, so the banners poll while their owner has them on screen.
 import AppKit
 import ApplicationServices
 
@@ -20,12 +21,21 @@ final class PermissionBannersView: NSView {
     /// that everything that needs the permission starts with it.
     var onAccessibilityGranted: (() -> Void)?
 
+    /// Shows the tour's Finish setting up page, for the Desktop & Dock banner's button. The banner shows only
+    /// once this is set.
+    var onShowRecommendedSettings: (() -> Void)? {
+        didSet { sync() }
+    }
+
     /// Whether Accessibility was granted when last looked at, first when the first banners are made. Shared
     /// by every set of banners, so a grant is noticed whichever of them polls next, even one made after it.
     private static var lastKnownAccessibilityState = AXIsProcessTrusted()
 
-    private let accessibilityBanner = Banner(settingsPane: "Privacy_Accessibility")
-    private let screenRecordingBanner = Banner(settingsPane: "Privacy_ScreenCapture")
+    private let accessibilityBanner = Banner(privacyPane: "Privacy_Accessibility")
+    private let screenRecordingBanner = Banner(privacyPane: "Privacy_ScreenCapture")
+    private lazy var settingsBanner = Banner(buttonTitle: "Details…") { [weak self] in
+        self?.onShowRecommendedSettings?()
+    }
     /// macOS can keep showing a permission as on after Zonogy is replaced (seen when installing a new
     /// version), yet not apply it until Zonogy is removed from the list and added again.
     private let reAddHint = NSTextField(labelWithString: "Already on in System Settings? Remove Zonogy with \u{2212} and add it again.")
@@ -40,14 +50,13 @@ final class PermissionBannersView: NSView {
         // Smaller and lighter than other hints, so it stays out of the way of first-time setup.
         reAddHint.font = NSFont.systemFont(ofSize: 10)
         reAddHint.textColor = .tertiaryLabelColor
-        // The stack drops the hint while it is hidden.
-        let stack = NSStackView(views: banners + [reAddHint])
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 10
+        // Stacks drop hidden views: the hint while no permission is missing, and the Desktop & Dock banner outside
+        // Preferences. That banner is stacked apart, so its spacing stays the same with or without the hint.
+        let permissionStack = Self.makeStack(banners + [reAddHint])
         if let lastBanner = banners.last {
-            stack.setCustomSpacing(6, after: lastBanner)
+            permissionStack.setCustomSpacing(6, after: lastBanner)
         }
+        let stack = Self.makeStack([permissionStack, settingsBanner])
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
@@ -55,7 +64,7 @@ final class PermissionBannersView: NSView {
             stack.bottomAnchor.constraint(equalTo: bottomAnchor),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
-        ] + banners.map { $0.widthAnchor.constraint(equalTo: stack.widthAnchor) })
+        ] + (banners + [settingsBanner]).map { $0.widthAnchor.constraint(equalTo: stack.widthAnchor) })
         _ = Self.lastKnownAccessibilityState  // Looked at now, so a grant from here on is noticed.
         sync()
     }
@@ -66,6 +75,14 @@ final class PermissionBannersView: NSView {
 
     deinit {
         pollingTimer?.invalidate()
+    }
+
+    private static func makeStack(_ views: [NSView]) -> NSStackView {
+        let stack = NSStackView(views: views)
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 10
+        return stack
     }
 
     func startPolling() {
@@ -96,27 +113,44 @@ final class PermissionBannersView: NSView {
     private func sync() {
         let hasAccessibility = AXIsProcessTrusted()
         accessibilityBanner.show(
-            isGranted: hasAccessibility,
+            isOK: hasAccessibility,
             text: hasAccessibility
                 ? "Accessibility permission granted"
                 : "Accessibility permission required")
         let hasScreenRecording = CGPreflightScreenCaptureAccess()
         screenRecordingBanner.show(
-            isGranted: hasScreenRecording,
+            isOK: hasScreenRecording,
             text: "Screen Recording permission \(hasScreenRecording ? "granted" : "not granted") (for WinShot Snapshots)")
         reAddHint.isHidden = !(permissions.contains(.accessibility) && !hasAccessibility
             || permissions.contains(.screenRecording) && !hasScreenRecording)
+
+        settingsBanner.isHidden = onShowRecommendedSettings == nil
+        if !settingsBanner.isHidden {
+            let isSetUp = TourPage.finishSettingUp.isEveryPointDone
+            settingsBanner.show(
+                isOK: isSetUp,
+                text: isSetUp
+                    ? "Desktop & Dock settings are optimal for Zonogy"
+                    : "Some Desktop & Dock settings are suboptimal for Zonogy")
+        }
     }
 }
 
-/// One permission's status, tinted green once granted, with a button to its System Settings pane.
+/// One status line, tinted green when all is well and orange when not, with a button beside it.
 private final class Banner: NSView {
-    private let settingsPane: String
+    private let action: () -> Void
     private let icon = NSImageView()
     private let label = NSTextField(wrappingLabelWithString: "")
 
-    init(settingsPane: String) {
-        self.settingsPane = settingsPane
+    /// A permission's banner, whose button opens the permission's pane in System Settings.
+    convenience init(privacyPane: String) {
+        self.init(buttonTitle: "Open Settings…") {
+            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(privacyPane)")!)
+        }
+    }
+
+    init(buttonTitle: String, action: @escaping () -> Void) {
+        self.action = action
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = 6
@@ -124,7 +158,7 @@ private final class Banner: NSView {
         icon.imageScaling = .scaleProportionallyUpOrDown
         label.font = NSFont.systemFont(ofSize: 12)
         label.textColor = .labelColor
-        let button = NSButton(title: "Open Settings…", target: self, action: #selector(openSettings))
+        let button = NSButton(title: buttonTitle, target: self, action: #selector(buttonPressed))
         button.bezelStyle = .recessed
         button.controlSize = .small
         for view in [icon, label, button] {
@@ -153,18 +187,17 @@ private final class Banner: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func show(isGranted: Bool, text: String) {
-        let tint: NSColor = isGranted ? .systemGreen : .systemOrange
+    func show(isOK: Bool, text: String) {
+        let tint: NSColor = isOK ? .systemGreen : .systemOrange
         layer?.backgroundColor = tint.withAlphaComponent(0.15).cgColor
         icon.image = NSImage(
-            systemSymbolName: isGranted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
-            accessibilityDescription: isGranted ? "Granted" : "Required")
+            systemSymbolName: isOK ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
+            accessibilityDescription: isOK ? "OK" : "Warning")
         icon.contentTintColor = tint
         label.stringValue = text
     }
 
-    @objc private func openSettings() {
-        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(settingsPane)")!
-        NSWorkspace.shared.open(url)
+    @objc private func buttonPressed() {
+        action()
     }
 }

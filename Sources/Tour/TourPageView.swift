@@ -1,18 +1,26 @@
-/// One page of a tour chapter, laid out top to bottom: its scene, its title, then its text and controls.
+/// One page of a tour chapter, laid out top to bottom: its scene, its title, then its text and controls. While it
+/// polls, what it shows of macOS stays up to date: its permission banners, and the check marks of its lines.
 import AppKit
 
 final class TourPageView: NSView {
-    /// The width of a page and its scene. The README and scripts/build-web-tour.py show animations no wider.
+    /// The width of a page and its scene in the tour. The README and scripts/build-web-tour.py show animations no
+    /// wider.
     static let contentWidth: CGFloat = 580
     private static let bodyFont = NSFont.systemFont(ofSize: 13)
+    private static let checkFont = NSFont.systemFont(ofSize: 13, weight: .bold)
     private static let pointIndent: CGFloat = 14
 
-    /// The page's permission banners, if it has them, for the tour to wire up and to start and stop polling.
+    /// The page's permission banners, if it has them, for the tour to wire up.
     private(set) var permissionBanners: PermissionBannersView?
+    private let width: CGFloat
     private var buttonActions: [() -> Void] = []
     private var toggleSetters: [(Bool) -> Void] = []
+    /// The lines that are checked off once done (see TourPage.Point.isDone), with their labels.
+    private var checkedPoints: [(point: TourPage.Point, label: NSTextField)] = []
+    private var pollingTimer: Timer?
 
-    init(page: TourPage) {
+    init(page: TourPage, width: CGFloat = contentWidth) {
+        self.width = width
         super.init(frame: .zero)
 
         let stack = NSStackView()
@@ -26,7 +34,7 @@ final class TourPageView: NSView {
             stack.bottomAnchor.constraint(equalTo: bottomAnchor),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
-            stack.widthAnchor.constraint(equalToConstant: Self.contentWidth),
+            stack.widthAnchor.constraint(equalToConstant: width),
         ])
 
         if let scene = page.scene {
@@ -56,20 +64,60 @@ final class TourPageView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    deinit {
+        pollingTimer?.invalidate()
+    }
+
+    // MARK: - Polling
+
+    /// macOS posts no notification when a permission or a setting changes, so the page polls while on screen.
+    func startPolling() {
+        permissionBanners?.startPolling()
+        guard !checkedPoints.isEmpty else { return }
+        pollingTimer?.invalidate()
+        let timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            self?.updateCheckMarks()
+        }
+        timer.tolerance = 0.5
+        pollingTimer = timer
+    }
+
+    func stopPolling() {
+        permissionBanners?.stopPolling()
+        pollingTimer?.invalidate()
+        pollingTimer = nil
+    }
+
+    private func updateCheckMarks() {
+        for (point, label) in checkedPoints {
+            let line = Self.line(for: point)
+            // Only the bullet changes, so the plain text tells whether the line's mark did.
+            if label.stringValue != line.string {
+                label.attributedStringValue = line
+            }
+        }
+    }
+
     // MARK: - Blocks
 
     private func makeView(for block: TourPage.Block) -> NSView {
         switch block {
         case .paragraph(let text):
-            return Self.makeLabel(Self.styled(text, font: Self.bodyFont), width: Self.contentWidth)
+            return Self.makeLabel(Self.styled(text, font: Self.bodyFont), width: width)
         case .points(let points):
-            let list = NSStackView(views: points.map(Self.makeLabel(for:)))
+            let list = NSStackView(views: points.map { point in
+                let label = Self.makeLabel(Self.line(for: point), width: width)
+                if point.isDone != nil {
+                    checkedPoints.append((point, label))
+                }
+                return label
+            })
             list.orientation = .vertical
             list.alignment = .leading
             list.spacing = 6
             return list
         case .tryIt(let text):
-            return TryItView(text: text)
+            return TryItView(text: text, width: width)
         case .permissions(let permissions):
             let banners = PermissionBannersView(showing: permissions)
             permissionBanners = banners
@@ -89,15 +137,18 @@ final class TourPageView: NSView {
         }
     }
 
-    /// A bulleted line: the lead in bold, then the text, wrapping in line with the lead.
-    private static func makeLabel(for point: TourPage.Point) -> NSTextField {
+    /// A bulleted line: the lead in bold, then the text, wrapping in line with the lead. Once the line is done (see
+    /// TourPage.Point.isDone), a green check mark is its bullet.
+    private static func line(for point: TourPage.Point) -> NSAttributedString {
         let paragraph = NSMutableParagraphStyle()
         paragraph.headIndent = pointIndent
         paragraph.tabStops = [NSTextTab(textAlignment: .left, location: pointIndent)]
-        let line = NSMutableAttributedString(string: "•\t", attributes: [.font: bodyFont])
+        let line = point.isDone?() == true
+            ? NSMutableAttributedString(string: "✓\t", attributes: [.font: checkFont, .foregroundColor: NSColor.systemGreen])
+            : NSMutableAttributedString(string: "•\t", attributes: [.font: bodyFont])
         line.append(leadIn(point.lead, to: point.text))
         line.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: line.length))
-        return makeLabel(line, width: contentWidth)
+        return line
     }
 
     /// `lead` in bold, then `text`.
@@ -152,11 +203,10 @@ final class TourPageView: NSView {
 private final class TryItView: NSView {
     private static let inset = NSSize(width: 10, height: 7)
 
-    init(text: String) {
+    init(text: String, width: CGFloat) {
         super.init(frame: .zero)
         let label = TourPageView.makeLabel(
-            TourPageView.leadIn("Try it:", to: text, color: .controlAccentColor),
-            width: TourPageView.contentWidth - Self.inset.width * 2)
+            TourPageView.leadIn("Try it:", to: text, color: .controlAccentColor), width: width - Self.inset.width * 2)
         label.translatesAutoresizingMaskIntoConstraints = false
         addSubview(label)
         NSLayoutConstraint.activate([

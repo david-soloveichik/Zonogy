@@ -6,6 +6,9 @@ struct TourPage {
     struct Point {
         let lead: String
         let text: String
+        /// For a line that asks for something, such as a setting: whether it is done. A check mark then takes
+        /// the place of the line's bullet.
+        var isDone: (() -> Bool)? = nil
     }
 
     enum Block {
@@ -38,6 +41,14 @@ struct TourPage {
 
     /// The private-use characters around marked keys. They are never shown.
     static let keysStart: Character = "\u{E000}", keysEnd: Character = "\u{E001}"
+
+    /// Whether everything the page's lines ask for is done (see Point.isDone).
+    var isEveryPointDone: Bool {
+        blocks.allSatisfy { block in
+            guard case .points(let points) = block else { return true }
+            return points.allSatisfy { $0.isDone?() ?? true }
+        }
+    }
 
     /// Whether the page asks for Accessibility, which the pages after it need.
     var asksForAccessibility: Bool {
