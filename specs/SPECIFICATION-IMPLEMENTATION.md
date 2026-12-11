@@ -254,6 +254,10 @@ So to focus a managed window whose application isn't frontmost, Zonogy has the w
 
 When the application is already frontmost, Zonogy uses the public API: it sets the window's `kAXMainAttribute`, performs `kAXRaiseAction`, and only then calls `app.activate()`. The public sequence is also the fallback if the private calls are unavailable. Returning a display to its full-screen Space (see **Returning to the full-screen Space**) always uses it, since that Space switch is known to follow it.
 
+### Unminimizing while an application hides the Dock
+
+Some full-screen applications (eg games) hide the Dock through presentation options (`hideDock`) when they have keyboard focus. When the Dock is hidden in this way, other applications ignore an Accessibility unminimize: setting `kAXMinimizedAttribute` to false returns `.success`, but the window stays minimized. So when such an application is frontmost and Zonogy will unminimize a window and focus on it, Zonogy first activates itself through the window server (`_SLPSSetFrontProcessWithOptions`, as above). It then focuses the restored window as described above.
+
 ### Floating zone activation workaround
 
 When placing a window into the floating zone, the window may fail to receive focus and appear behind tiled windows. Since the floating zone floats above tiled zones, this is the only placement where another window can obscure the placed window. The workaround (in `activateFloatingZoneWindow`) is to call `NSApp.activate()` to activate Zonogy first, then yield to the run loop via `DispatchQueue.main.async` before focusing the window as described above.

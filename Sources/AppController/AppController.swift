@@ -65,6 +65,7 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
     /// Zone keys), so the canonical topology cancel leaves the gesture alive for its rebuild.
     internal var zoneNavigationDrivenTopologyChange = false
     internal let systemEventMonitor = SystemEventMonitor()
+    internal let dockHidingApplicationMonitor = DockHidingApplicationMonitor()
     internal let displayMonitor = DisplayReconfigurationMonitor()
     internal let zoneClickInterceptor = ZoneClickInterceptor()
     internal let notificationCenterMonitor = NotificationCenterMonitor()
@@ -543,6 +544,7 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
         focusStartupWindow()
         hotkeyService.start(delegate: self)
         systemEventMonitor.start(delegate: self)
+        dockHidingApplicationMonitor.start()
         displayMonitor.start(delegate: self)
         zoneClickInterceptor.start(delegate: self)
         externalZoneDropInterceptor.start()

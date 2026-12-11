@@ -4,7 +4,8 @@
 ///
 /// Zonogy's own unminimizes (Launcher selection, WinShot restore, cursor-driven drops, floating
 /// drag revert) go through `unminimizeWithPrePositioning`, which keeps the pre-position step and the
-/// toggle-aware unminimize paired so the flows cannot drift apart. An application may also unminimize
+/// toggle-aware unminimize paired so the flows cannot drift apart. For a window it then focuses, it
+/// also steps Zonogy in front of an application that hides the Dock. An application may also unminimize
 /// a window itself when the user clicks one of its notifications or drops one onto a destination;
 /// its minimized windows are pre-positioned before Notification Center receives the click or the
 /// press. Both can be disabled via the Debug preferences toggle.
@@ -35,6 +36,9 @@ extension AppController {
     ///   - reason: Short tag for log messages identifying the calling flow.
     ///   - focusAfterPlacement: When true, the deminiaturize handling will focus the
     ///     window that becomes visible after placement or native-tab adoption settles.
+    ///     While the frontmost application hides the Dock, which makes applications ignore
+    ///     an unminimize, Zonogy first activates itself (see "Unminimizing while an
+    ///     application hides the Dock" in SPECIFICATION-IMPLEMENTATION.md).
     internal func unminimizeWithPrePositioning(
         _ managed: ManagedWindow,
         targetFrame: CGRect? = nil,
@@ -42,11 +46,18 @@ extension AppController {
         reason: String,
         focusAfterPlacement: Bool = false
     ) {
-        if let targetFrame, let screen {
-            prePositionMinimizedWindow(managed, to: targetFrame, on: screen, reason: reason)
-        }
         if focusAfterPlacement {
             pendingExplicitUnminimizeFocusWindowIds.insert(managed.windowId)
+            // Only in this case, to be cautious: activating Zonogy before every unminimize could have
+            // unexpected effects (macOS activation and window ordering are fickle), and a restore that
+            // failed would leave Zonogy active without a window, so typing would go nowhere.
+            if dockHidingApplicationMonitor.frontmostApplicationHidesDock {
+                let activated = WindowServerFocus.activateWithoutWindows(pid: getpid())
+                Logger.debug("Activated Zonogy before unminimizing window \(managed.windowId) because the frontmost application hides the Dock (\(reason), succeeded: \(activated))")
+            }
+        }
+        if let targetFrame, let screen {
+            prePositionMinimizedWindow(managed, to: targetFrame, on: screen, reason: reason)
         }
         windowController.unminimizeWindow(
             managed,

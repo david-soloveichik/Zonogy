@@ -1,11 +1,12 @@
 import AppKit
 import Foundation
 
-/// Activates another application with a specific window as its key window, through the window
-/// server's private process-activation calls, as the Dock does. See "Focusing a specific window
-/// of another application" in SPECIFICATION-IMPLEMENTATION.md for why the public calls can't.
-/// The symbols are looked up by name: if a macOS release drops them, `activate` returns false and
-/// callers fall back to the public sequence.
+/// Activates an application through the window server's private process-activation calls, as the
+/// Dock does: another application with a specific window as its key window (see "Focusing a
+/// specific window of another application" in SPECIFICATION-IMPLEMENTATION.md for why the public
+/// calls can't), or an application without bringing any of its windows forward.
+/// The symbols are looked up by name: if a macOS release drops them, both calls return false and
+/// callers fall back to the public sequence or do without.
 enum WindowServerFocus {
     private typealias SetFrontProcess = @convention(c) (UnsafeMutablePointer<ProcessSerialNumber>, UInt32, UInt32) -> Int32
     private typealias PostEventRecord = @convention(c) (UnsafeMutablePointer<ProcessSerialNumber>, UnsafeMutablePointer<UInt8>) -> Int32
@@ -19,6 +20,8 @@ enum WindowServerFocus {
 
     /// kCPSUserGenerated: activate as if the user had chosen the window.
     private static let userGeneratedActivation: UInt32 = 0x200
+    /// kCPSNoWindows: activate without bringing any window forward.
+    private static let noWindowsActivation: UInt32 = 0x400
 
     private static let symbols: Symbols? = {
         let defaultHandle = UnsafeMutableRawPointer(bitPattern: -2) // RTLD_DEFAULT
@@ -58,5 +61,16 @@ enum WindowServerFocus {
             record[0x08] = phase
             return record.withUnsafeMutableBufferPointer { symbols.postEventRecord(&psn, $0.baseAddress!) } == 0
         }
+    }
+
+    /// Makes `pid` the frontmost application without bringing any of its windows forward.
+    /// Returns false when the calls are unavailable or fail.
+    static func activateWithoutWindows(pid: pid_t) -> Bool {
+        guard let symbols else {
+            return false
+        }
+        var psn = ProcessSerialNumber()
+        return symbols.getProcessForPID(pid, &psn) == noErr
+            && symbols.setFrontProcess(&psn, 0, noWindowsActivation) == 0
     }
 }
