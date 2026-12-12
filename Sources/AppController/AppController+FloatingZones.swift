@@ -231,25 +231,6 @@ extension AppController {
         return screenIdForCocoaFrame(cocoaFrame)
     }
 
-    func finalizeFloatingDrop(
-        windowId: Int,
-        finalFrame: CGRect,
-        hoveredAddZonePill: AddZonePillKey?,
-        hoveredFloatingScreenId: CGDirectDisplayID?,
-        finalCursorPoint: CGPoint?
-    ) {
-        floatingZoneCoordinator.finalizeFloatingDrop(
-            windowId: windowId,
-            finalFrame,
-            hoveredAddZonePill: hoveredAddZonePill,
-            hoveredFloatingScreenId: hoveredFloatingScreenId,
-            finalCursorPoint: finalCursorPoint,
-            dropOrigin: tiledToFloatingDragContexts[windowId]
-                .map { .convertedTiledDrag(originZoneKey: $0.originZoneKey) } ?? .floatingWindow
-        )
-        tiledToFloatingDragContexts.removeValue(forKey: windowId)
-    }
-
     /// Requests occlusion-based minimization of the floating-zone occupant on `screenId`
     /// after a window was placed into a tiling zone on that screen.
     /// This does not guarantee the floating zone is emptied.

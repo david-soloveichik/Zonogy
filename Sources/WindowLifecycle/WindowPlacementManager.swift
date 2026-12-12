@@ -310,9 +310,9 @@ class WindowPlacementManager {
     ///     a zone-navigation move.
     ///   - logIfUnassignedOnRemoval: Whether to log when the pre-placement cleanup finds that the window wasn't
     ///     assigned to any zone (use `false` for common expected cases like brand-new window placement).
-    ///   - afterPlacementAction: Optional action to run after `managed` is placed (or no-op if it's already there), 
-    ///     but before any displaced previous occupant of the zone is minimized. (Currently used to "activate/raise 
-    ///     the placed window and record its recency" via `activateWindow` for tiling zones.)
+    ///   - afterPlacementAction: Runs after tiled assignment and any targeting update, or
+    ///     immediately if the window already occupies that zone. Synchronous displacement
+    ///     minimizes the previous occupant before assignment.
     func placeWindow(
         _ managed: ManagedWindow,
         into destination: TargetedZoneManager.TargetedDestination,

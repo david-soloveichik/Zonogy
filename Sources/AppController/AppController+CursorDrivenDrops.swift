@@ -226,7 +226,7 @@ extension AppController {
             return true
         }
 
-        placeWindowIntoZone(managed, zoneKey: zoneKey)
+        placeChosenWindow(managed, into: .tiled(zoneKey), isDrop: true, reason: "dockmenu-drag-placement")
         return true
     }
 
@@ -249,19 +249,7 @@ extension AppController {
             return true
         }
 
-        // Captured before placement clears it: the vacated tiling zone is exempt from
-        // floating-occupant promotion on the sync below.
-        let vacatedTilingZone = managed.zoneDestination?.tiledKey
-        // Mirror placeWindowIntoZone: a row drop fills its destination and advances the
-        // target as if that zone had been targeted and filled.
-        windowPlacementManager.placeWindow(
-            managed,
-            into: .floating(screenId: screenId),
-            floatingPlacement: .dropped,
-            reason: reason,
-            forceRetargetAfterFill: true
-        )
-        syncWindowsToZones(recentlyPlacedInFloatingZone: managed.windowId, explicitlyVacatedZone: vacatedTilingZone)
+        placeChosenWindow(managed, into: .floating(screenId: screenId), isDrop: true, reason: reason)
         refreshIndicators()
         return true
     }

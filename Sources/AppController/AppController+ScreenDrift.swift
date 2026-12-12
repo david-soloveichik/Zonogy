@@ -81,7 +81,7 @@ extension AppController {
     }
 
     /// Minimize floating-zone occupants whose live position no longer sits on the screen their
-    /// floating slot is booked against. Sync's Phase 5 cleanup preserves the stale floating slot
+    /// floating slot is booked against. Zone sync preserves the stale floating slot
     /// and the tracked-but-unzoned recapture step explicitly skips floating-zone occupants, so
     /// without this pass such a window stays "managed but lost" under the placeholder of its new
     /// screen. The new screen is unlikely to reflect any specific user intent, so the window is

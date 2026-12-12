@@ -3,24 +3,19 @@ import Foundation
 import AppKit
 import ApplicationServices
 
-class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDelegate, ZoneResizeHandleManagerDelegate, FloatingZoneIndicatorManagerDelegate, AddZoneIndicatorManagerDelegate, ValidationRetryManagerDelegate, TargetedZoneManagerDelegate, WindowPlacementManagerDelegate, DragDropCoordinatorDelegate, HotkeyServiceDelegate, SystemEventMonitorDelegate, WindowCapturePipelineDelegate, PlaceholderCoordinatorDelegate, PlaceholderManagerDelegate, DisplayReconfigurationMonitorDelegate, ZoneClickInterceptorDelegate, MenuBarManagerDelegate, FloatingZoneCoordinatorHost, FloatingDragHandlerHost, DisplacedWindowCoordinatorHost, DeferredMinimizationCoordinatorHost, FullScreenTrackerDelegate, ExternalZoneDropInterceptorHost {
+class AppController: NSObject,
+    ZoneIndicatorManagerDelegate, ZoneResizeHandleManagerDelegate,
+    FloatingZoneIndicatorManagerDelegate, AddZoneIndicatorManagerDelegate,
+    TargetedZoneManagerDelegate, WindowPlacementManagerDelegate, DragDropCoordinatorDelegate,
+    HotkeyServiceDelegate, SystemEventMonitorDelegate, DisplayReconfigurationMonitorDelegate,
+    ZoneClickInterceptorDelegate, MenuBarManagerDelegate, FloatingZoneCoordinatorHost,
+    DisplacedWindowCoordinatorHost, DeferredMinimizationCoordinatorHost,
+    FullScreenTrackerDelegate, ExternalZoneDropInterceptorHost
+{
     internal let instantMinimizeController = InstantMinimizeController()
     enum SuppressedEvent: String {
         case miniaturized
         case deminiaturized
-    }
-    struct ZoneEdgeMargins {
-        var top: CGFloat
-        var left: CGFloat
-        var bottom: CGFloat
-        var right: CGFloat
-    }
-    struct TiledToFloatingDragContext {
-        var originZoneKey: ZoneKey?
-        let originScreenId: CGDirectDisplayID?
-        let floatingScreenId: CGDirectDisplayID
-        var displacedWindowId: Int?
-        let displacedWindowFrame: CGRect?
     }
     struct FocusedWindowCheckRetryState {
         let pid: pid_t
@@ -82,6 +77,8 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
     internal var pendingSync = false
     internal var pendingSyncRecentlyPlacedInFloatingZone: Int?
     internal var pendingSyncExplicitlyVacatedZones: Set<ZoneKey> = []
+    /// Only a previously occupied zone can become newly empty and take a floating window.
+    internal var lastSyncOccupiedZoneKeys: Set<ZoneKey> = []
     /// PIDs already queued for next-runloop validation after a prune decision was deferred.
     internal var pendingPrunePidValidationRequests: Set<pid_t> = []
     /// Window IDs whose geometry reapply should be skipped for an immediate full sync pass.
@@ -108,8 +105,6 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
     /// notifications (Desktop file events including Finder's icon-position writes, volume
     /// mounts, Finder relaunch) and display changes.
     internal var lastDesktopIconFramesReadTime: Date?
-    internal var lastSyncKnownZoneKeys: Set<ZoneKey> = []
-    internal var lastSyncEmptyZoneKeys: Set<ZoneKey> = []
     /// The screen being resized during a zone resize drag, or nil if no drag is active.
     /// Used to temporarily suppress ActiveFit and AX frame retries during the gesture.
     internal var zoneResizeDragScreenId: CGDirectDisplayID?
@@ -389,7 +384,7 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
     /// each is minimized once it has (see AppController+DisplayRemoval.swift).
     internal var windowsLeavingFullScreenToMinimize: Set<CGWindowID> = []
     /// Windows a WinShot restore removed from their zones and minimizes once it has activated the
-    /// restored active window (see AppController+WinShot.swift).
+    /// restored active window (see AppController+WinShotRestore.swift).
     internal var windowsAwaitingRestoreMinimize: Set<Int> = []
     /// How long Zonogy waits for a window it asked to leave full-screen (a chosen arrangement, or the
     /// minimize of a disconnected display's window) before giving up.

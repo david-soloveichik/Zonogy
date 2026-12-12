@@ -1,401 +1,9 @@
-/// Launcher window switcher and application launcher integration
+/// Handles Launcher actions, including window selection and app launches shared with DockMenus.
 import AppKit
 import ApplicationServices
 
-// MARK: - Launcher Target Change Handling
-
-extension AppController {
-    /// Called when the targeted destination changes.
-    /// Both the Launcher and CmdTab follow target changes: Launcher re-centers on empty tiling or
-    /// floating targets and dismisses on occupied tiling targets; CmdTab re-centers on any target
-    /// (empty or occupied) and dismisses only when the target screen enters full-screen pause.
-    func targetedZoneDidChange(from oldDestination: TargetedZoneManager.TargetedDestination?, to newDestination: TargetedZoneManager.TargetedDestination?) {
-        // Whenever the target changes for any reason, confirm the new target with a brief animation —
-        // the same feedback as a gesture-modifier click. Tiling zones flash their border; the floating
-        // zone has no border, so its bottom-edge indicator briefly enlarges instead. Suppressed during
-        // startup (seeding) and while a caller has opted out via `withTargetChangeFlashSuppressed`
-        // (e.g. creating a zone).
-        if hasCompletedInitialStartup, !suppressTargetChangeFlash {
-            flashCurrentTargetFeedback()
-        }
-        refreshCmdTabForCurrentTargetAfterTopologyChange(newDestination: newDestination)
-        refreshLauncherForCurrentTargetAfterTopologyChange(newDestination: newDestination)
-    }
-
-    private func canShowLauncherOnCurrentTarget() -> Bool {
-        guard let screenId = targetedScreenId() else {
-            return false
-        }
-        return !isScreenPausedForFullScreen(screenId)
-    }
-
-    internal func enforceLauncherVisibilityAfterZoneTopologyChange(
-        effectiveDestination: TargetedZoneManager.TargetedDestination?,
-        reason: String
-    ) {
-        guard launcherController.isActive else {
-            return
-        }
-
-        let shouldKeepVisible: Bool
-        if case .tiled(let key) = effectiveDestination {
-            shouldKeepVisible = targetedZoneManager.isZoneEmpty(key)
-        } else {
-            shouldKeepVisible = false
-        }
-
-        guard shouldKeepVisible else {
-            launcherController.hide()
-            Logger.debug("Launcher: Dismissed on \(reason) (new target is not empty tiling zone)")
-            return
-        }
-    }
-
-    internal func refreshLauncherForCurrentTargetAfterTopologyChange(
-        newDestination: TargetedZoneManager.TargetedDestination? = nil
-    ) {
-        guard launcherController.isActive else {
-            return
-        }
-
-        let effectiveDestination = newDestination ?? targetedZoneManager.targetedDestination
-
-        // A non-tentative target change (arrow navigation, external placement) commits the chooser's
-        // retarget by dropping its session; a tentative in-chooser retarget (the toggle) sets
-        // `isApplyingTentativeChooserRetarget` so the session survives, to be rebound and restored on cancel.
-        if !isApplyingTentativeChooserRetarget,
-           let session = launcherRetargetSession,
-           effectiveDestination != session.temporaryTarget {
-            launcherRetargetSession = nil
-        }
-
-        guard let effectiveDestination else {
-            launcherController.hide()
-            Logger.debug("Launcher: Hidden because target cleared")
-            return
-        }
-
-        if isScreenPausedForFullScreen(effectiveDestination.screenId) {
-            launcherController.hide()
-            Logger.debug("Launcher: Hidden because target screen is full-screen")
-            return
-        }
-
-        if launcherRetargetSession?.temporaryTarget == effectiveDestination {
-            launcherController.repositionToCurrentTarget()
-            Logger.debug("Launcher: Repositioned for shortcut-owned target")
-            return
-        }
-
-        switch effectiveDestination {
-        case .floating:
-            launcherController.repositionToCurrentTarget()
-            Logger.debug("Launcher: Repositioned for floating target")
-        case .tiled(let key):
-            if targetedZoneManager.isZoneEmpty(key) {
-                launcherController.repositionToCurrentTarget()
-                Logger.debug("Launcher: Repositioned for empty target zone \(key.index)")
-            } else if keepLauncherVisibleAcrossTargetNavigation {
-                launcherController.repositionToCurrentTarget()
-                Logger.debug("Launcher: Repositioned for navigation-shortcut target zone \(key.index)")
-            } else {
-                launcherController.hide()
-                Logger.debug("Launcher: Hidden because target zone \(key.index) is occupied")
-            }
-        }
-    }
-
-    @discardableResult
-    internal func showLauncherIfAllowed(trigger: String, autoShow: Bool = false) -> Bool {
-        guard !launcherController.isActive else {
-            return false
-        }
-        guard canShowLauncherOnCurrentTarget() else {
-            Logger.debug("Launcher: Suppressed due to full-screen target (trigger: \(trigger))")
-            return false
-        }
-
-        guard prepareForLauncherShow(trigger: trigger, autoShow: autoShow) else {
-            return false
-        }
-
-        // An auto-shown Launcher yields to an unmanaged window that shows through a placeholder
-        // beneath it; explicit opens are honored regardless (see `LauncherCoveredWindowPolicy`).
-        if autoShow, autoShownLauncherWouldCoverUnmanagedWindow(at: launcherController.frameForCurrentTarget()) {
-            Logger.debug("Launcher: Auto-show suppressed because it would cover an unmanaged window (trigger: \(trigger))")
-            return false
-        }
-
-        if autoShow {
-            launcherController.autoShow()
-        } else {
-            launcherController.show()
-        }
-        // The Launcher shown at a floating zone targets it explicitly until it is cancelled (see
-        // `launcherControllerDidCancel`); a bar that just became explicit flashes to confirm, as
-        // for any gesture that selects a floating zone.
-        if targetedZoneManager.markFloatingTargetExplicit(reason: "launcher-shown"),
-           let screenId = targetedFloatingScreenId {
-            pulseFloatingTargetFeedback(for: screenId)
-        }
-        // Pin the search pill highlight on the anchor zone's placeholder.
-        refreshIndicators()
-        return true
-    }
-
-    /// Retarget to `destination` as part of a user gesture (placeholder activation, indicator click,
-    /// gesture-modifier click), then optionally open the Launcher anchored on the new target.
-    /// Programmatic retargets that should not touch the Launcher use `setTargetedZone` or
-    /// `applyTargetedDestination` directly instead.
-    ///
-    /// A double-click arrives as two gestures: the first flashes the target, the second opens the
-    /// Launcher. Passing `flashTarget: false` on that second gesture confirms the target only once
-    /// (it suppresses both the change-driven flash and the re-affirm flash below).
-    ///
-    /// Order matters: the inherited-click suppression gate must be armed *before* retargeting so a
-    /// synchronous did-change callback observes the armed state. The confirmation itself is deferred
-    /// to the next runloop tick (see `flashTargetFeedback`/`pulseFloatingTargetFeedback`) so it never
-    /// delays this gesture. A real target change confirms via `targetedZoneDidChange` (a tiling-zone
-    /// border flash or a floating-zone indicator pulse); when the gesture re-affirms the already-
-    /// targeted zone no change fires, so re-fire the matching confirmation here too — so an explicit
-    /// gesture always confirms its target (without double-firing).
-    internal func retargetForUserGesture(
-        _ destination: TargetedZoneManager.TargetedDestination,
-        reason: String,
-        openingLauncherWith trigger: String? = nil,
-        flashTarget: Bool = true,
-        afterRetarget: (() -> Void)? = nil
-    ) {
-        guard flashTarget else {
-            withTargetChangeFlashSuppressed {
-                applyUserGestureRetarget(destination, reason: reason, openingLauncherWith: trigger, afterRetarget: afterRetarget)
-            }
-            return
-        }
-        applyUserGestureRetarget(destination, reason: reason, openingLauncherWith: trigger, afterRetarget: afterRetarget)
-    }
-
-    private func applyUserGestureRetarget(
-        _ destination: TargetedZoneManager.TargetedDestination,
-        reason: String,
-        openingLauncherWith trigger: String?,
-        afterRetarget: (() -> Void)?
-    ) {
-        let wasAlreadyTargeted = targetedZoneManager.targetedDestination == destination
-        armLauncherClickSuppressionIfNeeded(
-            for: destination,
-            willOpenLauncher: trigger != nil
-        )
-        // An explicit gesture commits any tentative chooser retarget session outright — including
-        // when it re-affirms the session's current target, which fires no change event for the
-        // refresh path's commit-on-change to act on.
-        launcherRetargetSession = nil
-        cmdTabRetargetSession = nil
-        // Pointing at a floating zone targets it explicitly (see `isFloatingTargetExplicit`).
-        applyTargetedDestination(destination, reason: reason, explicit: true)
-        // Re-affirming the already-targeted zone fires no change event, so flash here to confirm the
-        // gesture — unless flashes are suppressed (e.g. the second click of a double-click).
-        if wasAlreadyTargeted, !suppressTargetChangeFlash {
-            switch destination {
-            case .tiled(let key):
-                flashTargetFeedback(for: key)
-            case .floating(let screenId):
-                pulseFloatingTargetFeedback(for: screenId)
-            }
-        }
-        afterRetarget?()
-        if let trigger {
-            showLauncherIfAllowed(trigger: trigger)
-        }
-    }
-
-    private func armLauncherClickSuppressionIfNeeded(
-        for destination: TargetedZoneManager.TargetedDestination,
-        willOpenLauncher: Bool
-    ) {
-        let willRetargetVisibleLauncher = launcherController.isActive &&
-            targetedZoneManager.targetedDestination != destination
-        let willOpenHiddenLauncher = willOpenLauncher && !launcherController.isActive
-
-        guard willRetargetVisibleLauncher || willOpenHiddenLauncher else {
-            return
-        }
-
-        launcherController.armInheritedClickSuppression()
-    }
-
-    /// Auto-show Launcher if the currently targeted zone is an empty tiled zone.
-    /// Called when:
-    /// - A tiled zone becomes empty (window closed, minimized, or moved away)
-    /// - After a zone is added
-    /// - After clear/reset zones shortcut empties zones
-    /// - Zone navigation is released over an empty tiling zone
-    /// - Only when the "Auto-show Launcher for empty tiling zones" preference is enabled
-    internal func autoShowLauncherIfEmptyTargetedTiledZone() {
-        guard autoShowLauncherForEmptyZonesEnabled,
-              !suppressLauncherAutoShow,
-              !launcherController.isActive,
-              case .tiled(let targetedKey) = targetedZoneManager.targetedDestination,
-              targetedZoneManager.isZoneEmpty(targetedKey) else {
-            return
-        }
-
-        guard canShowLauncherOnCurrentTarget() else {
-            Logger.debug("Launcher: Skipping auto-show because target screen is full-screen")
-            return
-        }
-
-        if showLauncherIfAllowed(trigger: "auto-show-empty-targeted-zone", autoShow: true) {
-            Logger.debug("Launcher: Auto-shown for empty zone \(targetedKey.index)")
-        }
-    }
-
-    /// Runs `body` with the Launcher's empty-zone auto-show suppressed, restoring the prior state after.
-    func withLauncherAutoShowSuppressed(_ body: () -> Void) {
-        let previous = suppressLauncherAutoShow
-        suppressLauncherAutoShow = true
-        defer { suppressLauncherAutoShow = previous }
-        body()
-    }
-
-    /// Floating counterpart for zone-navigation commits only: releasing the gesture over an empty
-    /// floating zone shows the Launcher there, honoring the same auto-show preference. Passive
-    /// retargets to a floating zone (occupant minimized, target repair) deliberately do not
-    /// auto-show.
-    internal func autoShowLauncherIfEmptyTargetedFloatingZone() {
-        guard autoShowLauncherForEmptyZonesEnabled,
-              !launcherController.isActive,
-              case .floating(let screenId) = targetedZoneManager.targetedDestination,
-              floatingZoneOccupant(on: screenId) == nil else {
-            return
-        }
-
-        guard canShowLauncherOnCurrentTarget() else {
-            Logger.debug("Launcher: Skipping auto-show because target screen is full-screen")
-            return
-        }
-
-        if showLauncherIfAllowed(trigger: "auto-show-empty-targeted-floating-zone", autoShow: true) {
-            Logger.debug("Launcher: Auto-shown for empty floating zone on screen \(screenContextStore.loggingIndex(for: screenId))")
-        }
-    }
-
-    /// Retargets to `zoneKey` and shows the Launcher synchronously — without touching zone
-    /// bookkeeping — ahead of a multi-step operation (AX minimize, bulk clear) that would
-    /// otherwise delay the Launcher appearing. Same-target `setTargetedZone` fires no
-    /// did-change callback, so nothing hides the Launcher during the operation even though
-    /// the target zone may still be briefly occupied. If the anticipated emptying never lands
-    /// (e.g., app declines AX minimize), the Launcher stays up over the durably-targeted zone
-    /// — acceptable since the user can Escape to dismiss.
-    internal func optimisticallyShowLauncher(targetingZone zoneKey: ZoneKey, reason: String) {
-        guard autoShowLauncherForEmptyZonesEnabled,
-              !launcherController.isActive else {
-            return
-        }
-
-        if isScreenPausedForFullScreen(zoneKey.screenId) {
-            Logger.debug("Launcher: Skipping optimistic auto-show because target screen is full-screen")
-            return
-        }
-
-        targetedZoneManager.setTargetedZone(zoneKey, reason: reason)
-
-        if showLauncherIfAllowed(trigger: reason, autoShow: true) {
-            Logger.debug("Launcher: Optimistically auto-shown for zone \(zoneKey.index) (reason: \(reason))")
-        }
-    }
-
-    /// Wrapper that derives the zone key from a managed window, for the Cmd-M / Control-Cmd-M paths.
-    internal func optimisticallyShowLauncherForMinimize(_ managed: ManagedWindow, reason: String) {
-        guard let zoneIndex = managed.zoneIndex,
-              let screenId = managed.screenDisplayId ?? detectScreenId(for: managed) else {
-            return
-        }
-        optimisticallyShowLauncher(targetingZone: ZoneKey(screenId: screenId, index: zoneIndex), reason: reason)
-    }
-
-    /// Focus moved to a window in a zone while the Launcher was open: the user has left it, which
-    /// cancels it like Escape does (see `launcherControllerDidCancel`). An auto-shown Launcher
-    /// ignores focus shifts during its grace period (macOS auto-focus after a close or minimize).
-    internal func cancelLauncherForFocusShift() {
-        guard launcherController.isActive, !launcherController.isInAutoShowGracePeriod else { return }
-        launcherController.cancel()
-    }
-
-    internal func toggleOpenLauncherShortcutTargetIfNeeded(reason: String) {
-        guard let resolution = resolvedRepeatedLauncherShortcutTargetUsingActiveWindow(
-            existingSession: launcherRetargetSession
-        ) else {
-            return
-        }
-
-        launcherRetargetSession = TemporaryRetargetSession(
-            originalTarget: resolution.originalTarget,
-            temporaryTarget: resolution.nextTarget
-        )
-
-        applyTargetedDestination(resolution.nextTarget, reason: reason)
-    }
-
-    internal func beginLauncherShortcutRetargetSessionIfNeeded(reason: String) {
-        let currentTarget = targetedZoneManager.targetedDestination
-        let resolvedTarget = resolvedInitialLauncherShortcutTargetUsingActiveWindow()
-
-        guard let temporaryTarget = resolvedTarget,
-              temporaryTarget != currentTarget else {
-            return
-        }
-
-        if isScreenPausedForFullScreen(temporaryTarget.screenId) {
-            Logger.debug("Launcher: Skipping shortcut retarget because resolved screen is full-screen")
-            return
-        }
-
-        launcherRetargetSession = TemporaryRetargetSession(
-            originalTarget: currentTarget,
-            temporaryTarget: temporaryTarget
-        )
-        applyTargetedDestination(temporaryTarget, reason: reason)
-    }
-
-    internal func restoreLauncherOriginalTargetIfNeeded(reason: String) {
-        guard let session = launcherRetargetSession else {
-            return
-        }
-
-        launcherRetargetSession = nil
-
-        guard session.shouldRestoreOriginalTarget(
-            currentTarget: targetedZoneManager.targetedDestination
-        ) else {
-            return
-        }
-
-        applyTargetedDestination(session.originalTarget, reason: reason)
-    }
-
-    private func prepareForLauncherShow(trigger: String, autoShow: Bool) -> Bool {
-        guard cmdTabController.isActive else {
-            return true
-        }
-
-        if autoShow {
-            Logger.debug("Launcher: Suppressed because CmdTab is visible (trigger: \(trigger))")
-            return false
-        }
-
-        Logger.debug("Launcher: Dismissing CmdTab before show (trigger: \(trigger))")
-        cmdTabController.hideForExternalInterruption()
-        return true
-    }
-}
-
 extension AppController: LauncherControllerDelegate {
-    // MARK: - Window Selection
-
-    func launcherController(_ controller: LauncherController, didSelectWindow window: LauncherWindowItem) {
-        handleWindowSelection(window, activateInPlace: false)
-    }
+    // MARK: - Row drags
 
     func launcherController(_ controller: LauncherController, beginDrag payload: LauncherDragPayload) -> LauncherDragPayload? {
         switch payload {
@@ -480,6 +88,12 @@ extension AppController: LauncherControllerDelegate {
         }
     }
 
+    // MARK: - Selection and placement
+
+    func launcherController(_ controller: LauncherController, didSelectWindow window: LauncherWindowItem) {
+        handleWindowSelection(window, activateInPlace: false)
+    }
+
     /// Handles window selection from Launcher or DockMenu.
     ///
     /// - Parameters:
@@ -538,7 +152,8 @@ extension AppController: LauncherControllerDelegate {
             return .activatedInPlace
         }
 
-        let destination = launcherSelectionDestination(for: managed)
+        targetedZoneManager.ensureTargetedZone(reason: "launcher-selection")
+        let destination = targetedZoneManager.targetedDestination
         if behindFullScreen {
             guard let destination,
                   SpaceQueries.isDisplayShowingFullScreenSpace(displayId: destination.screenId) == false else {
@@ -565,8 +180,12 @@ extension AppController: LauncherControllerDelegate {
             )
             return .placed
         }
-        // Place in targeted zone
-        return placeSelectedWindow(managed, destination: destination)
+        guard let destination else {
+            activateWindow(managed)
+            return .activatedInPlace
+        }
+        placeChosenWindow(managed, into: destination, isDrop: false, reason: "launcher-selection")
+        return .placed
     }
 
     /// An application that is not answering cannot say whether a selected window is minimized, and
@@ -599,6 +218,55 @@ extension AppController: LauncherControllerDelegate {
         }
 
         Logger.debug("Launcher: Focused window via accessibility (not yet managed by Zonogy)")
+    }
+
+    /// Places a non-minimized window selected or dragged from a chooser. A drop advances
+    /// targeting as if the user had targeted the destination before filling it.
+    internal func placeChosenWindow(
+        _ managed: ManagedWindow,
+        into destination: TargetedZoneManager.TargetedDestination,
+        isDrop: Bool,
+        reason: String
+    ) {
+        switch destination {
+        case .floating:
+            // Remember the source before placement clears it. The sync must leave it empty.
+            let vacatedTilingZone = managed.zoneDestination?.tiledKey
+            windowPlacementManager.placeWindow(
+                managed,
+                into: destination,
+                floatingPlacement: isDrop ? .dropped : .standard,
+                reason: reason,
+                forceRetargetAfterFill: isDrop
+            )
+            syncWindowsToZones(recentlyPlacedInFloatingZone: managed.windowId, explicitlyVacatedZone: vacatedTilingZone)
+        case .tiled:
+            // Let placement update the target before activation. The callback also runs
+            // when the chosen window already occupies the zone.
+            var didActivateInPlacement = false
+            windowPlacementManager.placeWindow(
+                managed,
+                into: destination,
+                reason: reason,
+                forceRetargetAfterFill: isDrop,
+                afterPlacementAction: {
+                    didActivateInPlacement = true
+                    self.activateWindow(managed)
+                }
+            )
+            if !didActivateInPlacement {
+                // Honor the selection even if the zone disappeared before placement.
+                activateWindow(managed)
+            }
+            // Placement already applied the window's frame, so this sync skips reapplying it once.
+            syncWindowsToZones()
+        }
+    }
+
+    private func activateWindow(_ managed: ManagedWindow) {
+        // Record activity immediately for reliable recency tracking (don't rely on AX notification)
+        recordActiveWindowForHistory(windowId: managed.windowId, reason: "launcher-activate")
+        raiseWindow(managed)
     }
 
     // MARK: - App Launch
@@ -668,63 +336,6 @@ extension AppController: LauncherControllerDelegate {
         }
         selectManagedWindow(preferredWindow, activateInPlace: activateInPlace)
         return true
-    }
-
-    /// Returns the preferred window for a running app based on configuration:
-    /// - If app has `hasMainWindow: true`: returns window with lowest CGWindowID, unless
-    ///   `placedMainWindowYields` and that window is already placed in a zone (the Launcher's rule:
-    ///   with the main window open, selecting the app most likely asks for another window)
-    /// - Otherwise: returns the same window as selecting the app, drilling into window list, and opening
-    ///   the first window row (not-in-zone first, then recency)
-    /// - Returns nil if the app is not running or has no listed windows (see `isListedAppWindow`)
-    internal func preferredManagedWindowForRunningApp(
-        bundleIdentifier: String,
-        placedMainWindowYields: Bool
-    ) -> ManagedWindow? {
-        guard let runningApp = ApplicationIdentity.runningApplication(bundleIdentifier: bundleIdentifier) else {
-            return nil
-        }
-
-        let pid = runningApp.processIdentifier
-
-        // Exactly the windows `windowsForApp` lists, so the Dock click action, app-row drags, and
-        // the app-row in-zone indicator resolve one of the app's rows, never a full-screen window.
-        let eligibleWindows = windowController.allWindows.filter { isListedAppWindow($0, pid: pid) }
-
-        guard !eligibleWindows.isEmpty else {
-            return nil
-        }
-
-        // Check if this app prefers the "main window" (lowest CGWindowID)
-        let prefersMainWindow = windowController.applicationExceptionPolicy.hasMainWindow(forBundleIdentifier: bundleIdentifier)
-
-        let candidates = eligibleWindows.map { window in
-            PreferredWindowSelection.Candidate(
-                windowId: window.windowId,
-                cgWindowId: window.backing.cgWindowId,
-                // Visible placement, so app clicks and drags pick the same window the list's
-                // ordering puts first (a parked window counts as minimized there too).
-                isPlacedInZone: isWindowVisiblyPlaced(window),
-                lastActiveTime: windowController.lastActiveTime(for: window.windowId)
-            )
-        }
-
-        guard let selected = PreferredWindowSelection.selectPreferredWindow(
-            from: candidates,
-            prefersMainWindow: prefersMainWindow,
-            placedMainWindowYields: placedMainWindowYields
-        ) else {
-            return nil
-        }
-
-        Logger.debug(
-            "Launcher: App \(bundleIdentifier) selecting window \(selected.windowId) " +
-                "(CGWindowID \(selected.cgWindowId), placed=\(selected.isPlacedInZone), " +
-                "hasMainWindow=\(prefersMainWindow), placedMainWindowYields=\(placedMainWindowYields))"
-        )
-
-        let windowsById = Dictionary(uniqueKeysWithValues: eligibleWindows.map { ($0.windowId, $0) })
-        return windowsById[selected.windowId]
     }
 
     // MARK: - App Activation (without changing window placement)
@@ -821,180 +432,5 @@ extension AppController: LauncherControllerDelegate {
 
     var launcherWindowProvider: LauncherWindowProvider {
         return self
-    }
-
-    // MARK: - Private Helpers
-
-    @discardableResult
-    private func placeSelectedWindow(
-        _ managed: ManagedWindow,
-        destination: TargetedZoneManager.TargetedDestination?
-    ) -> CmdTabTemporaryTargetPolicy.SelectionAction {
-        guard let destination else {
-            activateWindow(managed)
-            return .activatedInPlace
-        }
-
-        var didActivateInPlacement = false
-        let afterPlacementAction: (() -> Void)?
-        switch destination {
-        case .floating:
-            afterPlacementAction = nil
-        case .tiled:
-            afterPlacementAction = {
-                didActivateInPlacement = true
-                self.activateWindow(managed)
-            }
-        }
-        // Captured before placement clears it: a tiling zone vacated by an explicit move into
-        // the floating zone is exempt from floating-occupant promotion on the sync below.
-        let vacatedTilingZone: ZoneKey? = {
-            guard case .floating = destination else { return nil }
-            return managed.zoneDestination?.tiledKey
-        }()
-
-        windowPlacementManager.placeWindow(
-            managed,
-            into: destination,
-            reason: "launcher-selection",
-            forceRetargetAfterFill: false,
-            afterPlacementAction: afterPlacementAction
-        )
-
-        switch destination {
-        case .floating:
-            // Sync to create placeholder for the now-empty source zone.
-            syncWindowsToZones(recentlyPlacedInFloatingZone: managed.windowId, explicitlyVacatedZone: vacatedTilingZone)
-            return .placed
-        case .tiled:
-            break
-        }
-
-        if !didActivateInPlacement {
-            activateWindow(managed)
-        }
-        // Placement already applied the target frame; sync will consume placement
-        // bookkeeping and skip one immediate geometry reapply for this window.
-        syncWindowsToZones()
-        return .placed
-    }
-
-    private func launcherSelectionDestination(for managed: ManagedWindow) -> TargetedZoneManager.TargetedDestination? {
-        targetedZoneManager.ensureTargetedZone(reason: "launcher-selection")
-        return targetedZoneManager.targetedDestination
-    }
-
-    /// Place a window into a specific zone (used by DockMenu drag-and-drop).
-    /// Unlike placeSelectedWindow, this takes an explicit zone key rather than using the targeted zone.
-    internal func placeWindowIntoZone(_ managed: ManagedWindow, zoneKey: ZoneKey) {
-        var didActivateInPlacement = false
-        windowPlacementManager.placeWindow(
-            managed,
-            into: .tiled(zoneKey),
-            reason: "dockmenu-drag-placement",
-            forceRetargetAfterFill: true,
-            afterPlacementAction: {
-                didActivateInPlacement = true
-                self.activateWindow(managed)
-            }
-        )
-
-        if !didActivateInPlacement {
-            activateWindow(managed)
-        }
-        syncWindowsToZones()
-    }
-
-    private func activateWindow(_ managed: ManagedWindow) {
-        // Record activity immediately for reliable recency tracking (don't rely on AX notification)
-        recordActiveWindowForHistory(windowId: managed.windowId, reason: "launcher-activate")
-        raiseWindow(managed)
-    }
-}
-
-// MARK: - LauncherWindowProvider
-
-extension AppController: LauncherWindowProvider {
-    /// Whether `window` gets a row in the window lists (the Launcher's and DockMenus'): every
-    /// managed window, parked (minimized) and empty-title ones included, except a full-screen
-    /// window. macOS controls that window's frame, so the move that selecting or dragging it
-    /// implies cannot happen.
-    private func isListedWindow(_ window: ManagedWindow) -> Bool {
-        !isTrackedFullScreenWindow(window)
-    }
-
-    /// Whether `window` is one of `pid`'s rows in the per-app window lists. The list, the window
-    /// count, and the app's preferred window all apply this one rule, so they always agree.
-    private func isListedAppWindow(_ window: ManagedWindow, pid: pid_t) -> Bool {
-        window.backing.pid == pid && isListedWindow(window)
-    }
-
-    /// The chooser row (Launcher, DockMenus, CmdTab) for `window`, which belongs to `app`. The
-    /// title comes from the shared switcher resolver, read now: choosers show titles as they are
-    /// (if a title cache is added later, each show must refresh it). Parked (minimized) windows
-    /// get rows like any other, since choosers are how the user brings them back, and so do
-    /// empty-title ones (Zonogy manages them): the resolver falls back to the open document
-    /// filename, then the app name.
-    func windowItem(for window: ManagedWindow, app: NSRunningApplication?) -> LauncherWindowItem {
-        LauncherWindowItem(
-            title: SwitcherWindowTitle.resolve(for: window.backing.element, appName: app?.localizedName),
-            isPlacedInZone: isWindowVisiblyPlaced(window),
-            axElement: window.backing.element,
-            lastActiveTime: windowController.lastActiveTime(for: window.windowId),
-            bundleIdentifier: app?.bundleIdentifier,
-            pid: window.backing.pid,
-            managedWindowId: window.windowId
-        )
-    }
-
-    func windowsForApp(bundleIdentifier: String) -> [LauncherWindowItem] {
-        guard let runningApp = ApplicationIdentity.runningApplication(bundleIdentifier: bundleIdentifier) else {
-            return []
-        }
-
-        let pid = runningApp.processIdentifier
-
-        // Use Zonogy's tracked windows as the source of truth, already ordered by shared recency semantics.
-        return windowController.allWindowsOrderedByRecency()
-            .filter { isListedAppWindow($0, pid: pid) }
-            .map { windowItem(for: $0, app: runningApp) }
-    }
-
-    func windowsForAllApps() -> [LauncherWindowItem] {
-        windowController.allWindowsOrderedByRecency()
-            .filter(isListedWindow)
-            .map { windowItem(for: $0, app: NSRunningApplication(processIdentifier: $0.backing.pid)) }
-    }
-
-    func windowCount(for bundleIdentifier: String) -> Int {
-        guard let runningApp = ApplicationIdentity.runningApplication(bundleIdentifier: bundleIdentifier) else {
-            return 0
-        }
-
-        let pid = runningApp.processIdentifier
-
-        // Counts exactly the windows `windowsForApp` lists.
-        return windowController.allWindows.reduce(into: 0) { count, window in
-            if isListedAppWindow(window, pid: pid) {
-                count += 1
-            }
-        }
-    }
-
-    func isDefaultWindowInZone(forBundleIdentifier bundleId: String) -> Bool {
-        guard let preferredWindow = preferredManagedWindowForRunningApp(
-            bundleIdentifier: bundleId,
-            placedMainWindowYields: true
-        ) else {
-            return false
-        }
-        return isWindowVisiblyPlaced(preferredWindow)
-    }
-
-    // Serves both LauncherWindowProvider and CmdTabControllerDelegate: live placement
-    // state for a chooser row (a destroyed window reads as not placed, and a window parked
-    // behind a full-screen Space reads as not placed — effectively minimized).
-    func isWindowPlacedInZone(managedWindowId: Int) -> Bool {
-        windowController.window(withId: managedWindowId).map(isWindowVisiblyPlaced) ?? false
     }
 }

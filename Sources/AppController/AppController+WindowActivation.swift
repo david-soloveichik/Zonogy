@@ -53,4 +53,45 @@ extension AppController {
             afterRaise?()
         }
     }
+
+    /// Raises the window to front and activates the application owning it (for `afterActivation`,
+    /// see `scheduleWindowRaise`).
+    internal func raiseWindow(_ managed: ManagedWindow, afterActivation: (() -> Void)? = nil) {
+        let element = managed.backing.element
+        let pid = managed.backing.pid
+        scheduleWindowRaise(
+            pid: pid,
+            element: element,
+            cgWindowId: managed.backing.cgWindowId,
+            reason: "raise-window",
+            afterActivation: afterActivation
+        )
+    }
+
+    internal func focusExplicitlyUnminimizedWindowIfNeeded(
+        originalWindowId: Int,
+        resolvedWindowId: Int,
+        reason: String
+    ) {
+        let originalWasPending = pendingExplicitUnminimizeFocusWindowIds.remove(originalWindowId) != nil
+        let resolvedWasPending = resolvedWindowId != originalWindowId
+            ? pendingExplicitUnminimizeFocusWindowIds.remove(resolvedWindowId) != nil
+            : false
+        guard originalWasPending || resolvedWasPending else {
+            return
+        }
+
+        guard let managed = windowController.window(withId: resolvedWindowId) else {
+            Logger.debug("Explicit unminimize focus skipped: resolved window \(resolvedWindowId) is no longer managed (\(reason))")
+            return
+        }
+
+        recordActiveWindowForHistory(windowId: managed.windowId, reason: "explicit-unminimize-focus")
+        if managed.isInFloatingZone {
+            activateFloatingZoneWindow(managed, reason: reason)
+        } else {
+            raiseWindow(managed)
+        }
+        Logger.debug("Focused explicitly unminimized window \(managed.windowId) (\(reason))")
+    }
 }

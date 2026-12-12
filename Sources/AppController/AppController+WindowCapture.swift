@@ -1,157 +1,211 @@
-import Foundation
+/// Captures application windows and coordinates their initial or restored placement.
 import AppKit
-import ApplicationServices
 
-/// Bridges window capture pipeline and placeholder coordination back to AppController.
-extension AppController {
+extension AppController: WindowCapturePipelineDelegate {
     func capturePipeline(_ pipeline: WindowCapturePipeline, shouldManage application: NSRunningApplication) -> Bool {
         shouldManage(application: application)
     }
 
-    // MARK: - PlaceholderCoordinatorDelegate
-
-    func placeholderCoordinator(
-        _ coordinator: PlaceholderCoordinator,
-        prepareToShow placeholder: PlaceholderWindow,
-        at frame: CGRect,
-        on descriptor: ScreenDescriptor
-    ) {
-        let screenIndex = screenContextStore.loggingIndex(for: descriptor.displayId)
-        Logger.debug("Preparing to show placeholder for zone \(placeholder.zoneIndex) on screen \(screenIndex)")
-
-        Logger.debug("Showing placeholder using show()")
-        placeholder.show(at: frame, on: descriptor)
+    @discardableResult
+    internal func captureWindows(
+        for application: NSRunningApplication,
+        notifyDelegate: Bool,
+        allowExisting: Bool
+    ) -> [ManagedWindow] {
+        let request = WindowCapturePipeline.CaptureRequest(
+            application: application,
+            notifyDelegate: notifyDelegate,
+            allowExisting: allowExisting
+        )
+        return capturePipeline.capture(request)
     }
 
-    func placeholderCoordinator(
-        _ coordinator: PlaceholderCoordinator,
-        prepareToClose placeholder: PlaceholderWindow,
-        reason: PlaceholderCoordinator.CloseReason
-    ) {
-        let screenIndex = screenContextStore.loggingIndex(for: placeholder.screenDisplayId)
-        Logger.debug("Preparing to close placeholder for zone \(placeholder.zoneIndex) on screen \(screenIndex) (reason: \(reason))")
-        // PlaceholderWindow.close() is called by PlaceholderCoordinator after this callback.
+    func windowCreationFailedRetryNeeded(forPid pid: pid_t) {
+        if shouldIgnoreDueToSleepWake(event: "windowCreationFailedRetryNeeded(pid: \(pid))") {
+            return
+        }
+        // Transient AX/WindowServer gaps can make a new window temporarily unmanageable;
+        // schedule a retry to attempt capturing windows for this PID again.
+        let bundleId = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
+        Logger.debug("Scheduling capture retry for pid \(pid) after transient window capture failure")
+        capturePipeline.requestRetry(forPid: pid, bundleId: bundleId)
     }
 
-    // MARK: - PlaceholderManagerDelegate
+    // MARK: - Placement after capture
 
-    func placeholderButtonMode(screenId: CGDirectDisplayID, zoneIndex: Int) -> PlaceholderButtonMode {
-        placeholderButtonMode(for: screenId, zoneIndex: zoneIndex)
-    }
-
-    func placeholderExternalDragEntered(screenId: CGDirectDisplayID, zoneIndex: Int) {
-        hasObservedRealPlaceholderExternalDragThisGesture = true
-        noteExternalDragSourceBundleIdentifierIfNeeded()
-        showPlaceholderExternalDragOverlay(for: ZoneKey(screenId: screenId, index: zoneIndex), trigger: "entered")
-    }
-
-    func placeholderExternalDragUpdated(screenId: CGDirectDisplayID, zoneIndex: Int) {
-        hasObservedRealPlaceholderExternalDragThisGesture = true
-        noteExternalDragSourceBundleIdentifierIfNeeded()
-        showPlaceholderExternalDragOverlay(for: ZoneKey(screenId: screenId, index: zoneIndex), trigger: "updated")
-    }
-
-    func placeholderExternalDragExited(screenId: CGDirectDisplayID, zoneIndex: Int) {
-        schedulePlaceholderExternalDragOverlayTearDown(
-            from: ZoneKey(screenId: screenId, index: zoneIndex),
-            reason: "placeholder-drag-exited"
+    func windowController(_ controller: WindowController, didCaptureExternalWindow window: ManagedWindow) {
+        completeLaunch(showing: window)
+        if shouldIgnoreDueToSleepWake(event: "didCaptureExternalWindow(\(window.windowId))") {
+            return
+        }
+        if handleCapturedWindowForUnmanagedWindowEdgeDrag(window) {
+            return
+        }
+        if let restored = controller.consumeRestoredPendingPruneEntry(for: window.windowId),
+           placeRestoredDeferredPruneWindowIfPossible(window, restored: restored) {
+            reconcileCapturedFrontmostWindowIfNeeded(window)
+            focusExplicitlyUnminimizedWindowIfNeeded(
+                originalWindowId: window.windowId,
+                resolvedWindowId: window.windowId,
+                reason: "capture-restored-placement"
+            )
+            return
+        }
+        closeVanishedWindowsBeforePlacing(window)
+        // Closing those windows can settle this one already: a native-tab rebind adopts its
+        // backing (dropping this record), or a full-screen exit places it.
+        guard windowController.window(withId: window.windowId) != nil, !window.isPlacedInZone else {
+            return
+        }
+        windowPlacementManager.placeNewWindow(window)
+        reconcileCapturedFrontmostWindowIfNeeded(window)
+        focusExplicitlyUnminimizedWindowIfNeeded(
+            originalWindowId: window.windowId,
+            resolvedWindowId: window.windowId,
+            reason: "capture-placement"
         )
     }
 
-    func resetObservedPlaceholderExternalDrag(reason: String) {
-        guard hasObservedRealPlaceholderExternalDragThisGesture else {
+    /// Closes the application's windows that are gone but not yet reported closed (see
+    /// `stageClosedWindowsWithoutLiveFrame`) before placing its new window: their zones empty and are
+    /// targeted first, so the new window takes the zone the user saw vacated.
+    private func closeVanishedWindowsBeforePlacing(_ window: ManagedWindow) {
+        let pid = window.backing.pid
+        let vanishedWindowIds = windowController.stageClosedWindowsWithoutLiveFrame(forPid: pid, excluding: window.windowId)
+        guard !vanishedWindowIds.isEmpty else {
             return
         }
-        hasObservedRealPlaceholderExternalDragThisGesture = false
-        Logger.debug("Reset placeholder external drag observation (reason: \(reason))")
-    }
-
-    func suspendPlaceholderExternalDragOverlay(reason: String) {
-        guard placeholderExternalDragOverlayKey != nil else {
-            return
-        }
-        Logger.debug("Suspending placeholder external drag overlay (reason: \(reason))")
-        tearDownPlaceholderExternalDragOverlay()
-    }
-
-    func resumePlaceholderExternalDragOverlayIfNeeded(cursorPoint: CGPoint?) {
-        // The observation flag is set only from the placeholder's own drag tracking, which has
-        // already checked the pasteboard content, so this runs at drag-event rate without another
-        // pasteboard read.
-        guard PlaceholderExternalDragPolicy.shouldResumePlaceholderOverlay(
-            gestureModifiersHeld: shouldApplyGestureModifierExternalDrag(),
-            isLeftMouseButtonDown: MouseButtons.isLeftMouseButtonDown(),
-            hasObservedRealPlaceholderExternalDrag: hasObservedRealPlaceholderExternalDragThisGesture
-        ),
-              let cursorPoint else {
-            return
-        }
-
-        // A floating window over the placeholder takes the unmodified drop itself, like a pill.
-        let hoveredKey = EdgePillDragPolicy.effectiveZoneHover(
-            hoveredZoneKey: resolveEmptyTilingZoneUnderCursor(cursorPoint: cursorPoint),
-            hoveredAddZonePill: resolveAddZoneDropTarget(cursorPoint: cursorPoint),
-            hoveredFloatingScreenId: resolveFloatingDropTarget(cursorPoint: cursorPoint)
-                ?? floatingWindowDropScreenId(containing: cursorPoint)
+        Logger.debug(
+            "Closing window(s) \(vanishedWindowIds) of pid \(pid), without a live WindowServer frame, before placing window \(window.windowId)"
         )
+        // The new window fills the emptied zone next, so the Launcher does not auto-show there.
+        withLauncherAutoShowSuppressed {
+            handleDestroyedWindows(
+                vanishedWindowIds,
+                reason: "closed-before-new-window",
+                retarget: true,
+                shouldSync: false
+            )
+        }
+    }
 
-        guard let key = hoveredKey,
-              placeholderCoordinator.hasPlaceholder(for: key),
-              !isScreenPausedForFullScreen(key.screenId) else {
-            // The drag has left every empty zone (e.g. it is over an occupied zone or an edge
-            // pill). Resuming inside a zone's margin ring cancels the placeholder-exit teardown,
-            // so without this the overlay would stay highlighted for the rest of the drag.
-            if let staleKey = placeholderExternalDragOverlayKey,
-               placeholderExternalDragOverlayTeardownWorkItem == nil {
-                schedulePlaceholderExternalDragOverlayTearDown(from: staleKey, reason: "drag-left-empty-zones")
+    private func reconcileCapturedFrontmostWindowIfNeeded(_ window: ManagedWindow) {
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == window.backing.pid else {
+            return
+        }
+
+        setCurrentFrontmostManagedWindowId(window.windowId, reason: "captured-frontmost")
+        refreshResizeHandles()
+    }
+
+    /// Puts a window restored from deferred-prune state back into the zone it held, if that zone
+    /// still exists and is empty. Returns false to leave the window to normal placement.
+    private func placeRestoredDeferredPruneWindowIfPossible(
+        _ window: ManagedWindow,
+        restored entry: PendingPrunedWindowStore.Entry
+    ) -> Bool {
+        guard let destination = entry.preferredDestination,
+              destinationExists(destination),
+              occupant(of: destination) == nil else {
+            return false
+        }
+
+        // A floating restore leaves the window where it is, so it applies only to a window that came
+        // back where it left (the restore has just re-read its frame), on the display it is booked on
+        // (displays may have been rearranged meanwhile). One that came back elsewhere, such as Zoom's
+        // pre-meeting window turned into the meeting window at the last meeting's frame, is placed
+        // like any arriving window instead.
+        if case .floating = destination {
+            guard let stagedFrame = entry.frame,
+                  let frame = window.cachedFrame,
+                  windowController.framesRoughlyEqual(stagedFrame, frame),
+                  screenIdForAccessibilityFrame(frame) == destination.screenId else {
+                Logger.debug(
+                    "Skipping deferred-prune floating restore for window \(window.windowId): it left at \(entry.frame.map { "\($0)" } ?? "nil") on \(screenContextStore.logDescription(for: destination.screenId)) and came back at \(window.cachedFrame.map { "\($0)" } ?? "nil")"
+                )
+                return false
             }
-            return
         }
 
-        showPlaceholderExternalDragOverlay(for: key, trigger: "resumed")
+        let zoneDescription = destination.tiledKey.map { "zone \($0.index)" } ?? "floating zone"
+        Logger.debug(
+            "Restoring deferred-prune window \(window.windowId) to original \(zoneDescription) on \(screenContextStore.logDescription(for: destination.screenId))"
+        )
+        windowPlacementManager.placeWindow(
+            window,
+            into: destination,
+            floatingPlacement: .currentFrame,
+            reason: "deferred-prune-restore"
+        )
+        // Sync as after any placement (see `placeNewWindow`).
+        syncWindowsToZones()
+        return true
     }
 
-    private func showPlaceholderExternalDragOverlay(for key: ZoneKey, trigger: String) {
-        placeholderExternalDragOverlayTeardownWorkItem?.cancel()
-        placeholderExternalDragOverlayTeardownWorkItem = nil
+    func decideNewWindowPlacement(
+        _ managed: ManagedWindow,
+        targetedZoneKey: ZoneKey?,
+        targetedScreenId: CGDirectDisplayID?
+    ) -> NewWindowPlacementDecision {
+        let originScreenId = detectScreenId(for: managed)
+        let originPaused = originScreenId.map { isScreenPausedForFullScreen($0) } ?? false
+        let originNative = (originScreenId.map { isNativeFullScreenPause(screenId: $0) }) ?? false
+        let targetPaused = targetedScreenId.map {
+            isScreenPausedForFullScreen($0) || SpaceQueries.isDisplayShowingFullScreenSpace(displayId: $0) == true
+        } ?? false
 
-        guard !shouldApplyGestureModifierExternalDrag() else {
-            tearDownPlaceholderExternalDragOverlay()
-            return
+        let fullScreenOutcome = FullScreenPlacementPolicy.decide(
+            originScreenId: originScreenId,
+            originIsPausedForFullScreen: originPaused,
+            originIsNativeFullScreen: originNative,
+            targetedScreenId: targetedScreenId,
+            targetIsPausedForFullScreen: targetPaused
+        )
+
+        switch fullScreenOutcome {
+        case .defer:
+            if let originScreenId {
+                let screenIndex = screenContextStore.loggingIndex(for: originScreenId)
+                Logger.debug(
+                    "Deferring placement for window \(managed.windowId) because screen \(screenIndex) is paused for full-screen"
+                )
+            }
+            return .defer
+        case .placeAndRestoreNativeFullScreenSpace(let origin):
+            let originIndex = screenContextStore.loggingIndex(for: origin)
+            if let targetedScreenId {
+                let targetIndex = screenContextStore.loggingIndex(for: targetedScreenId)
+                Logger.debug(
+                    "Partial-pause placement: window \(managed.windowId) opened on native-full-screen screen \(originIndex); " +
+                        "routing to targeted zone on screen \(targetIndex)"
+                )
+            }
+            return .placeAndRestoreNativeFullScreenSpace(originScreenId: origin)
+        case .proceedNormally:
+            break
         }
-        guard !isScreenPausedForFullScreen(key.screenId) else {
-            tearDownPlaceholderExternalDragOverlay()
-            return
+
+        // Drag tear-out: Chrome merges kill the dragged window until the drop completes;
+        // avoid evicting the sibling that's still in the targeted tiled zone.
+        guard let targetedZoneKey = targetedZoneKey else {
+            return .placeNormally
         }
-
-        let screenIndex = screenContextStore.loggingIndex(for: key.screenId)
-        if placeholderExternalDragOverlayKey == nil {
-            Logger.debug("Showing placeholder external drag overlay for zone \(key.index) on screen \(screenIndex) (trigger: \(trigger))")
-            placeholderExternalDragOverlayManager.present(over: externalDropOverlayDescriptors())
+        let pid = managed.backing.pid
+        guard MouseButtons.isLeftMouseButtonDown() else {
+            return .placeNormally
         }
-        placeholderExternalDragOverlayKey = key
-        placeholderExternalDragOverlayManager.updateHighlight(to: .tiled(key))
-    }
-
-    private func schedulePlaceholderExternalDragOverlayTearDown(from key: ZoneKey, reason: String) {
-        placeholderExternalDragOverlayTeardownWorkItem?.cancel()
-
-        let workItem = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            self.placeholderExternalDragOverlayTeardownWorkItem = nil
-            let screenIndex = self.screenContextStore.loggingIndex(for: key.screenId)
-            Logger.debug("Hiding placeholder external drag overlay for zone \(key.index) on screen \(screenIndex) (reason: \(reason))")
-            self.tearDownPlaceholderExternalDragOverlay()
+        guard let context = screenContexts[targetedZoneKey.screenId],
+              let zone = context.zoneController.zone(at: targetedZoneKey.index),
+              let occupantId = zone.occupantWindowId,
+              occupantId != managed.windowId,
+              let occupant = windowController.window(withId: occupantId),
+              occupant.backing.pid == pid else {
+            return .placeNormally
         }
-
-        placeholderExternalDragOverlayTeardownWorkItem = workItem
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: workItem)
-    }
-
-    private func tearDownPlaceholderExternalDragOverlay() {
-        placeholderExternalDragOverlayTeardownWorkItem?.cancel()
-        placeholderExternalDragOverlayTeardownWorkItem = nil
-        placeholderExternalDragOverlayManager.tearDown()
-        placeholderExternalDragOverlayKey = nil
+        Logger.debug(
+            "Deferring placement for window \(managed.windowId) because of active drag tear-out " +
+                "targeting zone \(targetedZoneKey.index) on screen \(screenContextStore.loggingIndex(for: targetedZoneKey.screenId))"
+        )
+        return .defer
     }
 }

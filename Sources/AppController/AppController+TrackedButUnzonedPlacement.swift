@@ -60,9 +60,9 @@ extension AppController {
         return placedCount
     }
 
-    /// Windows Zonogy is about to minimize are not waiting for placement: displaced windows in the
-    /// deferred queue (placing one would put it back over the incoming window), and windows from a
-    /// disconnected display leaving full-screen first.
+    /// Windows Zonogy is about to minimize must stay unplaced until then. Otherwise recovery
+    /// could put a displaced window back over its replacement, undo a WinShot restore, or place
+    /// a window that's leaving full screen after a display disconnects.
     private func isAwaitingMinimization(_ window: ManagedWindow) -> Bool {
         deferredMinimizationCoordinator.isPending(windowId: window.windowId)
             || windowsAwaitingRestoreMinimize.contains(window.windowId)
