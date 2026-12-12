@@ -1,12 +1,11 @@
-/// View controller for editing a single Exceptions entry: its bundle identifier (which may be a
-/// pattern) and its exception rules. Each exception's title ends with the gray short name that stands
-/// for it in the Exceptions table. The sheet's height fits its content.
+/// Edits an app's bundle identifier or pattern and its exceptions. The sheet fits the open
+/// sections and saves the settings in all three.
 
 import AppKit
 
 final class ExceptionRuleEditViewController: NSViewController, NSTextFieldDelegate {
 
-    private static let width: CGFloat = 450
+    private static let width: CGFloat = 492
 
     private let originalEntry: ExceptionsPreferencesEntry
     /// The other entries' bundle identifiers, which this entry can't take.
@@ -17,6 +16,7 @@ final class ExceptionRuleEditViewController: NSViewController, NSTextFieldDelega
     private var bundleIdField: NSTextField!
     private var duplicateWarning: ConflictWarningView!
     private var ignoreApplicationCheckbox: NSButton!
+    private var sections: [ExceptionSectionView] = []
     private var optionCheckboxes: [(option: ExceptionOption, checkbox: NSButton)] = []
     private var excludedTitlesLabel: NSTextField!
     private var excludedTitlesField: NSTextField!
@@ -33,17 +33,52 @@ final class ExceptionRuleEditViewController: NSViewController, NSTextFieldDelega
     }
 
     override func loadView() {
-        let containerView = NSView(frame: NSRect(x: 0, y: 0, width: Self.width, height: 550))
-        containerView.translatesAutoresizingMaskIntoConstraints = false
-        containerView.widthAnchor.constraint(equalToConstant: Self.width).isActive = true
+        let form = FlippedView()
+        form.translatesAutoresizingMaskIntoConstraints = false
+        setupForm(in: form)
 
-        setupUI(in: containerView)
+        // Fit the open sections, but let the form scroll on a short display so the buttons stay in reach.
+        let scroll = NSScrollView()
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.scrollerStyle = .overlay
+        scroll.drawsBackground = false
+        scroll.documentView = form
+        let fit = scroll.heightAnchor.constraint(equalTo: form.heightAnchor)
+        fit.priority = .defaultLow
+
+        let cancelButton = NSButton(title: "Cancel", target: self, action: #selector(cancelAction))
+        cancelButton.translatesAutoresizingMaskIntoConstraints = false
+        cancelButton.keyEquivalent = "\u{1B}" // Escape
+
+        saveButton = NSButton(title: "Save", target: self, action: #selector(saveAction))
+        saveButton.translatesAutoresizingMaskIntoConstraints = false
+        saveButton.keyEquivalent = "\r" // Enter
+        saveButton.bezelColor = .controlAccentColor
+
+        let container = NSView()
+        container.addSubview(scroll)
+        container.addSubview(cancelButton)
+        container.addSubview(saveButton)
+        NSLayoutConstraint.activate([
+            container.widthAnchor.constraint(equalToConstant: Self.width),
+            form.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
+            scroll.topAnchor.constraint(equalTo: container.topAnchor),
+            scroll.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            fit,
+            saveButton.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: 16),
+            saveButton.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -20),
+            saveButton.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
+            cancelButton.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -20),
+            cancelButton.trailingAnchor.constraint(equalTo: saveButton.leadingAnchor, constant: -12),
+        ])
+        view = container
         populateFields()
-
-        self.view = containerView
     }
 
-    private func setupUI(in container: NSView) {
+    private func setupForm(in container: NSView) {
         // The icon follows the bundle identifier as it's edited (see updateBundleIdentifierState)
         iconView = NSImageView()
         iconView.translatesAutoresizingMaskIntoConstraints = false
@@ -101,9 +136,12 @@ final class ExceptionRuleEditViewController: NSViewController, NSTextFieldDelega
             previousBottom = row.bottomAnchor
         }
 
-        let separator = NSBox()
-        separator.boxType = .separator
-        addRow(separator, spacing: 12)
+        func addSeparator() {
+            let separator = NSBox()
+            separator.boxType = .separator
+            addRow(separator, spacing: 12)
+        }
+        addSeparator()
 
         // Hint: every checkbox's tooltip explains it in full
         let hoverHintLabel = NSTextField(labelWithString: "Hover over an exception for more information.")
@@ -115,49 +153,43 @@ final class ExceptionRuleEditViewController: NSViewController, NSTextFieldDelega
             title: "Ignore this application altogether",
             shortName: ExceptionOption.ignoredShortName,
             tooltip: "Windows from this app are never captured or managed by Zonogy",
-            action: #selector(ignoreApplicationChanged)
+            action: #selector(updateExceptionControlsEnabledState)
         )
         addRow(ignoreApplicationCheckbox, spacing: 12)
 
-        optionCheckboxes = ExceptionOption.all.map { option in
-            (option, makeCheckbox(title: option.title, shortName: option.shortName, tooltip: option.tooltip))
-        }
-        for (index, item) in optionCheckboxes.enumerated() {
-            addRow(item.checkbox, spacing: index == 0 ? 12 : 8)
-        }
-
-        // Excluded window titles; updateExceptionControlsEnabledState() sets the label's text
         excludedTitlesLabel = NSTextField(labelWithString: "")
-        addRow(excludedTitlesLabel, spacing: 16)
-
         excludedTitlesField = NSTextField()
         excludedTitlesField.placeholderString = "e.g., Preferences, Settings"
         excludedTitlesField.font = NSFont.systemFont(ofSize: 12)
-        addRow(excludedTitlesField, spacing: 4)
+        excludedTitlesField.delegate = self
 
-        // Buttons
-        let cancelButton = NSButton(title: "Cancel", target: self, action: #selector(cancelAction))
-        cancelButton.translatesAutoresizingMaskIntoConstraints = false
-        cancelButton.keyEquivalent = "\u{1B}" // Escape
-        container.addSubview(cancelButton)
+        for section in ExceptionOption.Section.allCases {
+            var controls: [NSView] = []
+            for option in section.options {
+                let checkbox = makeCheckbox(
+                    title: option.title, shortName: option.shortName, tooltip: option.tooltip,
+                    action: #selector(updateSectionHeadings)
+                )
+                optionCheckboxes.append((option, checkbox))
+                controls.append(checkbox)
+            }
+            if section == .exclusions {
+                controls += [excludedTitlesLabel, excludedTitlesField]
+            }
+            let sectionView = ExceptionSectionView(section: section, controls: controls, rule: originalEntry.rule)
+            sectionView.onToggle = { [weak self] in
+                guard let self else { return }
+                view.window?.setContentSize(view.fittingSize)
+            }
+            sections.append(sectionView)
+            addSeparator()
+            addRow(sectionView, spacing: 11)
+        }
 
-        saveButton = NSButton(title: "Save", target: self, action: #selector(saveAction))
-        saveButton.translatesAutoresizingMaskIntoConstraints = false
-        saveButton.keyEquivalent = "\r" // Enter
-        saveButton.bezelColor = .controlAccentColor
-        container.addSubview(saveButton)
-
-        NSLayoutConstraint.activate([
-            saveButton.topAnchor.constraint(equalTo: previousBottom, constant: 20),
-            saveButton.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -20),
-            saveButton.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
-
-            cancelButton.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -20),
-            cancelButton.trailingAnchor.constraint(equalTo: saveButton.leadingAnchor, constant: -12),
-        ])
+        container.bottomAnchor.constraint(equalTo: previousBottom, constant: 4).isActive = true
     }
 
-    private func makeCheckbox(title: String, shortName: String, tooltip: String, action: Selector? = nil) -> NSButton {
+    private func makeCheckbox(title: String, shortName: String, tooltip: String, action: Selector) -> NSButton {
         let checkbox = NSButton(checkboxWithTitle: title, target: self, action: action)
         checkbox.attributedTitle = Self.titleWithShortName(title, shortName)
         checkbox.toolTip = tooltip
@@ -193,7 +225,11 @@ final class ExceptionRuleEditViewController: NSViewController, NSTextFieldDelega
     }
 
     func controlTextDidChange(_ obj: Notification) {
-        updateBundleIdentifierState()
+        if obj.object as? NSTextField === excludedTitlesField {
+            updateSectionHeadings()
+        } else {
+            updateBundleIdentifierState()
+        }
     }
 
     private var editedBundleIdentifier: String {
@@ -210,11 +246,7 @@ final class ExceptionRuleEditViewController: NSViewController, NSTextFieldDelega
         saveButton.isEnabled = !bundleIdentifier.isEmpty && !isTaken
     }
 
-    @objc private func ignoreApplicationChanged() {
-        updateExceptionControlsEnabledState()
-    }
-
-    private func updateExceptionControlsEnabledState() {
+    @objc private func updateExceptionControlsEnabledState() {
         let exceptionsEnabled = ignoreApplicationCheckbox.state != .on
         for (_, checkbox) in optionCheckboxes {
             checkbox.isEnabled = exceptionsEnabled
@@ -225,13 +257,17 @@ final class ExceptionRuleEditViewController: NSViewController, NSTextFieldDelega
             "\(ExceptionOption.excludedTitlesShortName):N",
             enabled: exceptionsEnabled
         )
+        updateSectionHeadings()
     }
 
-    @objc private func cancelAction() {
-        view.window?.sheetParent?.endSheet(view.window!, returnCode: .cancel)
+    @objc private func updateSectionHeadings() {
+        let rule = editedRule
+        for section in sections {
+            section.updateHeading(for: rule, enabled: ignoreApplicationCheckbox.state != .on)
+        }
     }
 
-    @objc private func saveAction() {
+    private var editedRule: ApplicationExceptionRule {
         // Unchecked settings are stored as nil to keep the JSON clean
         var updatedRule = originalEntry.rule
         updatedRule.bundleIdentifier = editedBundleIdentifier
@@ -242,9 +278,16 @@ final class ExceptionRuleEditViewController: NSViewController, NSTextFieldDelega
         let excludedTitlesText = excludedTitlesField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         updatedRule.excludedWindowTitles = excludedTitlesText.isEmpty ? nil :
             excludedTitlesText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        return updatedRule
+    }
 
+    @objc private func cancelAction() {
+        view.window?.sheetParent?.endSheet(view.window!, returnCode: .cancel)
+    }
+
+    @objc private func saveAction() {
         onSave?(
-            ExceptionsPreferencesEntry(rule: updatedRule, isIgnored: ignoreApplicationCheckbox.state == .on)
+            ExceptionsPreferencesEntry(rule: editedRule, isIgnored: ignoreApplicationCheckbox.state == .on)
         )
         view.window?.sheetParent?.endSheet(view.window!, returnCode: .OK)
     }

@@ -581,6 +581,12 @@ Zonogy uses a single user-editable configuration file, seeded from bundled defau
 
 On launch, if the user config file does not exist, it is created by copying the bundled defaults. The user config is the single source of truth—users edit it directly to customize behavior. On later launches, any default exception rule the user config has not received yet is added to it, unless the config already has a rule for that bundle identifier. The config lists the bundle identifiers whose default rules it has received in `offeredDefaultExceptions`, so a rule the user removes is not added back.
 
+### Preferences → Exceptions
+
+Add an entry by choosing a running app or typing a bundle identifier (see **Bundle identifier patterns** below); the bundle identifier stays editable. Each entry shows the installed app’s icon, or the number of apps it covers if there are several.
+
+**Ignore this application altogether** disables the other exception controls for that app without clearing their settings.
+
 ### File Schema
 
 ```json
@@ -604,8 +610,7 @@ On launch, if the user config file does not exist, it is created by copying the 
 
 Fields:
 
-- `ignoredBundleIdentifiers` – optional array of bundle IDs that should be completely ignored by Zonogy. Windows belonging to these apps are never captured or managed.
-- In Preferences → Exceptions, each entry (a bundle identifier with its exception rule) exposes an **Ignore this application altogether** toggle backed by `ignoredBundleIdentifiers`. When enabled, all other exception controls for that entry are disabled. An entry is added by choosing a running app or typing a bundle identifier, which stays editable. Its icon is that of the installed app it covers, or the number of apps when it covers several.
+- `ignoredBundleIdentifiers` – optional array of bundle identifiers with **Ignore this application altogether** selected. Zonogy never captures or manages these apps’ windows.
 - `deriveBundleIdFromPathForProcesses` – optional array of executable names (process names) for which Zonogy derives the bundle identifier by walking up the executable path to find a containing `.app` or `.bundle` directory and reading its `Info.plist`. Useful for Java apps (e.g., Minecraft) where the `java` process is launched from within a JRE bundle but macOS doesn't report a bundle identifier. The default configuration includes `"java"`.
 - `bundleExceptions` – optional array of per-application exception rules. Each object has:
   - `bundleIdentifier` – the app's bundle identifier (e.g., `"com.apple.Dictionary"`), or a pattern (see below).

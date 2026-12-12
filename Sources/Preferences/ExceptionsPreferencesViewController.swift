@@ -240,6 +240,10 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
         let sheet = NSWindow(contentViewController: editVC)
         sheet.styleMask = [.titled, .closable]
         sheet.title = "Edit Exception"
+        if let screen = window.screen {
+            let maxHeight = screen.visibleFrame.height - PreferencesWindowController.sheetToolbarAllowance
+            editVC.view.heightAnchor.constraint(lessThanOrEqualToConstant: maxHeight).isActive = true
+        }
         sheet.setContentSize(editVC.view.fittingSize)
 
         window.beginSheet(sheet) { _ in }

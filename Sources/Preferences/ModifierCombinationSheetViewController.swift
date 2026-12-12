@@ -204,7 +204,7 @@ class ModifierCombinationSheetViewController: NSViewController {
         // Subtract what sits below the scroll area rather than guessing past it, so the button row
         // stays on screen even on a very short display.
         let chrome = Self.buttonRowGap + Self.edgeInset + (buttonRow?.fittingSize.height ?? 32)
-        let ceiling = max(120, screenHeight - 120 - chrome)
+        let ceiling = max(120, screenHeight - PreferencesWindowController.sheetToolbarAllowance - chrome)
         contentHeightConstraint.constant = min(natural, ceiling)
     }
 

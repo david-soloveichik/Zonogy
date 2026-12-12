@@ -16,6 +16,9 @@ final class PreferencesWindowController: NSWindowController {
     /// `OwnContentWindows`) without forcing this singleton to instantiate.
     static let windowIdentifier = NSUserInterfaceItemIdentifier("ZonogyPreferences")
 
+    /// Height reserved for the Preferences toolbar above an attached sheet.
+    static let sheetToolbarAllowance: CGFloat = 120
+
     private var tabViewController: NSTabViewController?
 
     private init() {

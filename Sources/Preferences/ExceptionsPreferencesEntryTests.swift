@@ -1,8 +1,31 @@
 import Foundation
 
-/// Lightweight runtime assertions for Preferences > Exceptions row composition and persistence.
+/// Guardrails for the rows, editor sections and saved entries in Preferences > Exceptions.
 enum ExceptionsPreferencesEntryTests {
     static func run() {
+        do {
+            var rule = ApplicationExceptionRule(bundleIdentifier: "com.example.editor")
+            func counts() -> [Int] {
+                ExceptionOption.Section.allCases.map { $0.enabledCount(in: rule) }
+            }
+
+            check(counts() == [0, 0, 0], "a new entry should open with every section collapsed")
+            rule.hasMainWindow = false
+            rule.excludedWindowTitles = []
+            check(counts() == [0, 0, 0], "an unchecked setting and an empty list should leave sections closed")
+            rule.excludedWindowTitles = ["", " "]
+            check(counts() == [0, 0, 0], "blank items between commas should not count as excluded titles")
+            rule.excludedWindowTitles = ["Settings", "Updater"]
+            check(counts() == [0, 1, 0], "excluded titles alone should open Window exclusions and count as one setting")
+            rule.disallowEmptyTitleWindows = true
+            rule.hasMainWindow = true
+            rule.snapToZoneOnSelfResize = true
+            rule.manageNonStandardWindows = true
+            check(counts() == [2, 2, 1], "each section should count only its own settings")
+            rule.excludedWindowTitles = nil
+            check(counts() == [2, 1, 1], "disallowing empty titles should keep Window exclusions open on its own")
+        }
+
         do {
             let entries = ExceptionsPreferencesEntry.buildEntries(
                 rules: [
