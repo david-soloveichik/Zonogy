@@ -839,6 +839,11 @@ extension AppController {
             return
         }
         if shouldSuppressManualMoveHandling(windowId: windowId, event: "move-end") {
+            // The drop goes unhandled while displays stabilize, but a floating drag must still
+            // end: nothing else clears its handler (the suppression ends only tiled drags).
+            if floatingDragHandler.draggingWindowId == windowId {
+                abortFloatingDrag(windowId: windowId, reason: "manual-move-suppression")
+            }
             return
         }
         // Wherever the drag leaves the window, it may now fill its display.
@@ -998,9 +1003,7 @@ extension AppController {
         // WinShot auto-save captured nothing while the drag lasted (see `isWindowDragHeld`).
         defer { evaluateWinShotAutoSave() }
         if floatingDragHandler.isActive {
-            floatingDragHandler.abortDrag()
-            cancelTiledFloatingConversionIfNeeded(windowId: windowId, reason: "floating-drag-abort")
-            activeFitResumeAfterDrag(windowId: windowId)
+            abortFloatingDrag(windowId: windowId, reason: "floating-drag-abort")
             return
         }
         if dragDropCoordinator.currentDragWindowId == windowId {
@@ -1008,6 +1011,14 @@ extension AppController {
             dragDropCoordinator.tearDownDragSession()
             syncWindowsToZones()
         }
+        activeFitResumeAfterDrag(windowId: windowId)
+    }
+
+    /// Ends a floating drag without its drop: removes its overlays, reverts a Control-Command
+    /// conversion of a tiled drag (returning the window to its zone), and resumes ActiveFit.
+    private func abortFloatingDrag(windowId: Int, reason: String) {
+        floatingDragHandler.abortDrag()
+        cancelTiledFloatingConversionIfNeeded(windowId: windowId, reason: reason)
         activeFitResumeAfterDrag(windowId: windowId)
     }
 
