@@ -210,6 +210,8 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
     internal let launcherInstallWatchService = LauncherInstallWatchService()
     internal let winShotManager = WinShotManager()
     internal let winShotAutoSaveScheduler = WinShotAutoSaveScheduler()
+    /// Set while a re-check requested by `scheduleWinShotAutoSaveEvaluation()` waits for the next turn.
+    internal var isWinShotAutoSaveEvaluationScheduled = false
     internal lazy var winShotChooserController: WinShotChooserController = {
         let controller = WinShotChooserController()
         controller.delegate = self
@@ -534,6 +536,13 @@ class AppController: NSObject, WindowControllerDelegate, ZoneIndicatorManagerDel
         // Refresh an open chooser once a snapshot's async composited thumbnail lands.
         self.winShotManager.onThumbnailReady = { [weak self] screenId, _ in
             self?.refreshWinShotChooserIfNeeded(for: screenId)
+        }
+        // Auto-save re-checks whenever the windows occupying the zones change, whatever changed them.
+        self.screenContextStore.onZoneOccupancyChange = { [weak self] in
+            self?.scheduleWinShotAutoSaveEvaluation()
+        }
+        self.floatingZoneCoordinator.onOccupancyChange = { [weak self] in
+            self?.scheduleWinShotAutoSaveEvaluation()
         }
         self.launcherInstallWatchService.reloadHandler = { [weak self] in
             self?.reloadLauncherItems()

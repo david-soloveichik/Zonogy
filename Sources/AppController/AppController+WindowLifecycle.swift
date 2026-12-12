@@ -362,37 +362,14 @@ extension AppController {
             // The border flash is driven by the retarget itself (see `retargetForUserGesture`).
             // Retargeting happens first so placeWindow sees the zone as targeted and triggers
             // the normal retarget-after-fill logic per spec.
-            self.promoteOverlappingFloatingOccupantIntoZone(screenId: screenId, zoneIndex: zoneIndex)
+            if self.promoteFloatingOccupantIfOverlapping(
+                zoneIndex: zoneIndex,
+                on: screenId,
+                reason: "placeholder-activated-promotion"
+            ) {
+                self.syncWindowsToZones()
+            }
         }
-    }
-
-    private func promoteOverlappingFloatingOccupantIntoZone(
-        screenId: CGDirectDisplayID,
-        zoneIndex: Int
-    ) {
-        guard let occupant = promotableFloatingZoneOccupant(on: screenId),
-              let context = screenContexts[screenId],
-              let zone = context.zoneController.zone(at: zoneIndex),
-              isZoneEffectivelyEmpty(zone),
-              let occupantFrame = windowController.actualFrameInAccessibilityCoordinates(for: occupant) else {
-            return
-        }
-        let zoneFrame = context.descriptor.screenToAccessibility(zone.frame)
-        guard FloatingZoneOverlapPolicy.overlapsZoneFrame(
-            floatingFrame: occupantFrame,
-            zoneFrame: zoneFrame
-        ) else {
-            return
-        }
-        let screenIndex = screenContextStore.loggingIndex(for: screenId)
-        Logger.debug("Promoting floating zone occupant \(occupant.windowId) into zone \(zoneIndex) on screen \(screenIndex) (placeholder-activated)")
-        // Explicit floating→tile promotion: don't retarget on removal of the floating source.
-        windowPlacementManager.placeWindow(
-            occupant,
-            into: .tiled(zoneKey(for: screenId, index: zoneIndex)),
-            reason: "placeholder-activated-promotion",
-            forceRetargetAfterFill: false
-        )
     }
 
     func zoneIndicatorActivated(_ key: ZoneKey, wasAlreadyTargeted: Bool, isDoubleClick: Bool) {
@@ -854,15 +831,16 @@ extension AppController {
         if dragDropCoordinator.isCursorDrivenDragActive {
             return
         }
+        // However the drag ends, even with its handling suppressed: it may have changed the
+        // floating window's frame, which WinShot records, and auto-save captured nothing while
+        // the drag lasted.
+        defer { evaluateWinShotAutoSave() }
         if suppressManagedMoveForUnmanagedWindowEdgeDrag(windowId: windowId, frame: finalFrame, event: "move-end") {
             return
         }
         if shouldSuppressManualMoveHandling(windowId: windowId, event: "move-end") {
             return
         }
-        // However the drag resolves, it may have changed the arrangement WinShot records (the
-        // floating window's frame, or occupancy without a zone sync).
-        defer { evaluateWinShotAutoSave() }
         // Wherever the drag leaves the window, it may now fill its display.
         defer { collapseToOneZoneIfWindowFillsDisplay(windowId: windowId) }
         if finishFloatingDragIfActive(windowId: windowId, finalFrame: finalFrame) {
@@ -1017,6 +995,8 @@ extension AppController {
         if shouldIgnoreDueToSleepWake(event: "windowManualMoveDidAbort(\(windowId))") {
             return
         }
+        // WinShot auto-save captured nothing while the drag lasted (see `isWindowDragHeld`).
+        defer { evaluateWinShotAutoSave() }
         if floatingDragHandler.isActive {
             floatingDragHandler.abortDrag()
             cancelTiledFloatingConversionIfNeeded(windowId: windowId, reason: "floating-drag-abort")
@@ -1290,6 +1270,8 @@ extension AppController {
             floatingPlacement: .currentFrame,
             reason: "deferred-prune-restore"
         )
+        // Sync as after any placement (see `placeNewWindow`).
+        syncWindowsToZones()
         return true
     }
 

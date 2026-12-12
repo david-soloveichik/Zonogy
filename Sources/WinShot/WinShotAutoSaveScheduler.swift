@@ -26,9 +26,7 @@ final class WinShotAutoSaveScheduler {
         let decision = WinShotAutoSavePlan.decide(previous: lastStates, current: currentStates)
 
         for screenId in decision.screensToCancel {
-            pendingWorkItems[screenId]?.cancel()
-            pendingWorkItems[screenId] = nil
-            lastStates[screenId] = nil
+            forget(screenId)
         }
 
         for screenId in decision.screensToArm {
@@ -49,6 +47,14 @@ final class WinShotAutoSaveScheduler {
 
         // Unchanged screens keep their tracked state and their existing (pending or already-fired)
         // timer, so a long-lived arrangement is captured exactly once.
+    }
+
+    /// Stop tracking one screen: cancel its pending timer and forget its state, so the next
+    /// reconcile arms it afresh (a screen no longer tracked, or a settle that could not capture).
+    func forget(_ screenId: CGDirectDisplayID) {
+        pendingWorkItems[screenId]?.cancel()
+        pendingWorkItems[screenId] = nil
+        lastStates[screenId] = nil
     }
 
     /// Cancel all pending timers and forget tracked states (feature disabled or settings changed).

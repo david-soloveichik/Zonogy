@@ -209,5 +209,41 @@ enum ZoneControllerTests {
             check(framesBefore == framesAfter, "switching into dual-bar should not move zones")
             check(controller.canAddZone(on: .right) == true, "dual-bar opens capacity on the right (single-zone side)")
         }
+
+        // Every change to which windows occupy the zones, or which zones exist, is announced;
+        // geometry-only relayouts are not (WinShot auto-save relies on both).
+        do {
+            let controller = ZoneController(screenFrame: screen, initialZoneCount: 1, layoutStyle: .dualBar)
+            var announcements = 0
+            controller.onOccupancyChange = { announcements += 1 }
+            func expectAnnouncement(_ expected: Bool, _ label: String, line: UInt = #line, _ change: () -> Void) {
+                let before = announcements
+                change()
+                check((announcements > before) == expected, "\(label) should\(expected ? "" : " not") announce", line: line)
+            }
+
+            expectAnnouncement(true, "assignWindow") { controller.assignWindow(windowId: 11, toZoneIndex: 1) }
+            expectAnnouncement(false, "assignWindow of the zone's own occupant") {
+                controller.assignWindow(windowId: 11, toZoneIndex: 1)
+            }
+            expectAnnouncement(true, "addZone") { _ = controller.addZone() }
+            expectAnnouncement(false, "relayout") { controller.relayout() }
+            expectAnnouncement(false, "updateScreenFrame") {
+                controller.updateScreenFrame(CGRect(x: 0, y: 0, width: 1200, height: 800))
+            }
+            expectAnnouncement(false, "removeWindow of an absent window") { controller.removeWindow(windowId: 99) }
+            expectAnnouncement(true, "removeWindow") { controller.removeWindow(windowId: 11) }
+            expectAnnouncement(true, "replaceZones") { controller.replaceZones(withOccupants: [21, 22, 23, 24]) }
+            expectAnnouncement(true, "replaceZones swapping occupants") {
+                controller.replaceZones(withOccupants: [22, 21, 23, 24])
+            }
+            expectAnnouncement(false, "replaceZones with the same occupants") {
+                controller.replaceZones(withOccupants: [22, 21, 23, 24])
+            }
+            expectAnnouncement(true, "setLayoutStyle dropping an occupied zone") { _ = controller.setLayoutStyle(.rightBar) }
+            expectAnnouncement(true, "setZoneCount") { _ = controller.setZoneCount(to: 1) }
+            _ = controller.addZone()
+            expectAnnouncement(true, "removeZone") { _ = controller.removeZone(at: 2) }
+        }
     }
 }

@@ -4,14 +4,21 @@
 import AppKit
 
 extension AppController {
-    /// Re-evaluate auto-save. Called wherever a display's arrangement may have changed: at the end
-    /// of every full zone sync, after window moves and resizes, and when the relevant settings
-    /// change. Computes each tracked display's arrangement state and lets the scheduler (re)arm or
-    /// cancel per-display settle timers; the snapshot itself is captured later, only if the
-    /// arrangement survives the configured delay. Cheap, and without effect when nothing changed.
+    /// Re-evaluate auto-save. Changes to which windows occupy the zones arrive through
+    /// `scheduleWinShotAutoSaveEvaluation()`. Geometry and the displays tracked are re-checked at
+    /// the end of every full zone sync, after window moves and resizes, and when a display becomes
+    /// trackable again without a sync; settings changes re-check too. Computes each tracked display's
+    /// arrangement state and lets the scheduler (re)arm or cancel per-display settle timers; the
+    /// snapshot itself is captured later, only if the arrangement survives the configured delay.
+    /// Cheap, and without effect when nothing changed.
     internal func evaluateWinShotAutoSave() {
         guard isWinShotChangeTrackingEnabled else {
             winShotAutoSaveScheduler.reset()
+            return
+        }
+        // Wait out a window drag, keeping what is tracked: the re-check when the drag ends (see
+        // `windowManualMoveDidEnd` and `windowManualMoveDidAbort`) arms whatever changed meanwhile.
+        guard !isWindowDragHeld else {
             return
         }
 
@@ -38,6 +45,30 @@ extension AppController {
                 self?.captureWinShotSnapshotOnSettle(on: screenId, armedOccupancy: armedState.occupancy)
             }
         )
+    }
+
+    /// Re-evaluates auto-save on the next main-queue turn, once however often it is requested
+    /// before then, so the check sees the arrangement a change ends with rather than its steps.
+    /// The zone controllers and the floating-zone coordinator request it whenever the windows
+    /// occupying their zones change, whatever made the change.
+    internal func scheduleWinShotAutoSaveEvaluation() {
+        guard !isWinShotAutoSaveEvaluationScheduled else {
+            return
+        }
+        isWinShotAutoSaveEvaluationScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.isWinShotAutoSaveEvaluationScheduled = false
+            self.evaluateWinShotAutoSave()
+        }
+    }
+
+    /// Whether a window is being dragged. A drag can hold a passing arrangement: a Control-Command
+    /// drag takes the window out of its zone until the drop. The held button keeps drag state that
+    /// an interrupted drag left behind from stopping auto-save.
+    private var isWindowDragHeld: Bool {
+        (dragDropCoordinator.currentManualDragWindowId != nil || floatingDragHandler.isActive)
+            && MouseButtons.isLeftMouseButtonDown()
     }
 
     private func currentWinShotArrangementState(on screenId: CGDirectDisplayID) -> WinShotArrangementState? {
@@ -74,6 +105,12 @@ extension AppController {
         guard isWinShotChangeTrackingEnabled,
               !isScreenInOrLeavingFullScreen(screenId),
               screenContexts[screenId] != nil else {
+            return
+        }
+        // A delay armed before a drag can end during it: capture nothing, and let the re-check
+        // when the drag ends arm this display afresh.
+        if isWindowDragHeld {
+            winShotAutoSaveScheduler.forget(screenId)
             return
         }
         // Only capture if the occupancy that armed the timer is still current, so an arrangement

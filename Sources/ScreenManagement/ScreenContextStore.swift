@@ -27,6 +27,14 @@ final class ScreenContextStore {
     /// Layout style applied to newly created zone controllers (existing controllers are
     /// switched by AppController when the preference changes).
     var zoneLayoutStyle: ZoneLayoutStyle
+    /// Given to every zone controller, existing and future (see `ZoneController.onOccupancyChange`).
+    var onZoneOccupancyChange: (() -> Void)? {
+        didSet {
+            for context in contexts.values {
+                context.zoneController.onOccupancyChange = onZoneOccupancyChange
+            }
+        }
+    }
     /// Identity and bounds of the primary display. Refreshed on every `rebuild` so the
     /// Cocoa<->Accessibility flip reference tracks resolution changes on the primary display
     /// (a stale value mis-positions every managed window vertically, on all screens).
@@ -157,6 +165,7 @@ final class ScreenContextStore {
                     screenFrame: descriptor.visibleScreenBounds,
                     layoutStyle: zoneLayoutStyle
                 )
+                zoneController.onOccupancyChange = onZoneOccupancyChange
                 updatedContexts[displayId] = ScreenContext(descriptor: descriptor, zoneController: zoneController)
                 addedDisplayIds.append(displayId)
             }

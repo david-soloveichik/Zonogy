@@ -511,11 +511,6 @@ extension AppController {
         }
 
         Logger.debug("WinShot: Snapshot restoration complete")
-
-        // The floating-zone occupant is assigned after the sync above, so that sync's auto-save
-        // evaluation only saw the transient pre-floating arrangement. Re-evaluate now that the final
-        // arrangement is in place, so the settle timer arms for it rather than the mid-restore state.
-        evaluateWinShotAutoSave()
     }
 
     /// Prepare a zone restoration work item (does all prep work, returns nil if window not found)

@@ -54,6 +54,8 @@ extension AppController {
                     on: screenId,
                     reason: "did not leave full-screen within \(self.fullScreenExitTimeout)s"
                 )
+                // Auto-save tracks the display again, and no restore follows to re-check it.
+                self.evaluateWinShotAutoSave()
             }
         )
         pendingWinShotOpensAfterFullScreenExit[screenId] = pending
@@ -109,6 +111,8 @@ extension AppController {
         pendingWinShotOpensAfterFullScreenExit[screenId] = nil
         guard let snapshot = winShotManager.snapshot(withId: pending.snapshotId) else {
             Logger.debug("WinShot: snapshot \(pending.snapshotId) disappeared while \(screenDescription) left full-screen")
+            // Auto-save tracks the display again, and no restore follows to re-check it.
+            evaluateWinShotAutoSave()
             return
         }
         Logger.debug("WinShot: \(screenDescription) left full-screen (\(reason)); opening snapshot \(snapshot.id)")

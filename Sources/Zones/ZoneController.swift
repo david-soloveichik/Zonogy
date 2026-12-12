@@ -13,7 +13,18 @@ class ZoneController {
         let removedWindowId: Int?
     }
 
-    private var zones: [Zone] = []
+    /// Called after a change to which windows occupy the zones or which zones exist, not after a
+    /// change to zone geometry alone.
+    var onOccupancyChange: (() -> Void)?
+
+    private var zones: [Zone] = [] {
+        didSet {
+            // Structural changes rebuild the zones; a relayout keeps their occupants.
+            if zones.map(\.occupantWindowId) != oldValue.map(\.occupantWindowId) {
+                onOccupancyChange?()
+            }
+        }
+    }
     private var layout = ZoneLayout()
     private var screenFrame: CGRect
     private(set) var layoutStyle: ZoneLayoutStyle
@@ -230,11 +241,14 @@ class ZoneController {
             return
         }
 
-        let wasEmpty = zone.isEmpty
+        let previousOccupantId = zone.occupantWindowId
         zone.occupantWindowId = windowId
         Logger.debug("Assigned window \(windowId) to zone \(zoneIndex)")
-        if wasEmpty {
+        if previousOccupantId == nil {
             Logger.debug("Zone \(zoneIndex) is now occupied")
+        }
+        if previousOccupantId != windowId {
+            onOccupancyChange?()
         }
     }
 
@@ -245,6 +259,7 @@ class ZoneController {
                 zone.occupantWindowId = nil
                 Logger.debug("Removed window \(windowId) from zone \(zone.index)")
                 Logger.debug("Zone \(zone.index) is now empty")
+                onOccupancyChange?()
                 return
             }
         }

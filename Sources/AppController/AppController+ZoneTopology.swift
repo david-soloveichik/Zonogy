@@ -56,7 +56,7 @@ extension AppController {
         withTargetChangeFlashSuppressed {
             targetedZoneManager.targetAfterCreatingZone(on: screenId, reason: "zone-added")
             if !forDrop {
-                promoteFloatingOccupantIfOverlapping(on: screenId, zone: newZone, context: context)
+                promoteFloatingOccupantIfOverlapping(zoneIndex: newZone.index, on: screenId, reason: "add-zone-promote-overlap")
             }
             syncWindowsToZones()
             activeFitRefreshAfterZoneTopologyChange(on: screenId, reason: "zone-added")
@@ -66,30 +66,6 @@ extension AppController {
             autoShowLauncherIfEmptyTargetedTiledZone()
         }
         return newZone
-    }
-
-    private func promoteFloatingOccupantIfOverlapping(on screenId: CGDirectDisplayID, zone: Zone, context: ScreenContext) {
-        guard zone.isEmpty,
-              let occupant = promotableFloatingZoneOccupant(on: screenId),
-              let occupantFrame = windowController.actualFrameInAccessibilityCoordinates(for: occupant) else {
-            return
-        }
-        let zoneFrame = context.descriptor.screenToAccessibility(zone.frame)
-        guard FloatingZoneOverlapPolicy.overlapsZoneFrame(
-            floatingFrame: occupantFrame,
-            zoneFrame: zoneFrame
-        ) else {
-            return
-        }
-        let screenIndex = screenContextStore.loggingIndex(for: screenId)
-        Logger.debug("Promoting floating zone occupant \(occupant.windowId) into new zone \(zone.index) on screen \(screenIndex): overlaps zone frame")
-        // Explicit floating→tile promotion: don't retarget on removal of the floating source.
-        windowPlacementManager.placeWindow(
-            occupant,
-            into: .tiled(ZoneKey(screenId: screenId, index: zone.index)),
-            reason: "add-zone-promote-overlap",
-            forceRetargetAfterFill: false
-        )
     }
 
     func removeZone(at index: Int) {

@@ -179,6 +179,33 @@ extension AppController {
         }
     }
 
+    /// Promotes `screenId`'s floating-zone occupant into its empty tiling zone `zoneIndex` when the
+    /// occupant's frame overlaps the zone's (a new zone, or an activated placeholder). Returns
+    /// whether it did; the caller syncs.
+    @discardableResult
+    func promoteFloatingOccupantIfOverlapping(zoneIndex: Int, on screenId: CGDirectDisplayID, reason: String) -> Bool {
+        guard let occupant = promotableFloatingZoneOccupant(on: screenId),
+              let context = screenContexts[screenId],
+              let zone = context.zoneController.zone(at: zoneIndex),
+              isZoneEffectivelyEmpty(zone),
+              let occupantFrame = windowController.actualFrameInAccessibilityCoordinates(for: occupant),
+              FloatingZoneOverlapPolicy.overlapsZoneFrame(
+                floatingFrame: occupantFrame,
+                zoneFrame: context.descriptor.screenToAccessibility(zone.frame)
+              ) else {
+            return false
+        }
+        Logger.debug("Promoting floating zone occupant \(occupant.windowId) into zone \(zoneIndex) on screen \(screenContextStore.loggingIndex(for: screenId)) (reason: \(reason))")
+        // Explicit floating→tile promotion: don't retarget on removal of the floating source.
+        windowPlacementManager.placeWindow(
+            occupant,
+            into: .tiled(ZoneKey(screenId: screenId, index: zoneIndex)),
+            reason: reason,
+            forceRetargetAfterFill: false
+        )
+        return true
+    }
+
     func clearFloatingZone(for windowId: Int, reason: String) {
         floatingZoneCoordinator.clear(windowId: windowId, reason: reason)
         clearFloatingZoneProtection(windowId: windowId)

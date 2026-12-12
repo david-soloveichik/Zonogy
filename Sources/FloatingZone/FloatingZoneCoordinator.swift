@@ -61,8 +61,13 @@ final class FloatingZoneCoordinator {
             // A drop arrival hold belongs to an occupancy: it ends when its window leaves the
             // floating zones and does not return with a later placement.
             dropArrivalHoldDeadlines = dropArrivalHoldDeadlines.filter { occupants.values.contains($0.key) }
+            if occupants != oldValue {
+                onOccupancyChange?()
+            }
         }
     }
+    /// Called after a change to which window occupies any display's floating zone.
+    var onOccupancyChange: (() -> Void)?
     /// Per-window remembered floating-zone size. Updated whenever the user resizes a window while
     /// it is a floating-zone occupant or the window takes a frame in a floating zone (an
     /// occupant's or a restored one), and cleared only when the window is destroyed. Applied on
