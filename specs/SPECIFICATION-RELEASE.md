@@ -1,6 +1,17 @@
-# Cutting a Zonogy Release
+# Signing and Releasing Zonogy
 
-This is the release runbook: how to go from the current `main` to a published GitHub release that running copies of Zonogy discover through the software update check (see the Software Updates section of [SPECIFICATION.md](SPECIFICATION.md)).
+`scripts/release.sh` builds `Zonogy.app` and enables the hardened runtime when signing it with Developer ID. It submits the app to Apple for notarization, attaches the ticket, and checks that Gatekeeper accepts it.
+
+| Command | Result |
+| --- | --- |
+| `./scripts/release.sh` | Signed and notarized app in the project folder |
+| `./scripts/release.sh --install` | Also installs the app in `/Applications` |
+| `./scripts/release.sh --package` | Also creates the DMG and update feed in `dist/` |
+| `./scripts/release.sh --package --install` | Packages the release, then installs the app |
+
+Only `--package` requires release notes or changes `dist/`. Installation replaces the entire bundle without quitting or launching Zonogy. Publishing to GitHub is a separate step.
+
+For local development, `./scripts/build.sh` replaces the project's `Zonogy.app` with an ad hoc signed build.
 
 ## One-Time Prerequisites
 
@@ -9,19 +20,25 @@ This is the release runbook: how to go from the current `main` to a published Gi
 - Sparkle's EdDSA update-signing key in the login keychain. Running `.build/artifacts/sparkle/Sparkle/bin/generate_keys` (present after any `swift build`) creates it and prints the public key, which goes in `SUPublicEDKey` in `Resources/Info.plist`. Back up the private key with `generate_keys -x <file>`; installed copies accept only updates signed with it.
 - The GitHub CLI (`gh`) authenticated, for publishing the release.
 
-`scripts/release.sh` honors these environment overrides: `ZONOGY_SIGN_IDENTITY` (codesign identity), `ZONOGY_NOTARY_PROFILE` (notarytool profile name), `ZONOGY_VERSION` (version used in artifact filenames; defaults to the Info.plist value), and `ZONOGY_ALLOW_DIRTY=1` (skip the clean-working-tree check).
+`scripts/release.sh` requires a clean working tree even with `--install`, so the signed app matches its recorded commit. To sign uncommitted changes, set `ZONOGY_ALLOW_DIRTY=1`. Builds with uncommitted changes show a `+` after the commit hash.
 
-## Steps
+The script checks that `SUPublicEDKey` matches the update-signing key so the app can verify future updates. You can override the signing identity with `ZONOGY_SIGN_IDENTITY`, the notarization profile with `ZONOGY_NOTARY_PROFILE`, and the version used in filenames with `ZONOGY_VERSION`.
 
-1. **Bump the version.** Set `CFBundleShortVersionString` in `Resources/Info.plist` (for example `1.1`). This one value drives the artifact filenames and the version the app reports. The update check instead orders releases by the build number in `CFBundleVersion`, which `scripts/build.sh` stamps at package time from the git commit count (along with the git hash). So each release must come from a later commit than the last, and `main`'s history must never be rewritten to fewer commits. The source plist's `CFBundleVersion` is just a numeric placeholder and needs no editing.
+## Publishing a GitHub Release
+
+Start from the current `main`. Installed copies discover the release through the [software update check](SPECIFICATION.md#software-updates).
+
+1. **Bump the version.** Set `CFBundleShortVersionString` in `Resources/Info.plist` (for example `1.1`). This value determines the artifact filenames and the version the app reports.
+
+   The update check orders releases by build number. Each time `scripts/build.sh` assembles the app, it records the git commit count in `CFBundleVersion` and saves the short commit hash alongside it. Leave the source plist's `CFBundleVersion` placeholder alone. Each release must come from a later commit than the last, and `main`'s history must never be rewritten to fewer commits.
 
    For a beta, give the version a pre-release suffix like `1.0-beta.1` (then `1.0-beta.2`, and so on). Zonogy shows the version verbatim, so the beta marker appears in the menu bar, Preferences, and the update alert.
 
 2. **Write the release notes.** Save them in Markdown as `dist/Zonogy-<version>.md`. They appear in the update alert and on the GitHub release page.
 
-3. **Commit and push.** Commit before building so the stamped build number and git hash match the released code; `release.sh` refuses to run from a dirty working tree.
+3. **Commit and push.** Commit before building so the stamped build number and git hash match the released code.
 
-4. **Build, sign, notarize.** Run `./scripts/release.sh`. It builds the app bundle, signs it (and the embedded Sparkle framework) with the Developer ID and hardened runtime, notarizes and staples both the app and the DMG, and writes `dist/Zonogy-<version>.dmg`. It then writes `dist/appcast.xml`, the update feed listing this release with its notes and the DMG's EdDSA signature (macOS may ask to allow access to the signing key). It refuses a build whose `SUPublicEDKey` doesn't match the signing key, since its users could never verify a later update. (The zip submitted to the notary service is created in a temporary directory and cleaned up automatically.)
+4. **Package the release.** Run `./scripts/release.sh --package`. It packages the verified app in a signed and notarized `dist/Zonogy-<version>.dmg` and writes `dist/appcast.xml`, the update feed containing the release notes and the DMG's EdDSA signature. macOS may ask for access to the signing key.
 
 5. **Publish the GitHub release.** `release.sh` prints this command with the built commit filled in:
 

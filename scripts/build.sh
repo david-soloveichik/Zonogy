@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Build script for Zonogy.app
+# Assemble Zonogy.app for local use or further signing by release.sh.
 # Usage: ./scripts/build.sh
 # Saves app bundle to root project dir
 
@@ -86,11 +86,13 @@ iconutil -c icns "$ICONSET_DIR" -o "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 rm -rf "$ICONSET_DIR"
 
 # Code sign the app (ad-hoc signature)
-echo "Code signing..."
+echo "Applying an ad hoc signature..."
 codesign --force --deep --sign - "$APP_BUNDLE"
 
-echo ""
-echo "Build complete: $APP_BUNDLE"
-echo ""
-echo "To run: open $APP_BUNDLE"
-echo "To install: cp -r $APP_BUNDLE /Applications/"
+if [[ "${ZONOGY_SKIP_BUILD_HINTS:-}" != 1 ]]; then
+    echo ""
+    echo "Local build complete (ad hoc signature): $APP_BUNDLE"
+    echo ""
+    echo "To run: open \"$APP_BUNDLE\""
+    echo "To sign, notarize and install: ./scripts/release.sh --install"
+fi

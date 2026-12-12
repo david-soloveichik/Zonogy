@@ -7,13 +7,9 @@ enum AppVersion {
         infoString("CFBundleShortVersionString") ?? "1.0"
     }
 
-    /// Parenthetical build detail like "805 · ef8f4d6", combining the build number
-    /// (git commit count in CFBundleVersion) and the short git hash. Both are stamped
-    /// into Info.plist by scripts/build.sh at package time. The stamped git hash is the
-    /// marker of a packaged build: without it we're running unstamped (e.g. plain
-    /// `swift build`, or the source plist), so no build detail is shown and the version
-    /// reads cleanly. This leaves the source CFBundleVersion free to be a plain numeric
-    /// placeholder rather than having to mirror the marketing version.
+    /// Build detail like "805 · ef8f4d6". When scripts/build.sh assembles the app,
+    /// it stamps the commit count and short git hash into the bundle's Info.plist.
+    /// A plain `swift build` has no stamped hash, so omit the placeholder build number.
     static var buildDetail: String? {
         guard let hash = infoString("ZonogyGitHash") else { return nil }
         let build = infoString("CFBundleVersion")

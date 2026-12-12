@@ -1,23 +1,45 @@
 #!/bin/bash
 
-# Release pipeline for Zonogy.app
-# Builds, signs with Developer ID, notarizes, staples, packages a DMG, and writes the
-# Sparkle appcast that running copies read to find the update.
+# Build, sign, and notarize Zonogy.app. Optionally package or install it.
 #
 # Prerequisites:
 #   - Developer ID Application certificate installed in login keychain.
 #   - Notarization credentials stored under a keychain profile (default: zonogy-notary)
 #     via `xcrun notarytool store-credentials`.
 #   - Sparkle's EdDSA update-signing key in the login keychain (one-time `generate_keys`).
-#   - Release notes in Markdown at dist/Zonogy-<version>.md.
+#   - For --package, release notes in Markdown at dist/Zonogy-<version>.md.
 #
 # Environment overrides:
-#   ZONOGY_SIGN_IDENTITY  - codesign identity string (default reads from security find-identity)
+#   ZONOGY_SIGN_IDENTITY  - Developer ID Application signing identity
 #   ZONOGY_NOTARY_PROFILE - notarytool keychain profile name (default: zonogy-notary)
 #   ZONOGY_VERSION        - version string used in artifact filenames (default: CFBundleShortVersionString)
-#   ZONOGY_ALLOW_DIRTY=1  - allow releasing from a dirty working tree
+#   ZONOGY_ALLOW_DIRTY=1  - allow signing with uncommitted changes
 
 set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: ./scripts/release.sh [--install] [--package]
+
+Build, sign with Developer ID, notarize, and verify the project's Zonogy.app.
+Signing requires a clean working tree by default.
+
+  --install   Install the verified app in /Applications without launching it.
+  --package   Create the signed and notarized DMG and Sparkle update feed in dist/.
+  -h, --help  Show this help.
+EOF
+}
+
+INSTALL=0
+PACKAGE=0
+for arg in "$@"; do
+  case "$arg" in
+    --install) INSTALL=1 ;;
+    --package) PACKAGE=1 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Unknown option: $arg" >&2; usage >&2; exit 2 ;;
+  esac
+done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
@@ -31,11 +53,6 @@ SIGN_IDENTITY="${ZONOGY_SIGN_IDENTITY:-Developer ID Application: David Soloveich
 NOTARY_PROFILE="${ZONOGY_NOTARY_PROFILE:-zonogy-notary}"
 VERSION="${ZONOGY_VERSION:-$(plutil -extract CFBundleShortVersionString raw "$INFO_PLIST")}"
 
-DIST_DIR="$PROJECT_DIR/dist"
-DMG_PATH="$DIST_DIR/$APP_NAME-$VERSION.dmg"
-# One notes file serves both the update alert (via the appcast) and the GitHub release.
-NOTES_PATH="$DIST_DIR/$APP_NAME-$VERSION.md"
-APPCAST_PATH="$DIST_DIR/appcast.xml"
 SPARKLE_BIN="$PROJECT_DIR/.build/artifacts/sparkle/Sparkle/bin"
 
 step() { printf '\n==> %s\n' "$1"; }
@@ -63,6 +80,38 @@ notarize() {
   fi
 }
 
+# Verify a fresh copy on the destination volume, then swap entire bundles.
+# On success the old app ends up in the staging directory for cleanup.
+install_app() (
+  local target="/Applications/$APP_NAME.app"
+  local stage
+  stage="$(mktemp -d "${target%/*}/.$APP_NAME.XXXXXXXX")"
+  trap 'rm -rf "$stage"' EXIT
+  local copy="$stage/$APP_NAME.app"
+  ditto "$APP_BUNDLE" "$copy"
+  codesign --verify --deep --strict "$copy"
+  xcrun stapler validate "$copy"
+  spctl -a -vv -t execute "$copy"
+
+  # Decide whether to swap using the same destination we check.
+  swift -e '
+    import Foundation
+    let source = CommandLine.arguments[1], target = CommandLine.arguments[2]
+    var mode = RENAME_EXCL
+    if let item = try? FileManager.default.attributesOfItem(atPath: target) {
+        guard item[.type] as? FileAttributeType == .typeDirectory,
+              let id = Bundle(path: source)?.bundleIdentifier,
+              Bundle(path: target)?.bundleIdentifier == id else {
+            fputs("Refusing to replace \(target). Expected a Zonogy app bundle.\n", stderr)
+            exit(1)
+        }
+        mode = RENAME_SWAP
+    }
+    if renamex_np(source, target, UInt32(mode)) != 0 { perror(target); exit(1) }
+  ' "$copy" "$target"
+  echo "Installed $target"
+)
+
 step "Sanity checks"
 # Defense in depth: refuse to release from an untrusted CI context (e.g., a
 # pull_request event running fork-controlled code). The signing identity and
@@ -75,31 +124,38 @@ if [[ "${CI:-}" == "true" \
    && ( "${GITHUB_EVENT_NAME:-}" == "pull_request" \
      || "${GITHUB_EVENT_NAME:-}" == "pull_request_target" ) \
    && "${ZONOGY_RELEASE_OVERRIDE:-}" != "1" ]]; then
-  echo "Refusing to release from a CI pull_request event."
-  echo "Releases must run on a protected tag/branch after review."
+  echo "Refusing to sign code from a CI pull request."
+  echo "Run signing on a protected tag or branch after review."
   echo "Set ZONOGY_RELEASE_OVERRIDE=1 to bypass intentionally."
   exit 1
 fi
-# Released builds must be reproducible from history: build.sh stamps the git
-# hash into the bundle and marks a dirty tree with a trailing "+", so refuse
-# to sign a build with uncommitted changes or unverifiable git state.
+# Keep signed builds reproducible from their stamped commit, even for --install.
 if [[ "${ZONOGY_ALLOW_DIRTY:-}" != "1" ]]; then
   GIT_STATUS="$(git -C "$PROJECT_DIR" status --porcelain)" || {
-    echo "Cannot determine git status; refusing to release."
+    echo "Cannot verify the working tree. Refusing to sign."
     echo "Set ZONOGY_ALLOW_DIRTY=1 to bypass intentionally."
     exit 1
   }
   if [[ -n "$GIT_STATUS" ]]; then
-    echo "Refusing to release from a dirty working tree."
-    echo "Commit (or stash) changes so the stamped git hash matches the released code."
+    echo "Refusing to sign from a dirty working tree."
+    echo "Commit or stash changes so the signed app matches its recorded commit."
     echo "Set ZONOGY_ALLOW_DIRTY=1 to bypass intentionally."
     exit 1
   fi
 fi
-# Captured for the publish command printed at the end: tagging --target this
-# commit pins the release tag to the exact code packaged into the DMG (and
-# fails if the commit was never pushed).
-GIT_HEAD_SHA="$(git -C "$PROJECT_DIR" rev-parse HEAD 2>/dev/null || true)"
+if (( PACKAGE )); then
+  DIST_DIR="$PROJECT_DIR/dist"
+  DMG_NAME="$APP_NAME-$VERSION.dmg"
+  NOTES_PATH="$DIST_DIR/$APP_NAME-$VERSION.md"
+  [[ -f "$NOTES_PATH" ]] || {
+    echo "Missing release notes: $NOTES_PATH"
+    echo "Write them in Markdown for the update alert and the GitHub release."
+    exit 1
+  }
+  # Pin the suggested GitHub release command to the commit being packaged.
+  GIT_HEAD_SHA="$(git -C "$PROJECT_DIR" rev-parse HEAD 2>/dev/null || true)"
+fi
+
 security find-identity -v -p codesigning | grep -qF "$SIGN_IDENTITY" \
   || { echo "Signing identity not found: $SIGN_IDENTITY"; exit 1; }
 NOTARY_CHECK_OUTPUT=""
@@ -112,13 +168,6 @@ if ! NOTARY_CHECK_OUTPUT="$(xcrun notarytool history --keychain-profile "$NOTARY
   exit 1
 fi
 [[ -f "$ENTITLEMENTS" ]] || { echo "Missing entitlements file: $ENTITLEMENTS"; exit 1; }
-[[ -f "$NOTES_PATH" ]] || {
-  echo "Missing release notes: $NOTES_PATH"
-  echo "Write them in Markdown; they appear in the update alert and on the GitHub release."
-  exit 1
-}
-
-mkdir -p "$DIST_DIR"
 
 # Scratch space for the notarization zip, submit log, and DMG staging;
 # cleaned up on any exit.
@@ -127,7 +176,7 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 APP_ZIP_PATH="$WORK_DIR/$APP_NAME-$VERSION.zip"
 
 step "Building app bundle (release)"
-"$SCRIPT_DIR/build.sh"
+ZONOGY_SKIP_BUILD_HINTS=1 "$SCRIPT_DIR/build.sh"
 
 # A release whose public key doesn't match the update-signing key could never
 # verify a later update, stranding its users. (The build fetches Sparkle's tools.)
@@ -168,46 +217,53 @@ notarize "$APP_ZIP_PATH"
 step "Stapling notarization ticket onto app"
 xcrun stapler staple "$APP_BUNDLE"
 spctl -a -vv -t execute "$APP_BUNDLE"
+echo "Signed and notarized $APP_BUNDLE"
 
-step "Building DMG"
-rm -f "$DMG_PATH"
-DMG_STAGE="$WORK_DIR/dmg"
-mkdir "$DMG_STAGE"
-cp -R "$APP_BUNDLE" "$DMG_STAGE/"
-ln -s /Applications "$DMG_STAGE/Applications"
-diskutil image create from --format UDZO --volumeName "$APP_NAME $VERSION" \
-  "$DMG_STAGE" "$DMG_PATH"
+if (( PACKAGE )); then
+  step "Building DMG"
+  # Keep the existing release intact until the new DMG and feed are ready.
+  DMG_STAGE="$WORK_DIR/dmg"
+  APPCAST_STAGE="$WORK_DIR/appcast"
+  DMG_PATH="$APPCAST_STAGE/$DMG_NAME"
+  mkdir "$DMG_STAGE" "$APPCAST_STAGE"
+  cp -R "$APP_BUNDLE" "$DMG_STAGE/"
+  ln -s /Applications "$DMG_STAGE/Applications"
+  diskutil image create from --format UDZO --volumeName "$APP_NAME $VERSION" \
+    "$DMG_STAGE" "$DMG_PATH"
 
-step "Signing DMG"
-codesign --force --sign "$SIGN_IDENTITY" --timestamp "$DMG_PATH"
+  step "Signing DMG"
+  codesign --force --sign "$SIGN_IDENTITY" --timestamp "$DMG_PATH"
 
-step "Submitting DMG for notarization (waits for result)"
-notarize "$DMG_PATH"
+  step "Submitting DMG for notarization (waits for result)"
+  notarize "$DMG_PATH"
 
-step "Stapling notarization ticket onto DMG"
-xcrun stapler staple "$DMG_PATH"
-spctl -a -t open --context context:primary-signature -vv "$DMG_PATH"
+  step "Stapling notarization ticket onto DMG"
+  xcrun stapler staple "$DMG_PATH"
+  spctl -a -t open --context context:primary-signature -vv "$DMG_PATH"
 
-step "Generating appcast"
-# Running copies read the latest release's appcast.xml. generate_appcast signs the
-# final (stapled) DMG with the EdDSA key from the login keychain and embeds the
-# release notes. Staging only this release keeps older versions out of the feed.
-APPCAST_STAGE="$WORK_DIR/appcast"
-mkdir "$APPCAST_STAGE"
-cp "$DMG_PATH" "$NOTES_PATH" "$APPCAST_STAGE/"
-"$SPARKLE_BIN/generate_appcast" --embed-release-notes \
-  --download-url-prefix "https://github.com/david-soloveichik/Zonogy/releases/download/v$VERSION/" \
-  "$APPCAST_STAGE"
-cp "$APPCAST_STAGE/appcast.xml" "$APPCAST_PATH"
+  step "Generating appcast"
+  # Sparkle signs the stapled DMG and embeds the notes. Staging just this
+  # release keeps older versions out of the feed.
+  cp "$NOTES_PATH" "$APPCAST_STAGE/"
+  "$SPARKLE_BIN/generate_appcast" --embed-release-notes \
+    --download-url-prefix "https://github.com/david-soloveichik/Zonogy/releases/download/v$VERSION/" \
+    "$APPCAST_STAGE"
+  cp "$DMG_PATH" "$APPCAST_STAGE/appcast.xml" "$DIST_DIR/"
+fi
 
-cat <<EOF
+if (( INSTALL )); then
+  step "Installing $APP_NAME.app in /Applications"
+  install_app
+fi
 
-Done.
+if (( PACKAGE )); then
+  cat <<EOF
 
-Artifacts:
-  $DMG_PATH
-  $APPCAST_PATH
+Release files:
+  $DIST_DIR/$DMG_NAME
+  $DIST_DIR/appcast.xml
 
 Next step — publish the GitHub release for this exact commit (must be pushed):
-  gh release create v$VERSION "$DMG_PATH" "$APPCAST_PATH" --target ${GIT_HEAD_SHA:-<commit>} --title "Zonogy $VERSION" --notes-file "$NOTES_PATH"
+  gh release create v$VERSION "$DIST_DIR/$DMG_NAME" "$DIST_DIR/appcast.xml" --target ${GIT_HEAD_SHA:-<commit>} --title "Zonogy $VERSION" --notes-file "$NOTES_PATH"
 EOF
+fi
