@@ -24,10 +24,11 @@ extension AppController {
                 showManageWindowAlert(
                     "\(name) isn't responding",
                     "Its Accessibility requests time out, so Zonogy can't read its windows. Try again once it responds.",
-                    outline: outline
+                    outline: outline,
+                    for: application
                 )
             } else {
-                showManageWindowAlert(title, "\(text) (AXError \(status.logName), \(status.rawValue))", outline: outline)
+                showManageWindowAlert(title, "\(text) (AXError \(status.logName), \(status.rawValue))", outline: outline, for: application)
             }
         }
 
@@ -36,14 +37,16 @@ extension AppController {
                 cantManage,
                 "Its process, \(processName), has no bundle identifier, so no Exceptions entry can name it. For a process "
                     + "whose executable is inside an app bundle, such as a Java app's java, add its name to "
-                    + "deriveBundleIdFromPathForProcesses in config.json."
+                    + "deriveBundleIdFromPathForProcesses in config.json.",
+                    for: application
             )
             return
         }
         guard !isXpcOrHelperProcess(application) else {
             showManageWindowAlert(
                 cantManage,
-                "\(name) (\(bundleId)) is an XPC service, and Zonogy never manages those."
+                "\(name) (\(bundleId)) is an XPC service, and Zonogy never manages those.",
+                for: application
             )
             return
         }
@@ -60,7 +63,8 @@ extension AppController {
         guard let identifier = windowController.externalIdentifier(for: element) else {
             showManageWindowAlert(
                 cantManage,
-                "macOS reports no window number (CGWindowID) for it, so Zonogy can't track it."
+                "macOS reports no window number (CGWindowID) for it, so Zonogy can't track it.",
+                for: application
             )
             return
         }
@@ -76,7 +80,8 @@ extension AppController {
             showManageWindowAlert(
                 "This \(name) window is in full screen",
                 "The window\(outlined) pauses Zonogy on its display while it's in full screen, and Zonogy doesn't place it.",
-                outline: screenFrame
+                outline: screenFrame,
+                for: application
             )
             return
         }
@@ -86,7 +91,8 @@ extension AppController {
                 showManageWindowAlert(
                     "Zonogy already manages this \(name) window",
                     "The window\(outlined) is in \(tracked.isInFloatingZone ? "the floating zone" : "a tiling zone").",
-                    outline: screenFrame
+                    outline: screenFrame,
+                    for: application
                 )
             } else {
                 manageWindow(element, pid: pid)
@@ -125,7 +131,8 @@ extension AppController {
                 "\(window) fails the checks below.",
                 details: diagnosis,
                 outline: screenFrame,
-                action: "Add Exception"
+                action: "Add Exception",
+                for: application
             ) { [weak self] in
                 guard let self else {
                     return
@@ -150,7 +157,8 @@ extension AppController {
                 cantManage,
                 "\(window) fails a check below that no exception can change.",
                 details: diagnosis,
-                outline: screenFrame
+                outline: screenFrame,
+                for: application
             )
             return
         }
@@ -178,16 +186,18 @@ extension AppController {
         }
     }
 
-    /// Shows an alert about the application's frontmost window, with the diagnosis's details below
-    /// its text and the window's on-screen frame (global coordinates, as the WindowServer reports
-    /// it) outlined in red. The alert leaves the application active. With an `action`, the alert
-    /// offers it beside Cancel and runs `onAction` when it is chosen.
+    /// Shows an alert with the application's icon, badged with Zonogy's, about its frontmost window,
+    /// with the diagnosis's details below its text and the window's on-screen frame (global
+    /// coordinates, as the WindowServer reports it) outlined in red. The alert leaves the application
+    /// active. With an `action`, the alert offers it beside Cancel and runs `onAction` when it is
+    /// chosen.
     private func showManageWindowAlert(
         _ title: String,
         _ text: String,
         details: WindowManagementDiagnosis? = nil,
         outline: CGRect? = nil,
         action: String? = nil,
+        for application: NSRunningApplication,
         onAction: @escaping () -> Void = {}
     ) {
         let cocoaOutline = outline.map {
@@ -209,6 +219,7 @@ extension AppController {
         NonActivatingAlertPanel.show(
             title: title,
             text: text,
+            icon: application.icon,
             accessoryView: details.map(manageWindowDetailsView),
             action: action,
             avoiding: cocoaOutline

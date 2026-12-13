@@ -13,25 +13,28 @@ final class NonActivatingAlertPanel: FrostedPanel {
     /// Shows an alert on the display of `frame` (Cocoa coordinates), at its top or bottom,
     /// whichever covers less of `frame`; on the main display when `frame` is nil.
     /// - Parameters:
+    ///   - icon: The icon of the app the alert is about, shown badged with Zonogy's; Zonogy's alone
+    ///     when nil.
     ///   - action: The default button's title, offered beside Cancel; nil offers only OK.
     ///   - completion: Called once, with whether `action` was chosen.
     static func show(
         title: String,
         text: String,
+        icon: NSImage?,
         accessoryView: NSView?,
         action: String?,
         avoiding frame: CGRect?,
         completion: @escaping (Bool) -> Void
     ) {
         current?.finish(accepted: false)
-        let panel = NonActivatingAlertPanel(title: title, text: text, accessoryView: accessoryView, action: action)
+        let panel = NonActivatingAlertPanel(title: title, text: text, icon: icon, accessoryView: accessoryView, action: action)
         panel.completion = completion
         current = panel
         panel.place(avoiding: frame)
         panel.makeKeyAndOrderFront(nil)
     }
 
-    private init(title: String, text: String, accessoryView: NSView?, action: String?) {
+    private init(title: String, text: String, icon: NSImage?, accessoryView: NSView?, action: String?) {
         super.init(contentRect: .zero, cornerRadius: 16)
         collectionBehavior = [.canJoinAllSpaces, .ignoresCycle, .transient]
         becomesKeyOnlyIfNeeded = false
@@ -39,8 +42,8 @@ final class NonActivatingAlertPanel: FrostedPanel {
         isMovableByWindowBackground = true
 
         let contentWidth = accessoryView?.frame.width ?? 360
-        let icon = NSImageView(image: NSApp.applicationIconImage)
-        icon.imageScaling = .scaleProportionallyUpOrDown
+        let iconView = NSImageView(image: icon.map(Self.badged) ?? NSApp.applicationIconImage)
+        iconView.imageScaling = .scaleProportionallyUpOrDown
 
         let titleLabel = NSTextField(wrappingLabelWithString: title)
         titleLabel.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
@@ -74,22 +77,32 @@ final class NonActivatingAlertPanel: FrostedPanel {
             row.widthAnchor.constraint(equalToConstant: contentWidth).isActive = true
         }
 
-        for view in [icon, column] {
+        for view in [iconView, column] {
             view.translatesAutoresizingMaskIntoConstraints = false
             visualEffectView.addSubview(view)
         }
         NSLayoutConstraint.activate([
-            icon.widthAnchor.constraint(equalToConstant: 40),
-            icon.heightAnchor.constraint(equalToConstant: 40),
-            icon.leadingAnchor.constraint(equalTo: visualEffectView.leadingAnchor, constant: 20),
-            icon.topAnchor.constraint(equalTo: visualEffectView.topAnchor, constant: 20),
-            column.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 14),
+            iconView.widthAnchor.constraint(equalToConstant: 40),
+            iconView.heightAnchor.constraint(equalToConstant: 40),
+            iconView.leadingAnchor.constraint(equalTo: visualEffectView.leadingAnchor, constant: 20),
+            iconView.topAnchor.constraint(equalTo: visualEffectView.topAnchor, constant: 20),
+            column.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 14),
             column.trailingAnchor.constraint(equalTo: visualEffectView.trailingAnchor, constant: -20),
             column.topAnchor.constraint(equalTo: visualEffectView.topAnchor, constant: 20),
             column.bottomAnchor.constraint(equalTo: visualEffectView.bottomAnchor, constant: -20),
         ])
         if let contentView {
             setContentSize(contentView.fittingSize)
+        }
+    }
+
+    /// `icon` with Zonogy's icon in its bottom-right corner, as macOS badges an alert that one app
+    /// shows about another.
+    private static func badged(_ icon: NSImage) -> NSImage {
+        NSImage(size: NSSize(width: 40, height: 40), flipped: false) { rect in
+            icon.draw(in: rect)
+            NSApp.applicationIconImage.draw(in: NSRect(x: rect.maxX - 20, y: rect.minY, width: 20, height: 20))
+            return true
         }
     }
 
