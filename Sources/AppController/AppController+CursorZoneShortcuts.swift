@@ -67,13 +67,7 @@ extension AppController {
             // Minimize floating zone occupant if any
             if let floatingOccupant {
                 minimizeWindowProgrammatically(floatingOccupant, reason: "clear-zones-shortcut")
-                scheduleMinimizeVerification(
-                    windowId: floatingOccupant.windowId,
-                    emptiedZoneKey: nil,
-                    minimizeReason: "clear-zones-shortcut",
-                    cleanupReason: "clear-zones-shortcut",
-                    manualResizeState: ManualResizeCleanupState(wasDetached: false, rememberedSize: nil)
-                )
+                scheduleMinimizeVerification(windowId: floatingOccupant.windowId, reason: "clear-zones-shortcut")
             }
 
             Logger.debug("Clear/reset zones (\(reason)): all zones empty on screen \(screenIndex), resetting to 1 zone")
@@ -126,11 +120,7 @@ extension AppController {
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 let minimizedWindowIds = windowsToMinimize.map(\.windowId)
-                self.bulkProgrammaticMinimize(
-                    windowsToMinimize,
-                    minimizeReason: "clear-zones-shortcut",
-                    cleanupReason: "clear-zones-shortcut"
-                ) { managed in
+                self.bulkProgrammaticMinimize(windowsToMinimize, reason: "clear-zones-shortcut") { managed in
                     self.removeWindowFromAllZones(windowId: managed.windowId, reason: "clear-zones-shortcut", retarget: false)
                 }
                 Logger.debug("Clear/reset zones (\(reason)): minimized \(minimizedWindowIds.count) window(s) on screen \(screenIndex)")

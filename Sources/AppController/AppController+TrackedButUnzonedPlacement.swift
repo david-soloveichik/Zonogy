@@ -24,10 +24,11 @@ extension AppController {
 
             // Zonogy's records first, so only windows in no zone cost a round trip to their
             // application (this runs on every Space change). A window being dragged is placed
-            // by its drop.
+            // by its drop, and macOS controls a full-screen window's frame.
             guard window.windowId != dragDropCoordinator.currentManualDragWindowId,
                   zoneKey(forManagedWindow: window) == nil,
                   !isWindowInFloatingZone(window.windowId),
+                  !isTrackedFullScreenWindow(window),
                   !isAwaitingMinimization(window),
                   !window.isMinimizedPerAccessibility else {
                 return nil
@@ -60,11 +61,13 @@ extension AppController {
         return placedCount
     }
 
-    /// Windows Zonogy is about to minimize must stay unplaced until then. Otherwise recovery
-    /// could put a displaced window back over its replacement, undo a WinShot restore, or place
-    /// a window that's leaving full screen after a display disconnects.
+    /// Windows Zonogy is about to minimize, or whose minimize it has yet to confirm, must stay
+    /// unplaced until then. Otherwise recovery could put a displaced window back over its
+    /// replacement, undo a WinShot restore, place a hidden application's window where it can't be
+    /// seen, or place a window that's leaving full screen after a display disconnects.
     private func isAwaitingMinimization(_ window: ManagedWindow) -> Bool {
         deferredMinimizationCoordinator.isPending(windowId: window.windowId)
+            || pendingMinimizeVerifications[window.windowId] != nil
             || windowsAwaitingRestoreMinimize.contains(window.windowId)
             || windowsLeavingFullScreenToMinimize.contains(CGWindowID(window.backing.cgWindowId))
     }

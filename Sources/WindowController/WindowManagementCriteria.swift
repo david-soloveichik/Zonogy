@@ -18,6 +18,7 @@ enum WindowManagementCriteria {
         var zoomButton: ZoomButton
         /// Nil when the size cannot be read.
         var height: CGFloat?
+        var isApplicationHidden = false
     }
 
     enum ZoomButton {
@@ -28,7 +29,8 @@ enum WindowManagementCriteria {
     }
 
     /// One criterion's outcome: the value read and whether it passes. `note` says what decided an
-    /// outcome other than the value alone: an exception, or for the subrole, a minimized window.
+    /// outcome other than the value alone: an exception, or for the subrole, a minimized window or
+    /// a hidden application.
     struct Outcome: Equatable {
         let criterion: String
         let value: String
@@ -56,10 +58,13 @@ enum WindowManagementCriteria {
             role = Outcome(criterion: "role", value: "unreadable", passes: false)
         }
 
-        // Some applications report AXDialog for minimized windows, so their subrole is not
-        // checked. A missing or unreadable subrole passes.
+        // Some applications report AXDialog for minimized windows, and for any window while they
+        // are hidden, so the subrole of those is not checked. A missing or unreadable subrole passes.
         let isStandardSubrole = facts.subrole.map { $0 == kAXStandardWindowSubrole as String } ?? true
-        let subroleNote = isStandardSubrole ? nil : facts.isMinimized ? "minimized" : managesNonStandard ? "exception" : nil
+        let subroleNote = isStandardSubrole ? nil
+            : facts.isMinimized ? "minimized"
+            : facts.isApplicationHidden ? "hidden"
+            : managesNonStandard ? "exception" : nil
         let subrole = Outcome(
             criterion: "subrole",
             value: facts.subrole ?? "none",

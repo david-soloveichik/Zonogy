@@ -46,6 +46,9 @@ extension AppController {
         reason: String,
         focusAfterPlacement: Bool = false
     ) {
+        // The window can read unminimized before macOS announces the restore, so a pending
+        // minimize check (from a quick Cmd-H, say) would minimize it again.
+        cancelPendingMinimization(windowId: managed.windowId)
         if focusAfterPlacement {
             pendingExplicitUnminimizeFocusWindowIds.insert(managed.windowId)
             // Only in this case, to be cautious: activating Zonogy before every unminimize could have

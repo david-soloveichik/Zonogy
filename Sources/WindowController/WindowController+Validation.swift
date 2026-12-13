@@ -42,7 +42,8 @@ extension WindowController {
         pid: pid_t,
         cgWindowId: CGWindowID
     ) -> ManagementCriteriaResult {
-        let bundleId = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
+        let application = NSRunningApplication(processIdentifier: pid)
+        let bundleId = application?.bundleIdentifier
         let context = "Management criteria for CGWindowID \(cgWindowId), pid \(pid) (\(bundleId ?? "no bundle identifier"))"
 
         var valuesArray: CFArray?
@@ -63,7 +64,8 @@ extension WindowController {
             isMinimized: (values[3] as? NSNumber)?.boolValue ?? false,
             isMovable: settableStatus == .success && isPositionSettable.boolValue,
             zoomButton: zoomButtonState(values[5], requiresEnabled: rule?.requireActiveZoomButton == true),
-            height: Self.size(from: values[4])?.height
+            height: Self.size(from: values[4])?.height,
+            isApplicationHidden: application?.isHidden == true
         )
 
         let outcomes = WindowManagementCriteria.evaluate(facts, exceptions: rule)

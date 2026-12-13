@@ -61,7 +61,7 @@ Zonogy has two different ways of referring to a “display”, and mixing them c
 
 We manage a window if it passes **all** of the following conditions (see `winmanmon` source code for how it collects this information):
 
-- **Role: AXWindow** and, if the window is unminimized, **Subrole: AXStandardWindow** (ONLY AXStandardWindow; NOT AXDialogSubrole or any other subrole). (We do not perform the subrole check for minimized windows because some applications report them as AXDialogSubrole; see "Accessibility API Workarounds" below.) Apps whose windows report non-standard roles or subroles can opt in to management via `manageNonStandardWindows` (see Configuration below).
+- **Role: AXWindow** and, if the window is unminimized and its application is not hidden, **Subrole: AXStandardWindow** (ONLY AXStandardWindow; NOT AXDialogSubrole or any other subrole). (We do not perform the subrole check for minimized windows, or for windows of hidden applications, because some applications report them as AXDialogSubrole; see "Accessibility API Workarounds" below.) Apps whose windows report non-standard roles or subroles can opt in to management via `manageNonStandardWindows` (see Configuration below).
 - **Title: any** (empty titles are allowed by default; apps can opt out via `disallowEmptyTitleWindows`)
 - **isMovable: T** (window position can be modified)
 - **hasZoom: T** (window has a zoom button)
@@ -366,7 +366,9 @@ Pressing Control-Cmd-M performs a cursor-targeted action:
 
 ### Application Hide
 
-When an app is hidden (via MacOS's Cmd-H or any hide action), treat every currently unminimized managed window of that app as if it were minimized by the user. This means the same downstream behavior should occur. Implementation-wise, we achieve this by observing application hide notification and immediately unhiding the app and automatically minimizing its windows.
+When an app is hidden (via MacOS's Cmd-H or any hide action), treat every currently unminimized managed window of that app as if it were minimized by the user. This means the same downstream behavior should occur. Zonogy minimizes these windows while the app is hidden (unhiding it first would show them for a moment), then unhides the app after [checking the minimizes](SPECIFICATION-IMPLEMENTATION.md#retry-mechanisms-tied-to-accessibility), so the app does not stay hidden.
+
+Zonogy treats an app it finds hidden the same way: at startup, and when an unminimized window of a hidden app first appears (in an app launched hidden, for example).
 
 ### Startup
 

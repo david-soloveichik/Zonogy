@@ -214,20 +214,9 @@ extension AppController {
             Logger.debug(
                 "External drop clearing occupant window \(managed.windowId) from zone \(zoneKey.index) on screen \(screenIndex)"
             )
-            let manualResizeState = performProgrammaticMinimizeCleanup(
-                managed,
-                minimizeReason: reason,
-                cleanupReason: reason,
-                retarget: false
-            )
+            performProgrammaticMinimizeCleanup(managed, reason: reason, retarget: false)
             syncWindowsToZones()
-            scheduleMinimizeVerification(
-                windowId: managed.windowId,
-                emptiedZoneKey: zoneKey,
-                minimizeReason: reason,
-                cleanupReason: reason,
-                manualResizeState: manualResizeState
-            )
+            scheduleMinimizeVerification(windowId: managed.windowId, reason: reason)
         }
 
         targetedZoneManager.setTargetedZone(zoneKey, reason: reason)

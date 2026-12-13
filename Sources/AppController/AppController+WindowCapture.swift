@@ -38,6 +38,12 @@ extension AppController: WindowCapturePipelineDelegate {
         if shouldIgnoreDueToSleepWake(event: "didCaptureExternalWindow(\(window.windowId))") {
             return
         }
+        // A window of a hidden application (launched hidden, say) is minimized rather than placed.
+        // Requested at once, the minimize also keeps a recovery pass from placing the window.
+        if let application = NSRunningApplication(processIdentifier: window.backing.pid), application.isHidden {
+            handleApplicationHidden(application)
+            return
+        }
         if handleCapturedWindowForUnmanagedWindowEdgeDrag(window) {
             return
         }

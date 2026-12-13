@@ -204,14 +204,15 @@ extension AppController {
         }
 
         suppressNextEvents(for: [managed.windowId], events: [.miniaturized], timeout: suppressTimeout, reason: reason)
+        // Dropped here rather than by the suppressed notification (see `windowDidMiniaturize`).
+        pendingExplicitUnminimizeFocusWindowIds.remove(managed.windowId)
         minimizeLoopGuard.recordProgrammaticMinimize(windowId: managed.windowId)
         windowController.minimizeWindow(managed)
     }
 
     internal func bulkProgrammaticMinimize(
         _ windows: [ManagedWindow],
-        minimizeReason: String,
-        cleanupReason: String,
+        reason: String,
         assignmentCleanup: (ManagedWindow) -> Void
     ) {
         var uniqueWindows: [ManagedWindow] = []
@@ -224,20 +225,9 @@ extension AppController {
             return
         }
 
-        let manualResizeStates = Dictionary(
-            uniqueKeysWithValues: uniqueWindows.map { managed in
-                (
-                    managed.windowId,
-                    ManualResizeCleanupState(
-                        wasDetached: manualResizeDetachedWindowIds.contains(managed.windowId),
-                        rememberedSize: rememberedManualResizeSizesByWindowId[managed.windowId]
-                    )
-                )
-            }
-        )
-
         let windowIds = uniqueWindows.map(\.windowId)
-        suppressNextEvents(for: windowIds, events: [.miniaturized], reason: minimizeReason)
+        suppressNextEvents(for: windowIds, events: [.miniaturized], reason: reason)
+        pendingExplicitUnminimizeFocusWindowIds.subtract(windowIds)
 
         for managed in uniqueWindows {
             windowController.minimizeWindow(managed)
@@ -248,31 +238,17 @@ extension AppController {
         }
 
         for managed in uniqueWindows {
-            scheduleMinimizeVerification(
-                windowId: managed.windowId,
-                emptiedZoneKey: nil,
-                minimizeReason: minimizeReason,
-                cleanupReason: cleanupReason,
-                manualResizeState: manualResizeStates[managed.windowId]
-                    ?? ManualResizeCleanupState(wasDetached: false, rememberedSize: nil)
-            )
+            scheduleMinimizeVerification(windowId: managed.windowId, reason: reason)
         }
     }
 
-    @discardableResult
     internal func performProgrammaticMinimizeCleanup(
         _ managed: ManagedWindow,
-        minimizeReason: String,
-        cleanupReason: String,
+        reason: String,
         retarget: Bool = true
-    ) -> ManualResizeCleanupState {
-        let cleanupState = ManualResizeCleanupState(
-            wasDetached: manualResizeDetachedWindowIds.contains(managed.windowId),
-            rememberedSize: rememberedManualResizeSizesByWindowId[managed.windowId]
-        )
-        minimizeWindowProgrammatically(managed, reason: minimizeReason)
-        removeWindowFromAllZones(windowId: managed.windowId, reason: cleanupReason, retarget: retarget)
-        return cleanupState
+    ) {
+        minimizeWindowProgrammatically(managed, reason: reason)
+        removeWindowFromAllZones(windowId: managed.windowId, reason: reason, retarget: retarget)
     }
 
     internal func finalizeProgrammaticMinimize(windowId: Int, reason: String) {
@@ -282,28 +258,38 @@ extension AppController {
 
     internal func scheduleMinimizeVerification(
         windowId: Int,
-        emptiedZoneKey: ZoneKey?,
-        minimizeReason: String,
-        cleanupReason: String,
-        manualResizeState: ManualResizeCleanupState,
+        reason: String,
         attempt: Int = 1,
         delay: TimeInterval? = nil
     ) {
         let delay = delay ?? (attempt == 1 ? 0.12 : 0.2)
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+        let pid = windowController.window(withId: windowId)?.backing.pid
+        let verification = DispatchWorkItem { [weak self] in
             guard let self = self else { return }
+            self.pendingMinimizeVerifications[windowId] = nil
             guard !self.sleepWakeProtectionActive else {
-                Logger.debug("Minimize verification skipped for window \(windowId) because sleep/wake protection is active (reason: \(cleanupReason))")
+                Logger.debug("Minimize verification skipped for window \(windowId) because sleep/wake protection is active (reason: \(reason))")
+                // An application hidden meanwhile still needs unhiding: wake handles it as hidden then.
+                if let pid {
+                    self.applicationsHiddenDuringProtection.insert(pid)
+                }
                 return
             }
+            // Whatever this check concludes, a hidden application may now have no check pending
+            // (one this check schedules counts).
+            defer {
+                if let pid {
+                    self.unhideOnceMinimized(pid: pid)
+                }
+            }
             guard let managed = self.windowController.window(withId: windowId) else {
-                Logger.debug("Minimize verification: window \(windowId) no longer tracked (reason: \(cleanupReason))")
+                Logger.debug("Minimize verification: window \(windowId) no longer tracked (reason: \(reason))")
                 return
             }
             // Placed in a zone again since (restored, for one): nothing is left to verify, and a
-            // retry or rollback would undo the newer placement.
+            // retry or a second placement would undo the newer one.
             guard !managed.isPlacedInZone else {
-                Logger.debug("Minimize verification: window \(windowId) was placed again; stopping (reason: \(cleanupReason))")
+                Logger.debug("Minimize verification: window \(windowId) was placed again; stopping (reason: \(reason))")
                 return
             }
 
@@ -311,26 +297,24 @@ extension AppController {
             let isMinimized = managed.isMinimizedPerAccessibility
             Logger.debug(
                 "Minimize verification attempt \(attempt) for window \(windowId) (\(pidDescription)), " +
-                "isMinimized=\(isMinimized) (reason: \(cleanupReason))"
+                "isMinimized=\(isMinimized) (reason: \(reason))"
             )
 
             if isMinimized {
                 Logger.debug("Minimize verification succeeded for window \(windowId) on attempt \(attempt)")
-                self.finalizeProgrammaticMinimize(windowId: windowId, reason: cleanupReason)
+                self.finalizeProgrammaticMinimize(windowId: windowId, reason: reason)
                 return
             }
 
             // An application not answering cannot say whether the window minimized (the minimize
-            // still went to it; see `AXCall.setAttributeEvenIfUnavailable`): check again at the
-            // pace of its availability check, without using up the attempt.
-            if AXUnavailableApps.contains(managed.backing.pid) {
-                Logger.debug("Minimize verification for window \(windowId): its application is not answering; checking again (reason: \(cleanupReason))")
+            // still went to it; see `AXCall.setAttributeEvenIfUnavailable`), and a minimize the
+            // loop guard deferred has not been sent yet: check again at the pace of the
+            // availability check, without using up the attempt.
+            if AXUnavailableApps.contains(managed.backing.pid) || self.deferredMinimizationCoordinator.isPending(windowId: windowId) {
+                Logger.debug("Minimize verification for window \(windowId): its application is not answering, or its minimize is deferred; checking again (reason: \(reason))")
                 self.scheduleMinimizeVerification(
                     windowId: windowId,
-                    emptiedZoneKey: emptiedZoneKey,
-                    minimizeReason: minimizeReason,
-                    cleanupReason: cleanupReason,
-                    manualResizeState: manualResizeState,
+                    reason: reason,
                     attempt: attempt,
                     delay: AXUnavailableApps.checkIntervalSeconds
                 )
@@ -338,57 +322,38 @@ extension AppController {
             }
 
             if attempt == 1 {
-                Logger.debug("Minimize verification failed for window \(windowId); retrying (reason: \(cleanupReason))")
-                self.minimizeWindowProgrammatically(managed, reason: minimizeReason)
-                self.scheduleMinimizeVerification(
-                    windowId: windowId,
-                    emptiedZoneKey: emptiedZoneKey,
-                    minimizeReason: minimizeReason,
-                    cleanupReason: cleanupReason,
-                    manualResizeState: manualResizeState,
-                    attempt: 2
-                )
+                Logger.debug("Minimize verification failed for window \(windowId); retrying (reason: \(reason))")
+                self.minimizeWindowProgrammatically(managed, reason: reason)
+                self.scheduleMinimizeVerification(windowId: windowId, reason: reason, attempt: 2)
                 return
             }
 
-            self.rollbackFailedProgrammaticMinimize(
-                managed,
-                emptiedZoneKey: emptiedZoneKey,
-                cleanupReason: cleanupReason,
-                manualResizeState: manualResizeState
-            )
+            self.placeWindowThatDidNotMinimize(managed, reason: reason)
         }
+        // A restore Zonogy requests cancels the check (`cancelPendingMinimization`): the window can
+        // read unminimized before its placement, and a retry then would minimize it again.
+        pendingMinimizeVerifications.updateValue(verification, forKey: windowId)?.cancel()
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: verification)
     }
 
-    private func rollbackFailedProgrammaticMinimize(
-        _ managed: ManagedWindow,
-        emptiedZoneKey: ZoneKey?,
-        cleanupReason: String,
-        manualResizeState: ManualResizeCleanupState
-    ) {
+    /// A window still on screen after the retry is placed as if it had just been unminimized, so
+    /// that, like any other window on screen, it occupies a zone.
+    private func placeWindowThatDidNotMinimize(_ managed: ManagedWindow, reason: String) {
         guard !managed.isMinimizedPerAccessibility else {
-            finalizeProgrammaticMinimize(windowId: managed.windowId, reason: cleanupReason)
+            finalizeProgrammaticMinimize(windowId: managed.windowId, reason: reason)
             return
         }
 
-        if let rememberedSize = manualResizeState.rememberedSize {
-            rememberedManualResizeSizesByWindowId[managed.windowId] = rememberedSize
-        }
-
-        if manualResizeState.wasDetached {
-            manualResizeDetachedWindowIds.insert(managed.windowId)
-        }
-
-        guard let key = emptiedZoneKey else {
-            Logger.debug("Minimize rollback: window \(managed.windowId) has no prior zone (reason: \(cleanupReason))")
+        // Not minimized after all: drop any just-dismissed mark (an application hide sets one), so
+        // CmdTab's initial selection does not skip the window.
+        recentUserMinimizeTracker.clearMark(windowId: managed.windowId)
+        // macOS controls a full-screen window's frame, so no zone can hold it.
+        guard !isTrackedFullScreenWindow(managed) else {
+            Logger.debug("Minimize verification: full-screen window \(managed.windowId) did not minimize; leaving it as it is (reason: \(reason))")
             return
         }
-
-        let screenIndex = screenContextStore.loggingIndex(for: key.screenId)
-        Logger.debug(
-            "Minimize rollback: restoring window \(managed.windowId) to zone \(key.index) on screen \(screenIndex) (reason: \(cleanupReason))"
-        )
-        windowPlacementManager.placeWindow(managed, into: key, reason: "\(cleanupReason)-rollback")
+        Logger.debug("Minimize verification: window \(managed.windowId) did not minimize; placing it as if unminimized (reason: \(reason))")
+        windowPlacementManager.placeNewWindow(managed)
     }
 
     // Protocol convenience overload (no duration parameter)

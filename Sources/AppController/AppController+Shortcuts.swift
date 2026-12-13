@@ -298,11 +298,7 @@ extension AppController {
             windowsToMinimize.append(managed)
         }
 
-        bulkProgrammaticMinimize(
-            windowsToMinimize,
-            minimizeReason: "collapse-to-one-zone",
-            cleanupReason: "collapse-to-one-zone"
-        ) { managed in
+        bulkProgrammaticMinimize(windowsToMinimize, reason: "collapse-to-one-zone") { managed in
             clearManagedWindowZone(managed)
         }
 
@@ -405,11 +401,7 @@ extension AppController {
         context.zoneController.replaceZones(withOccupants: [nil])
 
         let windowsToMinimize: [ManagedWindow] = plan.removedWindowIds.compactMap { windowController.window(withId: $0) }
-        bulkProgrammaticMinimize(
-            windowsToMinimize,
-            minimizeReason: reason,
-            cleanupReason: reason
-        ) { managed in
+        bulkProgrammaticMinimize(windowsToMinimize, reason: reason) { managed in
             clearManagedWindowZone(managed)
         }
 

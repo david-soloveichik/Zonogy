@@ -297,8 +297,8 @@ extension AppController: WindowControllerDelegate, ValidationRetryManagerDelegat
     // MARK: - Minimize and restore
 
     func windowDidMiniaturize(windowId: Int) {
-        pendingExplicitUnminimizeFocusWindowIds.remove(windowId)
         if shouldIgnoreDueToSleepWake(event: "windowDidMiniaturize(\(windowId))") {
+            pendingExplicitUnminimizeFocusWindowIds.remove(windowId)
             return
         }
         Logger.debug("Window \(windowId) did miniaturize")
@@ -312,9 +312,12 @@ extension AppController: WindowControllerDelegate, ValidationRetryManagerDelegat
         let managed = windowController.window(withId: windowId)
 
         if let managed, isEventSuppressed(windowId: managed.windowId, event: .miniaturized) {
+            // Zonogy's own minimize request already dropped any pending focus request. A restore
+            // requested since (a quick Cmd-H then Cmd-Tab) has made a new one, which must survive.
             Logger.debug("Miniaturize notification suppressed for window \(managed.windowId)")
             return
         }
+        pendingExplicitUnminimizeFocusWindowIds.remove(windowId)
 
         // An unsuppressed miniaturize is a user minimize (Zonogy's own minimizes via the
         // shortcuts also land here, refreshing their marks; suppressed programmatic ones

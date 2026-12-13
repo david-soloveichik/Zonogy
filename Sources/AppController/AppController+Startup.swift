@@ -31,6 +31,11 @@ extension AppController {
             }
 
             let windows = captureWindows(for: application, notifyDelegate: false, allowExisting: false)
+            // A hidden application's windows are minimized rather than placed (see `handleApplicationHidden`).
+            if application.isHidden {
+                handleApplicationHidden(application)
+                continue
+            }
             for window in windows {
                 // Skip minimized windows from zone placement - they're tracked for the launcher
                 // but shouldn't be placed into zones during startup.

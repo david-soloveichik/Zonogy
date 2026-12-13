@@ -51,6 +51,11 @@ extension AppController {
 
     func cancelPendingMinimization(windowId: Int) {
         deferredMinimizationCoordinator.cancel(windowId: windowId)
+        guard let verification = pendingMinimizeVerifications.removeValue(forKey: windowId) else { return }
+        verification.cancel()
+        if let pid = windowController.window(withId: windowId)?.backing.pid {
+            unhideOnceMinimized(pid: pid)
+        }
     }
 
     func queueDeferredMinimization(windowId: Int, reason: String) {

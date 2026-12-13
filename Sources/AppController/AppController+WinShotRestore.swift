@@ -347,13 +347,7 @@ extension AppController {
         // Verify minimization took effect. Some apps like Word seem to sometimes auto-activate
         // sibling windows when one is minimized, which can cancel a rapid-fire minimize.
         for window in windows {
-            scheduleMinimizeVerification(
-                windowId: window.windowId,
-                emptiedZoneKey: nil,
-                minimizeReason: "winshot-restore",
-                cleanupReason: "winshot-restore",
-                manualResizeState: ManualResizeCleanupState(wasDetached: false, rememberedSize: nil)
-            )
+            scheduleMinimizeVerification(windowId: window.windowId, reason: "winshot-restore")
         }
     }
 

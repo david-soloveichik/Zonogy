@@ -243,8 +243,8 @@ extension AppController {
         !sleepWakeProtectionActive && !enterLoginWindowProtectionIfFrontmost(reason: "wake-catch-up")
     }
 
-    /// Before capture: an application whose hide protection ignored, and that is still hidden, gets
-    /// the usual hide handling, so its windows are not placed (possibly displacing others) only to
+    /// Before capture: an application whose hide protection ignored (or whose minimize checks it cut
+    /// short), and that is still hidden, gets the usual hide handling, so its windows are not placed (possibly displacing others) only to
     /// be minimized. Applications hidden otherwise (launched hidden, say) are left alone. An
     /// application none of whose windows has been captured yet keeps its record for a later pass:
     /// the hide handling acts on captured windows.

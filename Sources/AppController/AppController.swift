@@ -22,10 +22,6 @@ class AppController: NSObject,
         var attempt: Int
         var workItem: DispatchWorkItem?
     }
-    struct ManualResizeCleanupState {
-        let wasDetached: Bool
-        let rememberedSize: CGSize?
-    }
     struct UnmanagedWindowEdgeDragState {
         let elementKey: AccessibilityElementKey
         let pid: pid_t
@@ -257,7 +253,8 @@ class AppController: NSObject,
     internal var pendingRecaptureWorkItems: [String: DispatchWorkItem] = [:]
     /// How soon a postponed recapture pass (mouse button held, display change pending) tries again.
     internal let recapturePostponeRetryInterval: TimeInterval = 0.5
-    /// Applications whose hide sleep/wake protection ignored; handled after wake if still hidden.
+    /// Applications whose hide sleep/wake protection ignored, or whose minimize checks it cut short;
+    /// handled after wake if still hidden.
     internal var applicationsHiddenDuringProtection: Set<pid_t> = []
     /// Set at wake: the first recapture pass then handles the frontmost application as activated.
     internal var wakeActivationCatchUpPending = false
@@ -391,6 +388,9 @@ class AppController: NSObject,
     /// Minimized windows explicitly selected or dropped by the user should become frontmost
     /// after the deminiaturize path finishes placement or native-tab adoption.
     internal var pendingExplicitUnminimizeFocusWindowIds: Set<Int> = []
+    /// Scheduled checks that programmatic minimizes took effect, by window, so a restore Zonogy
+    /// requests can cancel the check before macOS announces either change.
+    internal var pendingMinimizeVerifications: [Int: DispatchWorkItem] = [:]
 
     // Computed property for backward compatibility
     internal var targetedZoneKey: ZoneKey? {

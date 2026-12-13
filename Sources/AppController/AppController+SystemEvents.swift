@@ -210,67 +210,65 @@ extension AppController {
         handleApplicationHidden(application)
     }
 
-    /// Zonogy converts hiding a managed application into minimizing its placed windows (the
-    /// application is unhidden). Also run after wake for applications hidden during protection.
+    /// Zonogy converts hiding a managed application into minimizing its windows, and does not leave
+    /// the application hidden: it minimizes the windows while the application is hidden (unhiding it
+    /// first would show them for a moment), then unhides it (`unhideOnceMinimized`). Also run for an
+    /// application found hidden: after wake, at startup, and when one of its windows is captured.
     internal func handleApplicationHidden(_ application: NSRunningApplication) {
         let pid = application.processIdentifier
-
-        var hasManagedWindows = false
-        var windowsToMinimize: [(ManagedWindow, ZoneKey?)] = []
-
-        for window in windowController.allWindows {
-            guard window.backing.pid == pid else {
-                continue
-            }
-
-            hasManagedWindows = true
-            if window.isPlacedInZone {
-                windowsToMinimize.append((window, zoneKey(forManagedWindow: window)))
-            }
-        }
-
-        // Only intercept hide for apps Zonogy manages
-        guard hasManagedWindows else {
-            // Let the hide happen normally for unmanaged apps
+        let windows = windowController.allWindows.filter { $0.backing.pid == pid }
+        // An application without managed windows keeps its hide.
+        guard !windows.isEmpty else {
             handleApplicationStateChange(application)
             return
         }
 
-        Logger.debug("Intercepting hide for \(application.localizedName ?? "Unknown") (pid \(pid))")
-
-        // Unhide the app immediately - we convert hide to minimize
-        application.unhide()
-
-        if windowsToMinimize.isEmpty {
-            Logger.debug("No unminimized windows to minimize for hidden app (pid \(pid))")
-        } else {
-            // Minimize all collected windows with proper cleanup
-            for (window, emptiedZoneKey) in windowsToMinimize {
-                // Hiding an app is a user dismissal of its windows: give them the same
-                // CmdTab just-minimized skip as a direct minimize (the programmatic
-                // minimize below suppresses the notification that would otherwise mark).
-                recentUserMinimizeTracker.recordUserMinimize(windowId: window.windowId)
-                let manualResizeState = performProgrammaticMinimizeCleanup(
-                    window,
-                    minimizeReason: "hide-to-minimize",
-                    cleanupReason: "hide-to-minimize",
-                    retarget: true
-                )
-                scheduleMinimizeVerification(
-                    windowId: window.windowId,
-                    emptiedZoneKey: emptiedZoneKey,
-                    minimizeReason: "hide-to-minimize",
-                    cleanupReason: "hide-to-minimize",
-                    manualResizeState: manualResizeState
-                )
-            }
-
+        // Every unminimized window not already being minimized: placed ones, and ones not yet placed
+        // (at startup, say).
+        let windowsToMinimize = windows.filter { window in
+            pendingMinimizeVerifications[window.windowId] == nil
+                && (window.isPlacedInZone || !window.isMinimizedPerAccessibility)
+        }
+        let emptiesZones = windowsToMinimize.contains { $0.isPlacedInZone }
+        if !windowsToMinimize.isEmpty {
+            Logger.debug(
+                "Minimizing \(windowsToMinimize.count) window(s) of hidden application \(application.localizedName ?? "Unknown") (pid \(pid))"
+            )
+        }
+        for window in windowsToMinimize {
+            // Hiding an app is a user dismissal of its windows: give them the same
+            // CmdTab just-minimized skip as a direct minimize (the programmatic
+            // minimize below suppresses the notification that would otherwise mark).
+            recentUserMinimizeTracker.recordUserMinimize(windowId: window.windowId)
+            performProgrammaticMinimizeCleanup(window, reason: "hide-to-minimize", retarget: true)
+            scheduleMinimizeVerification(windowId: window.windowId, reason: "hide-to-minimize")
+        }
+        if emptiesZones {
             syncWindowsToZones()
-            Logger.debug("Converted hide to minimize for \(windowsToMinimize.count) window(s)")
         }
 
-        // Still run destroyed-window validation (the original hide handler behavior)
+        // At once when nothing needed minimizing.
+        unhideOnceMinimized(pid: pid)
+        // Destroyed-window validation, as after a deactivation.
         handleApplicationStateChange(application)
+    }
+
+    /// The last step of `handleApplicationHidden`: unhides a hidden application once none of its
+    /// windows has a minimize check pending. Unhiding before the minimizes take effect would bring
+    /// the windows back. A managed application left hidden would trouble the rest of Zonogy: raising
+    /// any one of its windows, for one, brings back all of them.
+    internal func unhideOnceMinimized(pid: pid_t) {
+        guard let application = NSRunningApplication(processIdentifier: pid), application.isHidden,
+              // An application left without managed windows keeps its hide, as in `handleApplicationHidden`.
+              windowController.allWindows.contains(where: { $0.backing.pid == pid }) else {
+            return
+        }
+        let hasPendingCheck = pendingMinimizeVerifications.keys.contains {
+            windowController.window(withId: $0)?.backing.pid == pid
+        }
+        guard !hasPendingCheck else { return }
+        Logger.debug("Unhiding \(application.localizedName ?? "Unknown") (pid \(pid)): no minimize of its windows is pending")
+        application.unhide()
     }
 
     func systemEventMonitor(_ monitor: SystemEventMonitor, didTerminate application: TerminatedApplication) {

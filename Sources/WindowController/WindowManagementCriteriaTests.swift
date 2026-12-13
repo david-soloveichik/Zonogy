@@ -70,6 +70,14 @@ enum WindowManagementCriteriaTests {
         check(failing(with { $0.role = "AXUnknown"; $0.subrole = dialog; $0.isMinimized = true }) == ["role"],
                "a minimized window should still have its role checked")
 
+        // So does a window of a hidden application.
+        let hiddenDialog = with { $0.subrole = dialog; $0.isApplicationHidden = true }
+        check(failing(hiddenDialog).isEmpty, "a hidden application's window should skip the subrole check")
+        check(WindowManagementCriteria.evaluate(hiddenDialog, exceptions: nil)[1].note == "hidden",
+               "a subrole check skipped for a hidden application should be noted")
+        check(failing(with { $0.subrole = dialog; $0.isApplicationHidden = true; $0.zoomButton = .none }) == ["zoom button"],
+               "a hidden application's window should still meet the other criteria")
+
         // Title: empty titles pass unless disallowed; excluded titles fail.
         check(failing(with { $0.title = "" }).isEmpty, "an empty title should pass by default")
         check(failing(with { $0.title = "" }, rule(disallowEmptyTitleWindows: true)) == ["title"],
