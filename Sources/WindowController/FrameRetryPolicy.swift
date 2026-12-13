@@ -35,27 +35,14 @@ enum FrameRetryPolicy {
     ///   - displayBounds: the target display's bounds.
     ///   All frames are in the target display's local coordinates.
     static func acceptedWriteIsConclusive(startFrame: CGRect?, finalFrame: CGRect?, target: CGRect, displayBounds: CGRect) -> Bool {
-        if let finalFrame, roughlyEqual(finalFrame, target) {
+        if let finalFrame, framesRoughlyEqual(finalFrame, target) {
             return true
         }
         guard let startFrame else {
             return false
         }
         // A window that started at the target origin was resized in place, not moved.
-        return roughlyEqual(startFrame.origin, target.origin)
+        return originsRoughlyEqual(startFrame.origin, target.origin)
             || displayBounds.contains(CGPoint(x: startFrame.midX, y: startFrame.midY))
-    }
-
-    /// The tolerance of WindowController's frame comparisons.
-    private static let tolerance: CGFloat = 2
-
-    private static func roughlyEqual(_ lhs: CGPoint, _ rhs: CGPoint) -> Bool {
-        abs(lhs.x - rhs.x) <= tolerance && abs(lhs.y - rhs.y) <= tolerance
-    }
-
-    private static func roughlyEqual(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
-        roughlyEqual(lhs.origin, rhs.origin)
-            && abs(lhs.width - rhs.width) <= tolerance
-            && abs(lhs.height - rhs.height) <= tolerance
     }
 }

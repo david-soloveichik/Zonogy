@@ -17,6 +17,7 @@ enum GuardrailTests {
         ManualDragGatePolicyTests.run,
         CoordinateConversionTests.run,
         FrameRetryPolicyTests.run,
+        FrameRestoreWatchTests.run,
         ZoneLayoutTests.run,
         ZoneResizeHandleGeometryTests.run,
         ZoneResizeHandleVisibilityPolicyTests.run,

@@ -41,12 +41,8 @@ enum WindowSelfResizePolicyTests {
         let onInnerControl = CGPoint(x: 400, y: 450)
         func isUserResize(cursor: CGPoint, buttonDown: Bool, secondsSinceUp: TimeInterval) -> Bool {
             WindowResizeHeuristics.isLikelyUserEdgeDragResize(
-                cursorPoint: cursor,
-                windowFrame: frame,
-                edgeProximity: 6,
-                leftMouseButtonDown: buttonDown,
-                secondsSinceLeftMouseUp: secondsSinceUp,
-                mouseUpGrace: 0.35
+                mouse: .init(location: cursor, isLeftButtonDown: buttonDown, secondsSinceLeftButtonUp: secondsSinceUp),
+                cocoaFrame: frame
             )
         }
 

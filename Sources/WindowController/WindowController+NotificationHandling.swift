@@ -129,13 +129,13 @@ extension WindowController {
 
         case axMiniaturizedNotification:
             Logger.debug("External window \(managed.windowId) minimized")
-            managed.preMinimizeFrame = managed.cachedFrame
+            managed.backing.frameRestoreWatch = managed.cachedFrame.map { .minimized(frame: $0) } ?? .inactive
             managed.awaitsUnminimizePlacement = false
             delegate?.windowDidMiniaturize(windowId: managed.windowId)
 
         case axDeminiaturizedNotification:
             Logger.debug("External window \(managed.windowId) deminiaturized")
-            managed.unminimizedAt = Date()
+            managed.backing.frameRestoreWatch.didUnminimize(at: Date())
             // The moves and resizes of a pre-positioned window can all arrive while they are ignored
             // (see isProgrammaticUpdateOfUnplacedWindow), so remember the restored frame now.
             recordCachedFrame(for: managed)
@@ -534,29 +534,41 @@ extension WindowController {
         programmaticUpdateWindowIds.contains(managed.windowId) && !managed.isPlacedInZone
     }
 
-    /// Some applications (Adobe Illustrator, for one) disregard frame changes made while a window
-    /// is minimized and, shortly after it is unminimized, move it back to the frame it had when
-    /// minimized, often while the window is still marked as Zonogy's own update. If a placed
-    /// window arrives at that frame soon after its unminimize although Zonogy asked for another,
-    /// move it back to the requested frame, once (a window that cannot shrink to its zone can land
-    /// at its old frame by itself), rather than ignoring the change or taking it for the user's.
-    /// `frame` is the window's fresh accessibility frame. Returns true when moving the window back.
-    private func undoReturnToPreMinimizeFrame(_ managed: ManagedWindow, frame: CGRect?) -> Bool {
-        guard managed.isPlacedInZone,
-              let unminimizedAt = managed.unminimizedAt,
-              Date().timeIntervalSince(unminimizedAt) < Self.preMinimizeFrameWatchWindow,
-              let preMinimizeFrame = managed.preMinimizeFrame,
+    /// An application can undo placement while its window is still marked as Zonogy's own
+    /// update. Check before suppressing notifications and use the latest target, including
+    /// any ActiveFit shift.
+    private func undoFrameRestore(
+        _ managed: ManagedWindow,
+        frame: CGRect,
+        previousFrame: CGRect?,
+        mouse: MouseButtons.Snapshot
+    ) -> Bool {
+        guard managed.backing.frameRestoreWatch.isWatching, managed.isPlacedInZone,
               let requestedFrame = managed.requestedFrame,
-              let frame,
-              framesRoughlyEqual(frame, preMinimizeFrame),
-              !framesRoughlyEqual(frame, requestedFrame) else {
+              let screenId = managed.screenDisplayId,
+              let screen = delegate?.screenDescriptor(for: screenId) else {
             return false
         }
-        managed.preMinimizeFrame = nil
-        Logger.debug("External window \(managed.windowId) returned to its pre-minimize frame \(frame); moving it back to \(requestedFrame)")
-        if let screenId = managed.screenDisplayId, let screen = delegate?.screenDescriptor(for: screenId) {
-            moveWindow(managed, to: screen.accessibilityToScreen(requestedFrame), on: screen)
+
+        // An edge resize can also arrive as a move, particularly from the left or top edge.
+        let cocoaFrame = CoordinateConversion.accessibilityToCocoa(accessibilityFrame: frame, primaryScreenBounds: primaryScreenBounds)
+        let userGesture = currentDraggingWindowId == managed.windowId
+            || WindowResizeHeuristics.isLikelyUserEdgeDragResize(mouse: mouse, cocoaFrame: cocoaFrame)
+        guard managed.backing.frameRestoreWatch.consumeRestore(
+            to: frame, from: previousFrame, requested: requestedFrame,
+            tiled: managed.zoneIndex != nil, userGesture: userGesture, now: Date()
+        ) else { return false }
+        // Finder opens a tab moved to a new window right over the window it left, so merging the
+        // tab back looks like a return to its opening frame. Handle a merge as one right away, even
+        // while Zonogy's own update still suppresses the notification that reports it.
+        let appElement = accessibilityWatcher.applicationElement(for: managed.backing.pid)
+        if collapseIfMergedAsNativeTab(managed, at: frame, appElement: appElement) {
+            return true
         }
+        Logger.debug("External window \(managed.windowId) returned to \(frame); moving it back to \(requestedFrame)")
+        moveWindow(managed, to: screen.accessibilityToScreen(requestedFrame), on: screen)
+        // A focus change may already have clipped the separator around the misplaced window.
+        delegate?.refreshResizeHandles()
         return true
     }
 
@@ -565,6 +577,8 @@ extension WindowController {
             Logger.debug("External window \(managed.windowId) moved (ignored programmatic update of a window in no zone)")
             return
         }
+        // Sample the pointer before a potentially slow frame read, as on resize.
+        let mouse = managed.backing.frameRestoreWatch.isWatching ? MouseButtons.snapshot() : nil
         // One frame read serves the cache, the log line, and the drag pipeline. Without it (the
         // application is not answering) there is nothing to act on.
         let previousFrame = managed.cachedFrame
@@ -572,7 +586,7 @@ extension WindowController {
             Logger.debug("External window \(managed.windowId) moved; frame unavailable, ignoring")
             return
         }
-        if undoReturnToPreMinimizeFrame(managed, frame: accessibilityFrame) {
+        if let mouse, undoFrameRestore(managed, frame: accessibilityFrame, previousFrame: previousFrame, mouse: mouse) {
             return
         }
         if programmaticUpdateWindowIds.contains(managed.windowId) {
@@ -608,6 +622,7 @@ extension WindowController {
         // time the frame arrives, the drag behind this resize may be over.
         let mouse = MouseButtons.snapshot()
         // One frame read serves the cache and every consumer below.
+        let previousFrame = managed.cachedFrame
         let accessibilityFrame = recordCachedFrame(for: managed)
         // Always check full-screen state on resize (even for programmatic updates of placed windows)
         // since entering/exiting full-screen fires resize notifications
@@ -618,7 +633,7 @@ extension WindowController {
             Logger.debug("External window \(managed.windowId) resized; frame unavailable, ignoring")
             return
         }
-        if undoReturnToPreMinimizeFrame(managed, frame: accessibilityFrame) {
+        if undoFrameRestore(managed, frame: accessibilityFrame, previousFrame: previousFrame, mouse: mouse) {
             return
         }
         guard !programmaticUpdateWindowIds.contains(managed.windowId) else {

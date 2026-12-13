@@ -130,14 +130,8 @@ extension AppController {
         // Judged by the pointer as it was when handling of this resize began: a held left button,
         // or a just-released one with the cursor at the window's border, means a user edge drag,
         // so keep Sticky Resize tracking updated.
-        let cursorPoint = descriptor.cocoaToScreen(CGRect(origin: mouse.location, size: .zero)).origin
         let isLikelyUserResize = WindowResizeHeuristics.isLikelyUserEdgeDragResize(
-            cursorPoint: cursorPoint,
-            windowFrame: reportedFrame,
-            edgeProximity: userResizeEdgeProximityThreshold,
-            leftMouseButtonDown: mouse.isLeftButtonDown,
-            secondsSinceLeftMouseUp: mouse.secondsSinceLeftButtonUp,
-            mouseUpGrace: userResizeMouseUpGraceInterval
+            mouse: mouse, cocoaFrame: descriptor.screenToCocoa(reportedFrame)
         )
         let action = WindowSelfResizePolicy.action(
             isAlreadyDetached: isAlreadyDetached,
@@ -170,6 +164,7 @@ extension AppController {
         }
 
         let screenIndex = screenContextStore.loggingIndex(for: screenId)
+        let cursorPoint = descriptor.cocoaToScreen(CGRect(origin: mouse.location, size: .zero)).origin
         Logger.debug(
             "Self-resize snap: moving window \(managed.windowId) to zone \(zone.index) on screen \(screenIndex) " +
             "(reported frame \(reportedFrame); before the frame read: cursor \(cursorPoint), " +

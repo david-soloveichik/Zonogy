@@ -16,19 +16,100 @@ extension WindowController {
             return nil
         }
 
-        let sourceIdentifier = source.externalIdentifier
         let sourceFrame = explicitSourceFrame ?? actualFrameInAccessibilityCoordinates(for: source)
         guard let sourceFrame, sourceFrame.width > 0, sourceFrame.height > 0 else {
             Logger.debug(
-                "Native tab merge: source window \(source.windowId) (pid \(sourceIdentifier.pid), CGWindowID \(sourceIdentifier.cgWindowId)) has no usable frame; cannot collapse (reason: \(reason))"
+                "Native tab merge: source window \(source.windowId) (pid \(source.backing.pid), CGWindowID \(source.backing.cgWindowId)) has no usable frame; cannot collapse (reason: \(reason))"
             )
             return nil
         }
 
+        guard let match = nativeTabMergeDestination(for: source, sourceFrame: sourceFrame) else {
+            return nil
+        }
+        collapse(source, at: sourceFrame, into: match, appElement: appElement, reason: reason)
+        return match.window
+    }
+
+    /// Collapses `source`, which just returned to an earlier frame, if that return is really a
+    /// merge into another window of its application as a native tab: it landed on a placed
+    /// sibling, and the two no longer both show on their own (the tab in the background has no
+    /// live WindowServer frame). Two windows that both still show are separate windows stacked at
+    /// one frame. Returns whether it collapsed.
+    internal func collapseIfMergedAsNativeTab(_ source: ManagedWindow, at frame: CGRect, appElement: AXUIElement) -> Bool {
+        guard !nativeTabHandlingDisabled,
+              let match = nativeTabMergeDestination(for: source, sourceFrame: frame),
+              !(showsOnItsOwn(source) && showsOnItsOwn(match.window)) else {
+            return false
+        }
+        collapse(source, at: frame, into: match, appElement: appElement, reason: "frame-restore")
+        return true
+    }
+
+    private func showsOnItsOwn(_ managed: ManagedWindow) -> Bool {
+        WindowServerWindowList.frame(for: managed.backing.cgWindowId, ownerPid: managed.backing.pid) != nil
+    }
+
+    /// The destination keeps its `windowId` and zone and switches to the source tab, which a drop
+    /// normally brings to the front, unless only the destination's tab still shows. The source is
+    /// removed, so its zone empties.
+    private func collapse(
+        _ source: ManagedWindow,
+        at sourceFrame: CGRect,
+        into match: (window: ManagedWindow, frame: CGRect),
+        appElement: AXUIElement,
+        reason: String
+    ) {
+        let sourceIdentifier = source.externalIdentifier
+        let destination = match.window
+        let sourceWindowId = source.windowId
+        let destinationWindowId = destination.windowId
+        let destinationPreviousIdentifier = destination.externalIdentifier
+        let sourceElement = source.backing.element
+
+        Logger.debug(
+            "Native tab merge: collapsing placed source window \(sourceWindowId) " +
+            "(pid \(sourceIdentifier.pid), CGWindowID \(sourceIdentifier.cgWindowId), frame \(sourceFrame)) " +
+            "into destination window \(destinationWindowId) " +
+            "(CGWindowID \(destinationPreviousIdentifier.cgWindowId), match frame \(match.frame), reason: \(reason))"
+        )
+
+        let followsSource = showsOnItsOwn(source) || !showsOnItsOwn(destination)
+        windowLastActiveTime.removeValue(forKey: sourceWindowId)
+        removeManagedWindowFromLiveTracking(source)
+        if followsSource {
+            replaceTrackedWindowBacking(
+                destination,
+                newElement: sourceElement,
+                newIdentifier: sourceIdentifier,
+                appElement: appElement
+            )
+        }
+        lastExternalMoveByWindowId[destinationWindowId] = Date()
+
+        delegate?.windowController(
+            self,
+            didCollapseNativeTabSourceWindow: sourceWindowId,
+            into: destinationWindowId
+        )
+
+        Logger.debug(
+            "Native tab merge: preserved destination window \(destinationWindowId) in its zone " +
+            "(pid \(sourceIdentifier.pid), CGWindowID \(destinationPreviousIdentifier.cgWindowId) -> \(destination.backing.cgWindowId)); " +
+            "removed source window \(sourceWindowId)"
+        )
+    }
+
+    /// The placed window of `source`'s application that `sourceFrame` lands on (see
+    /// `NativeTabReplacementPolicy.mergeDestinationCandidate`), with the frame it matched.
+    private func nativeTabMergeDestination(
+        for source: ManagedWindow,
+        sourceFrame: CGRect
+    ) -> (window: ManagedWindow, frame: CGRect)? {
         let candidates = windowRegistry.allWindows
             .filter {
                 $0.windowId != source.windowId &&
-                $0.backing.pid == sourceIdentifier.pid &&
+                $0.backing.pid == source.backing.pid &&
                 $0.isPlacedInZone
             }
             .compactMap { managed -> NativeTabReplacementPolicy.Candidate? in
@@ -45,50 +126,15 @@ extension WindowController {
             }
 
         guard let match = NativeTabReplacementPolicy.mergeDestinationCandidate(
-                  sourcePid: sourceIdentifier.pid,
-                  sourceCgWindowId: sourceIdentifier.cgWindowId,
+                  sourcePid: source.backing.pid,
+                  sourceCgWindowId: source.backing.cgWindowId,
                   sourceFrame: sourceFrame,
                   candidates: candidates
               ),
               let destination = windowRegistry.window(withId: match.windowId) else {
             return nil
         }
-
-        let sourceWindowId = source.windowId
-        let destinationWindowId = destination.windowId
-        let destinationPreviousIdentifier = destination.externalIdentifier
-        let sourceElement = source.backing.element
-
-        Logger.debug(
-            "Native tab merge: collapsing placed source window \(sourceWindowId) " +
-            "(pid \(sourceIdentifier.pid), CGWindowID \(sourceIdentifier.cgWindowId), frame \(sourceFrame)) " +
-            "into destination window \(destinationWindowId) " +
-            "(CGWindowID \(destinationPreviousIdentifier.cgWindowId), match frame \(match.frame), reason: \(reason))"
-        )
-
-        windowLastActiveTime.removeValue(forKey: sourceWindowId)
-        removeManagedWindowFromLiveTracking(source)
-        replaceTrackedWindowBacking(
-            destination,
-            newElement: sourceElement,
-            newIdentifier: sourceIdentifier,
-            appElement: appElement
-        )
-        lastExternalMoveByWindowId[destinationWindowId] = Date()
-
-        delegate?.windowController(
-            self,
-            didCollapseNativeTabSourceWindow: sourceWindowId,
-            into: destinationWindowId
-        )
-
-        Logger.debug(
-            "Native tab merge: preserved destination window \(destinationWindowId) in its zone " +
-            "(pid \(sourceIdentifier.pid), CGWindowID \(destinationPreviousIdentifier.cgWindowId) -> \(sourceIdentifier.cgWindowId)); " +
-            "removed source window \(sourceWindowId)"
-        )
-
-        return destination
+        return (destination, match.frame)
     }
 
     private func nativeTabMergeDestinationFrame(for managed: ManagedWindow) -> CGRect? {

@@ -39,11 +39,11 @@ On the other hand, some applications leave a closed window registered with Windo
 
 - **Native-tab close-rebind:** When validation confirms that a placed window no longer exists in WindowServer, Zonogy first attempts the native-tab close-rebind (see `SPECIFICATION.md`), keeping the window in its zone if a surviving sibling matches and pruning it only otherwise. The all-window `syncWindowsToZones()` sweep does not pick a sibling from the global `CGWindowListCopyWindowInfo` snapshot, because that snapshot can be transiently incomplete during wake or display changes. Instead, if full sync does not find a placed native-tab candidate in WindowServer, it leaves the window in place and asks for PID-scoped validation, which then runs the normal close-rebind/deferred-prune path.
 
-- **Native-tab last-tab merge:** When a placed window is moved or resized by its application, and the new frame coincides with another placed same-process window, Zonogy treats this as a possible native-tab merge. The destination managed window keeps its `windowId` and zone but is updated to track the source window; the source managed record is removed from its old zone without treating that window as closed. The same collapse can also happen from a focus/main-window capture immediately after the source changed frame, because some applications report the moved tab as the focused window before all AX notifications settle.
+- **[Native tab merges](SPECIFICATION.md#native-macos-tabs)** leave the dragged tab open in the destination window. Zonogy therefore discards the source window's record without [deferred pruning](#deferred-pruning). A focus change can arrive before the final move or resize notification, so Zonogy also checks for a merge when it captures the focused or main window shortly after a move.
 
 ### Deferred Pruning
 
-All window removal paths that confirm the window is gone **except app termination** use deferred pruning: instead of immediately discarding the window's identity and recency info, the window is staged in a pending-prune store keyed by `(pid, CGWindowID)`. The zone is vacated immediately (placeholder appears), but the bookkeeping is retained. (Native-tab source collapse is different: the source managed record is removed because the destination record now tracks that window, not because the window disappeared.)
+Once Zonogy confirms that a window is gone, it frees the zone immediately but keeps the window's `windowId`, zone, frame and recency info in case the window reappears. We call this deferred pruning. When the application quits, Zonogy discards all records for that process.
 
 - **Recovery:** If the same `(pid, CGWindowID)` reappears during a subsequent capture pass, the window is restored with its original `windowId` and recency timestamp, and placed back into its original zone (if that zone is still empty) or through the normal placement pipeline otherwise. For a floating zone, if the window reappeared at another position or size, or on a different display, it goes through the normal placement pipeline instead. (Zoom, for example, turns its pre-meeting window into the meeting window at the previous meeting window's frame.)
 - **Clearing:** Pending-prune entries for a PID are discarded when (1) the app terminates, or (2) a *new* managed window (different `CGWindowID`) is discovered for that PID after the pending entry has aged past a short grace window. Very recent entries are retained because another same-PID window does not prove that a just-pruned `(pid, CGWindowID)` cannot still reappear.
@@ -201,7 +201,7 @@ AX move/resize notifications (`kAXMovedNotification`, `kAXResizedNotification`) 
 
 Zonogy handles this with two complementary mechanisms:
 
-- **Programmatic-update suppression:** When Zonogy resizes a window, `WindowController` tags that window as "programmatic" for a short time and ignores the resulting AX moved/resized notifications. This prevents feedback loops where reacting to our own move/resize would cause additional move/resize attempts.
+- **After moving or resizing a window**, Zonogy briefly pauses drag and resize handling for that window to avoid mistaking its own changes for user actions. This also prevents feedback loops in which each move or resize triggers another.
 - **Gesture heuristics for non-programmatic AX events:**
   - **Moves / drags:** To keep incidental and app-driven moves from counting as drags, an AXMoved burst counts as a user drag only while the left mouse button is down, and only once the window has moved a few points (without changing size to avoid potential confusion with resizing). Pointer movement, not just the window's reported moves, updates the drop target, since macOS can stop reporting a dragged window's moves once it crosses onto another display. Mouse-up ends the drag.
   - **Untracked windows from managed apps:** For an untracked window from a managed app, Zonogy tracks only add-zone and floating-zone edge targets. The edge indicator windows pass mouse events through during the gesture; on mouse-up, Zonogy sets the normal placement target that any later capture will use.
@@ -240,9 +240,18 @@ To pre-position a window restored due to a notification click, Zonogy watches No
 
 To keep the click short, the writes don't wait for the application's answers, so this pre-positioning is best effort.
 
-#### Applications that restore a window's frame
+### Applications that restore a window's frame
 
-Some applications (eg Adobe Illustrator) disregard frame changes made while a window is minimized: shortly after the window is unminimized, they move it back to the frame it had when it was minimized. This arrives as an ordinary move/resize notification, which Zonogy would otherwise take for the user intentionally moving or resizing the window. To tell them apart, Zonogy remembers each window's frame when it is minimized and watches for two seconds after the window is unminimized: if the window arrives at that frame although Zonogy asked for another, Zonogy immediately moves it back.
+Some applications restore a window's previous position, size, or both shortly after Zonogy places it. For example:
+
+- **Phone** restores its window's opening position but keeps the size Zonogy requested.
+- **Adobe Illustrator** can return an unminimized window to the position and size it had when minimized.
+
+Zonogy watches for these changes during the first 2.5 seconds after capture (tiling zones only) or unminimize (all zones). It reapplies the requested frame at most once to avoid a loop and stops watching if the user moves or resizes the window. Zonogy corrects only changes that partially or completely undo its placement: a position or size that matches neither the original nor the requested one may reflect an intentional layout change by the application.
+
+Zonogy's move and resize can take effect separately, and a window that appears to have returned to its original position or size may simply not have finished moving. To distinguish these cases, Zonogy checks that its previous observation showed the window at both the requested position and size. The one exception is a return to the entire pre-minimize frame, which Illustrator can restore before Zonogy ever sees the requested frame.
+
+Note: We must avoid confusing a native tab merge with this; see [native tab merge](SPECIFICATION.md#native-macos-tabs).
 
 ### Focusing a specific window of another application
 

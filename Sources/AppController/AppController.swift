@@ -272,10 +272,6 @@ class AppController: NSObject,
     internal var rememberedManualResizeSizesByWindowId: [Int: CGSize] = [:]
     /// Debounce state for per-app self-resize snap-to-zone exceptions.
     internal var selfResizeSnapDebouncer = WindowFrameDebouncer(minimumInterval: 0.25)
-    /// Edge proximity threshold (in pixels, screen-local) for classifying a resize as a user edge-drag.
-    internal let userResizeEdgeProximityThreshold: CGFloat = 6
-    /// Time window after mouse-up where we still classify a border-adjacent resize as user-driven.
-    internal let userResizeMouseUpGraceInterval: TimeInterval = 0.35
 
     // MARK: - Sleep/Wake State
     /// Timer used to poll for wake readiness (display awake + session unlocked).

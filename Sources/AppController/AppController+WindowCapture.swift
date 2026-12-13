@@ -118,7 +118,7 @@ extension AppController: WindowCapturePipelineDelegate {
         if case .floating = destination {
             guard let stagedFrame = entry.frame,
                   let frame = window.cachedFrame,
-                  windowController.framesRoughlyEqual(stagedFrame, frame),
+                  framesRoughlyEqual(stagedFrame, frame),
                   screenIdForAccessibilityFrame(frame) == destination.screenId else {
                 Logger.debug(
                     "Skipping deferred-prune floating restore for window \(window.windowId): it left at \(entry.frame.map { "\($0)" } ?? "nil") on \(screenContextStore.logDescription(for: destination.screenId)) and came back at \(window.cachedFrame.map { "\($0)" } ?? "nil")"

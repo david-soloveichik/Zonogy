@@ -340,6 +340,7 @@ extension WindowController {
             return restored
         }
 
+        var openingFrame: CGRect?
         if shouldEvaluateNativeTabReplacement {
             guard let frame = WindowServerWindowList.frame(
                 for: identifier.cgWindowId,
@@ -362,6 +363,7 @@ extension WindowController {
             ) {
                 return replacement
             }
+            openingFrame = frame
         }
 
         if let existing {
@@ -390,8 +392,10 @@ extension WindowController {
         // (e.g. the window is already at its target frame); refreshed on later move/resize.
         // A window found minimized gets no minimize notification, so seed its pre-minimize frame too.
         recordCachedFrame(for: managed)
-        if isMinimized {
-            managed.preMinimizeFrame = managed.cachedFrame
+        if let frame = openingFrame ?? managed.cachedFrame {
+            managed.backing.frameRestoreWatch = isMinimized
+                ? .minimized(frame: frame)
+                : .watching(original: frame, after: .capture, since: Date())
         }
         windowRegistry.insert(managed)
         externalWindowsByElement[elementKey] = managed

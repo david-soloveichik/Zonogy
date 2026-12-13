@@ -447,7 +447,7 @@ extension WindowController {
             // re-apply. We check the whole frame, not just the origin: a chain retrying a
             // rejected size write has a correct origin but still needs the size to land.
             if let current = self.accessibilityFrameForWindow(element: element, on: screen),
-               self.framesRoughlyEqual(current, targetScreenFrame) {
+               framesRoughlyEqual(current, targetScreenFrame) {
                 Logger.debug(
                     "Frame retry \(currentAttempt)/\(delays.count) for window \(windowId) " +
                     "- frame already at target, stopping retries"
@@ -507,7 +507,7 @@ extension WindowController {
                 }
 
                 if FrameRetryPolicy.hasSettled(
-                    originAtTarget: self.originsRoughlyEqual(final.origin, targetScreenFrame.origin),
+                    originAtTarget: originsRoughlyEqual(final.origin, targetScreenFrame.origin),
                     writeConclusive: writeConclusive
                 ) {
                     Logger.debug(
@@ -614,17 +614,6 @@ extension WindowController {
                frame.minY >= bounds.minY - tolerance &&
                frame.maxX <= bounds.maxX + tolerance &&
                frame.maxY <= bounds.maxY + tolerance
-    }
-
-    internal func originsRoughlyEqual(_ lhs: CGPoint, _ rhs: CGPoint, tolerance: CGFloat = 2.0) -> Bool {
-        abs(lhs.x - rhs.x) <= tolerance && abs(lhs.y - rhs.y) <= tolerance
-    }
-
-    internal func framesRoughlyEqual(_ lhs: CGRect, _ rhs: CGRect, tolerance: CGFloat = 2.0) -> Bool {
-        abs(lhs.minX - rhs.minX) <= tolerance &&
-        abs(lhs.minY - rhs.minY) <= tolerance &&
-        abs(lhs.width - rhs.width) <= tolerance &&
-        abs(lhs.height - rhs.height) <= tolerance
     }
 
     private func logFrameReadFailure(windowId: Int, screen: ScreenDescriptor, context: String) {

@@ -17,6 +17,9 @@ struct ManagedWindowBacking {
     var element: AXUIElement
     let pid: pid_t
     let cgWindowId: Int  // CGWindowID from window server
+
+    /// A replacement native tab has its own opening frame and minimize history.
+    var frameRestoreWatch: FrameRestoreWatch = .inactive
 }
 
 /// Represents an external window (from another application) managed by the window manager.
@@ -42,19 +45,11 @@ class ManagedWindow {
     /// origin), refreshed on AXMoved/AXResized. Used to find a surviving native-tab sibling
     /// when the tab currently backing this window is closed — matched against the sibling's
     /// live frame, which can differ from the zone frame (ActiveFit reveal, manual/Sticky
-    /// resize). Nil until the first move/resize is observed.
+    /// resize). Seeded at capture when readable.
     var cachedFrame: CGRect?
 
     /// The frame, in accessibility coordinates, that Zonogy last asked this window to take.
     var requestedFrame: CGRect?
-
-    /// `cachedFrame` as of this window's last minimize (or when it was found minimized), in case
-    /// its application moves it back there once it is unminimized (see
-    /// `WindowController.undoReturnToPreMinimizeFrame`).
-    var preMinimizeFrame: CGRect?
-
-    /// When this window was last unminimized.
-    var unminimizedAt: Date?
 
     /// Whether this window was unminimized before the native-tab check that precedes its placement
     /// could run (see `WindowController.resolvedDeminiaturizedWindowIdForPlacement`). The capture
