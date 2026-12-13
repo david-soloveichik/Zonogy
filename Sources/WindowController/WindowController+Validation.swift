@@ -33,28 +33,46 @@ extension WindowController {
     ] as CFArray
 
     /// Checks a window against the management criteria (see `WindowManagementCriteria`) and logs
-    /// every criterion's outcome in one line. One request reads six attributes; whether the
-    /// position is settable takes one more, as does, for applications whose exception requires
-    /// it, whether the zoom button is enabled. Stopping at the first failed criterion would save
-    /// at most those, so every criterion is evaluated.
+    /// every criterion's outcome in one line. Stopping at the first failed criterion would save
+    /// few requests (see `managementFacts`), so every criterion is evaluated.
     internal func checkManagementCriteria(
         _ element: AXUIElement,
         pid: pid_t,
         cgWindowId: CGWindowID
     ) -> ManagementCriteriaResult {
         let application = NSRunningApplication(processIdentifier: pid)
-        let bundleId = application?.bundleIdentifier
+        let bundleId = application.flatMap { applicationExceptionPolicy.bundleIdentifier(of: $0) }
         let context = "Management criteria for CGWindowID \(cgWindowId), pid \(pid) (\(bundleId ?? "no bundle identifier"))"
+        let rule = bundleId.flatMap { applicationExceptionPolicy.rule(forBundleIdentifier: $0) }
 
+        let read = managementFacts(of: element, application: application, rule: rule)
+        guard let facts = read.facts else {
+            Logger.debug("\(context): unreadable (AX error \(read.status.logDescription))")
+            return read.status == .cannotComplete ? .unanswered : .unmet
+        }
+
+        let outcomes = WindowManagementCriteria.evaluate(facts, exceptions: rule)
+        let isMet = outcomes.allSatisfy(\.passes)
+        Logger.debug("\(context): \(isMet ? "met" : "not met"); \(WindowManagementCriteria.logDescription(outcomes))")
+        return isMet ? .met(isMinimized: facts.isMinimized) : .unmet
+    }
+
+    /// Reads what the management criteria need to know about a window. One request reads six
+    /// attributes; whether the position is settable takes one more, as does, when `rule` requires
+    /// an enabled zoom button, whether it is enabled. Nil, with the request's status, when the
+    /// attributes cannot be read.
+    internal func managementFacts(
+        of element: AXUIElement,
+        application: NSRunningApplication?,
+        rule: ApplicationExceptionRule?
+    ) -> (facts: WindowManagementCriteria.Facts?, status: AXError) {
         var valuesArray: CFArray?
         // Empty options: an attribute that cannot be read arrives as an error placeholder.
         let status = AXCall.copyMultipleAttributes(element, Self.criteriaAttributes, AXCopyMultipleAttributeOptions(), &valuesArray)
         guard status == .success, let values = valuesArray as? [AnyObject], values.count == 6 else {
-            Logger.debug("\(context): unreadable (AX error \(status.logDescription))")
-            return status == .cannotComplete ? .unanswered : .unmet
+            return (nil, status)
         }
 
-        let rule = bundleId.flatMap { applicationExceptionPolicy.rule(forBundleIdentifier: $0) }
         var isPositionSettable: DarwinBoolean = false
         let settableStatus = AXCall.isAttributeSettable(element, kAXPositionAttribute as CFString, &isPositionSettable)
         let facts = WindowManagementCriteria.Facts(
@@ -67,11 +85,7 @@ extension WindowController {
             height: Self.size(from: values[4])?.height,
             isApplicationHidden: application?.isHidden == true
         )
-
-        let outcomes = WindowManagementCriteria.evaluate(facts, exceptions: rule)
-        let isMet = outcomes.allSatisfy(\.passes)
-        Logger.debug("\(context): \(isMet ? "met" : "not met"); \(WindowManagementCriteria.logDescription(outcomes))")
-        return isMet ? .met(isMinimized: facts.isMinimized) : .unmet
+        return (facts, status)
     }
 
     /// A zoom button is present unless its attribute is empty or reports an error (Adobe apps

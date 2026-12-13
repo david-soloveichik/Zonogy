@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// Configuration-driven per-application exception rules.
 /// These rules allow specific bundle identifiers to opt out of default
@@ -76,8 +76,9 @@ struct ApplicationExceptionRule: Codable, Equatable {
     }
 }
 
-/// Aggregated lookup helper for Preferences → Exceptions: which apps are ignored, and each app's
-/// exception rule. Keeps the rest of the system decoupled from the underlying config shape.
+/// Aggregated lookup helper for Preferences → Exceptions: which bundle identifier an app's
+/// exceptions apply to, which apps are ignored, and each app's exception rule. Keeps the rest of the
+/// system decoupled from the underlying config shape.
 /// Entries are keyed by bundle identifier pattern, and an app follows only the most specific entry
 /// that matches it (see `BundleIdentifierPatternMap`), so an exact entry can exempt one app from a pattern.
 struct ApplicationExceptionPolicy {
@@ -87,9 +88,16 @@ struct ApplicationExceptionPolicy {
     }
 
     private let entries: BundleIdentifierPatternMap<Entry>
+    /// Executable names whose bundle identifier comes from the bundle containing the executable
+    /// (config.json's `deriveBundleIdFromPathForProcesses`).
+    private let derivedBundleIdentifierProcesses: Set<String>
 
     /// For a bundle identifier with several rules, the last one wins.
-    init(rules: [ApplicationExceptionRule] = [], ignoredBundleIdentifiers: [String] = []) {
+    init(
+        rules: [ApplicationExceptionRule] = [],
+        ignoredBundleIdentifiers: [String] = [],
+        derivedBundleIdentifierProcesses: Set<String> = []
+    ) {
         var entriesByPattern: [String: Entry] = [:]
         for rule in rules {
             entriesByPattern[rule.bundleIdentifier, default: Entry()].rule = rule
@@ -98,9 +106,40 @@ struct ApplicationExceptionPolicy {
             entriesByPattern[bundleIdentifier, default: Entry()].isIgnored = true
         }
         self.entries = BundleIdentifierPatternMap(entriesByPattern)
+        self.derivedBundleIdentifierProcesses = derivedBundleIdentifierProcesses
     }
 
     static let empty = ApplicationExceptionPolicy()
+
+    /// The bundle identifier an application's exceptions apply to: its own or, for a process listed
+    /// in `deriveBundleIdFromPathForProcesses` (such as a Java app's `java`), that of the `.app` or
+    /// `.bundle` containing its executable. Nil when it has neither.
+    func bundleIdentifier(of application: NSRunningApplication) -> String? {
+        if let bundleIdentifier = application.bundleIdentifier {
+            return bundleIdentifier
+        }
+        guard let executableURL = application.executableURL,
+              derivedBundleIdentifierProcesses.contains(executableURL.lastPathComponent) else {
+            return nil
+        }
+        // Walk up from the executable to the first bundle directory with an identifier.
+        var url = executableURL.deletingLastPathComponent()
+        while url.path != "/" {
+            let pathExtension = url.pathExtension.lowercased()
+            if pathExtension == "app" || pathExtension == "bundle",
+               let bundleIdentifier = Bundle(url: url)?.bundleIdentifier {
+                return bundleIdentifier
+            }
+            url = url.deletingLastPathComponent()
+        }
+        return nil
+    }
+
+    /// The bundle identifier the exceptions of the running application with this pid apply to
+    /// (see `bundleIdentifier(of:)`).
+    func bundleIdentifier(ofPid pid: pid_t) -> String? {
+        NSRunningApplication(processIdentifier: pid).flatMap(bundleIdentifier(of:))
+    }
 
     /// The rule an app follows: its most specific entry's (see `BundleIdentifierPatternMap`), if any.
     func rule(forBundleIdentifier bundleIdentifier: String) -> ApplicationExceptionRule? {

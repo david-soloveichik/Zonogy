@@ -467,7 +467,7 @@ Preferences → General sets the settle delay ("Treat changes as intentional aft
 
 ## Menu Bar Menu
 
-Zonogy runs from a menu bar icon, and that menu is where the app's own commands live: the running version, then "Check for Updates..." (see **Software Updates**), "Preferences...", "Clear All Snapshots" and "Save Snapshot" (see **WinShot Snapshots**), a "Help" submenu, and "Quit Zonogy".
+Zonogy runs from a menu bar icon, and that menu is where the app's own commands live: the running version, then "Check for Updates..." (see **Software Updates**), "Preferences...", "Manage Frontmost Window..." (see **Preferences → Exceptions**), "Clear All Snapshots" and "Save Snapshot" (see **WinShot Snapshots**), a "Help" submenu, and "Quit Zonogy".
 
 The Help submenu holds the tour, the repository link, and two ways to send feedback, one public and one private:
 
@@ -590,6 +590,8 @@ On launch, if the user config file does not exist, it is created by copying the 
 Add an entry by choosing a running app or typing a bundle identifier (see **Bundle identifier patterns** below); the bundle identifier stays editable. Each entry shows the installed app’s icon, or the number of apps it covers if there are several.
 
 **Ignore this application altogether** disables the other exception controls for that app without clearing their settings.
+
+"Manage Frontmost Window..." in the menu bar: If Zonogy doesn't manage the frontmost window, the command says why. For a window whose attributes it can read, it lists every check Zonogy makes of the window and its app, with the value it read and whether it passes. When exceptions would let Zonogy manage the window, the command offers to add them to the app's own entry, describing each change and pointing out any that undoes one of the app's exclusions. While its alert is open, a red outline marks the window, since the frontmost window can be one the user doesn't expect, such as a palette.
 
 ### File Schema
 

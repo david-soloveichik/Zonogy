@@ -579,14 +579,18 @@ class AppController: NSObject,
         }
     }
 
-    /// Reloads all configuration from config.json (exceptions, ignored apps, and
-    /// deriveBundleIdFromPathForProcesses) and refreshes the launcher app cache.
+    /// Reloads all configuration from config.json (see `reloadExceptionPolicy`) and refreshes the
+    /// launcher app cache.
     internal func reloadConfiguration() {
-        let newConfig = Configuration.load()
-        self.configuration = newConfig
-        self.windowController.applicationExceptionPolicy = newConfig.applicationExceptionPolicy
-        Logger.debug("Reloaded configuration")
+        reloadExceptionPolicy()
         reloadLauncherItems()
+    }
+
+    /// Reloads config.json's exceptions, ignored apps, and deriveBundleIdFromPathForProcesses.
+    internal func reloadExceptionPolicy() {
+        configuration = Configuration.load()
+        windowController.applicationExceptionPolicy = configuration.applicationExceptionPolicy
+        Logger.debug("Reloaded configuration")
     }
 
     /// Refreshes the resize bars and placeholder holes once the change has settled: a dragged

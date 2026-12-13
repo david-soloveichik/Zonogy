@@ -29,9 +29,16 @@ struct ExceptionOption {
     let tooltip: String
     let setting: WritableKeyPath<ApplicationExceptionRule, Bool?>
 
-    /// Short names of the two exceptions that aren't on/off rule settings
+    /// Titles and short names of the two exceptions that aren't on/off rule settings
+    static let ignoredTitle = "Ignore this application altogether"
     static let ignoredShortName = "ignored"
+    static let excludedTitlesTitle = "Excluded window titles"
     static let excludedTitlesShortName = "excl"
+
+    /// The checkbox for a rule setting.
+    static func option(for setting: WritableKeyPath<ApplicationExceptionRule, Bool?>) -> ExceptionOption? {
+        all.first { $0.setting == setting }
+    }
 
     static let all: [ExceptionOption] = [
         ExceptionOption(

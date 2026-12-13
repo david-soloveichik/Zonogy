@@ -15,19 +15,7 @@ extension AppController {
             return false
         }
 
-        // Determine the effective bundle ID - either from NSRunningApplication or derived from executable path
-        var bundleId = application.bundleIdentifier
-        if bundleId == nil,
-           let executableURL = application.executableURL {
-            let processName = executableURL.lastPathComponent
-            if configuration.deriveBundleIdFromPathForProcesses.contains(processName),
-               let derivedBundleId = Configuration.deriveBundleId(fromExecutableURL: executableURL) {
-                bundleId = derivedBundleId
-                Logger.debug("shouldManage: derived bundle ID '\(derivedBundleId)' from executable path for process '\(processName)'")
-            }
-        }
-
-        guard let bundleId else {
+        guard let bundleId = configuration.applicationExceptionPolicy.bundleIdentifier(of: application) else {
             let processName = application.executableURL?.lastPathComponent ?? "unknown"
             if logRejection { Logger.debug("shouldManage: rejecting \(appDescription) - no bundle identifier (process '\(processName)' not in deriveBundleIdFromPathForProcesses or no bundle found in path)") }
             return false
@@ -43,7 +31,7 @@ extension AppController {
             return false
         }
         if application.activationPolicy != .regular &&
-            !windowController.applicationExceptionPolicy.ignoresActivationPolicy(forBundleIdentifier: bundleId) {
+            !configuration.applicationExceptionPolicy.ignoresActivationPolicy(forBundleIdentifier: bundleId) {
             if logRejection { Logger.debug("shouldManage: rejecting \(appDescription) - activationPolicy is \(application.activationPolicy.rawValue), not .regular") }
             return false
         }
@@ -64,24 +52,16 @@ extension AppController {
         var bundleIds: Set<String> = []
         for info in windowInfoList {
             guard let ownerPid = info[kCGWindowOwnerPID as String] as? pid_t,
-                  let app = NSRunningApplication(processIdentifier: ownerPid) else {
+                  let app = NSRunningApplication(processIdentifier: ownerPid),
+                  let bundleId = configuration.applicationExceptionPolicy.bundleIdentifier(of: app) else {
                 continue
             }
-            // Use native bundle ID if available, otherwise try to derive from executable path
-            if let bundleId = app.bundleIdentifier {
-                bundleIds.insert(bundleId)
-            } else if let executableURL = app.executableURL {
-                let processName = executableURL.lastPathComponent
-                if configuration.deriveBundleIdFromPathForProcesses.contains(processName),
-                   let derivedBundleId = Configuration.deriveBundleId(fromExecutableURL: executableURL) {
-                    bundleIds.insert(derivedBundleId)
-                }
-            }
+            bundleIds.insert(bundleId)
         }
         return bundleIds
     }
 
-    private func isXpcOrHelperProcess(_ application: NSRunningApplication) -> Bool {
+    internal func isXpcOrHelperProcess(_ application: NSRunningApplication) -> Bool {
         guard let url = application.bundleURL else {
             return false
         }

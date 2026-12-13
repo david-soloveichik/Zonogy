@@ -254,10 +254,9 @@ extension AppController {
             return
         }
 
-        let bundleId = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
         let treatAsFullScreen = shouldTreatAXUnknownWindowAsFullScreen(
             element: focusedWindow,
-            bundleIdentifier: bundleId,
+            pid: pid,
             screenDisplayId: screenId
         )
         let focusedClaimsFullScreen = FullScreenTracker.isWindowFullScreen(element: focusedWindow) || treatAsFullScreen
@@ -280,7 +279,7 @@ extension AppController {
            !info.isNativeFullScreen {
             if shouldTreatAXUnknownWindowAsFullScreen(
                    element: info.element,
-                   bundleIdentifier: info.bundleIdentifier,
+                   pid: info.pid,
                    screenDisplayId: screenId
                ),
                FullScreenTracker.isWindowOnScreen(cgWindowId: info.cgWindowId) != false {
@@ -329,7 +328,6 @@ extension AppController {
             pid: managed.backing.pid,
             windowId: windowId,
             cgWindowId: CGWindowID(managed.backing.cgWindowId),
-            bundleIdentifier: NSRunningApplication(processIdentifier: managed.backing.pid)?.bundleIdentifier,
             screenDisplayIdHint: screenDisplayId
         )
     }
@@ -385,7 +383,6 @@ extension AppController {
             pid: pid,
             windowId: nil,
             cgWindowId: resolveCgWindowId(for: element),
-            bundleIdentifier: NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
             screenDisplayIdHint: nil
         )
     }
@@ -440,7 +437,6 @@ extension AppController {
                     pid: pid,
                     windowId: nil,
                     cgWindowId: cgWindowId,
-                    bundleIdentifier: application.bundleIdentifier,
                     screenDisplayIdHint: nil
                 )
             }
@@ -460,7 +456,6 @@ extension AppController {
         pid: pid_t,
         windowId: Int?,
         cgWindowId: CGWindowID?,
-        bundleIdentifier: String?,
         screenDisplayIdHint: CGDirectDisplayID?
     ) {
         guard let application = NSRunningApplication(processIdentifier: pid),
@@ -491,14 +486,14 @@ extension AppController {
             }
             return primaryScreenId
         }()
-        let resolvedBundleId = bundleIdentifier ?? application.bundleIdentifier
+        let resolvedBundleId = windowController.applicationExceptionPolicy.bundleIdentifier(of: application)
 
         let elementKey = AccessibilityElementKey(element: element)
         fullScreenElementCache[elementKey] = FullScreenElementInfo(pid: pid, cgWindowId: resolvedCgWindowId)
 
         let treatAsFullScreen = shouldTreatAXUnknownWindowAsFullScreen(
             element: element,
-            bundleIdentifier: resolvedBundleId,
+            pid: pid,
             screenDisplayId: resolvedDisplayId
         )
 
@@ -536,11 +531,12 @@ extension AppController {
 
     internal func shouldTreatAXUnknownWindowAsFullScreen(
         element: AXUIElement,
-        bundleIdentifier: String?,
+        pid: pid_t,
         screenDisplayId: CGDirectDisplayID
     ) -> Bool {
-        guard let bundleIdentifier,
-              windowController.applicationExceptionPolicy.treatsAXUnknownFullWidthAsFullScreen(forBundleIdentifier: bundleIdentifier) else {
+        let policy = windowController.applicationExceptionPolicy
+        guard let bundleIdentifier = policy.bundleIdentifier(ofPid: pid),
+              policy.treatsAXUnknownFullWidthAsFullScreen(forBundleIdentifier: bundleIdentifier) else {
             return false
         }
 

@@ -6,7 +6,7 @@ final class FullScreenDebugOverlayController {
     private static let windowLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.floatingWindow)) + 100)
 
     private var primaryScreenBounds: CGRect
-    private var overlayWindows: [CGDirectDisplayID: DebugBorderOverlayWindow] = [:]
+    private var overlayWindows: [CGDirectDisplayID: BorderOverlayWindow] = [:]
 
     init(primaryScreenBounds: CGRect) {
         self.primaryScreenBounds = primaryScreenBounds
@@ -53,8 +53,8 @@ final class FullScreenDebugOverlayController {
         overlayWindows.removeAll()
     }
 
-    private func createOverlayWindow() -> DebugBorderOverlayWindow {
-        DebugBorderOverlayWindow(
+    private func createOverlayWindow() -> BorderOverlayWindow {
+        BorderOverlayWindow(
             borderColor: .systemOrange,
             borderWidth: 4.0,
             windowLevel: Self.windowLevel

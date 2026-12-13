@@ -26,6 +26,10 @@ extension AppController {
         PreferencesWindowController.shared.showWindow()
     }
 
+    func menuBarManagerDidRequestManageFrontmostWindow() {
+        manageFrontmostWindow()
+    }
+
     func menuBarManagerDidRequestTour() {
         // Close Launcher if open to avoid overlap with the tour window
         dismissLauncherIfActive()

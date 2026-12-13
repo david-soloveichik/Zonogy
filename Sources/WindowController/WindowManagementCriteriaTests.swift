@@ -17,7 +17,7 @@ enum WindowManagementCriteriaTests {
         let dialog = kAXDialogSubrole as String
 
         func failing(_ facts: Facts, _ rule: ApplicationExceptionRule? = nil) -> [String] {
-            WindowManagementCriteria.evaluate(facts, exceptions: rule).filter { !$0.passes }.map(\.criterion)
+            WindowManagementCriteria.evaluate(facts, exceptions: rule).filter { !$0.passes }.map(\.criterion.rawValue)
         }
         func with(_ change: (inout Facts) -> Void) -> Facts {
             var facts = standard
@@ -29,6 +29,7 @@ enum WindowManagementCriteriaTests {
             disallowEmptyTitleWindows: Bool? = nil,
             excludedWindowTitles: [String]? = nil,
             ignoreZoomButtonRequirement: Bool? = nil,
+            requireActiveZoomButton: Bool? = nil,
             ignoreHeightRequirement: Bool? = nil
         ) -> ApplicationExceptionRule {
             ApplicationExceptionRule(
@@ -36,6 +37,7 @@ enum WindowManagementCriteriaTests {
                 ignoreZoomButtonRequirement: ignoreZoomButtonRequirement,
                 ignoreHeightRequirement: ignoreHeightRequirement,
                 disallowEmptyTitleWindows: disallowEmptyTitleWindows,
+                requireActiveZoomButton: requireActiveZoomButton,
                 manageNonStandardWindows: manageNonStandardWindows,
                 excludedWindowTitles: excludedWindowTitles
             )
@@ -43,7 +45,7 @@ enum WindowManagementCriteriaTests {
 
         // Every criterion is evaluated once, in the specification's order.
         check(WindowManagementCriteria.evaluate(standard, exceptions: nil).map(\.criterion)
-               == ["role", "subrole", "title", "movable", "zoom button", "height"],
+               == [.role, .subrole, .title, .movable, .zoomButton, .height],
                "each criterion should be evaluated once, in order")
         check(failing(standard).isEmpty, "a standard window should meet every criterion")
 
@@ -65,7 +67,7 @@ enum WindowManagementCriteriaTests {
         // A minimized window skips only the subrole check.
         let minimizedDialog = with { $0.subrole = dialog; $0.isMinimized = true }
         check(failing(minimizedDialog).isEmpty, "a minimized window should skip the subrole check")
-        check(WindowManagementCriteria.evaluate(minimizedDialog, exceptions: nil)[1].note == "minimized",
+        check(WindowManagementCriteria.evaluate(minimizedDialog, exceptions: nil)[1].note == .minimized,
                "a skipped subrole check should be noted")
         check(failing(with { $0.role = "AXUnknown"; $0.subrole = dialog; $0.isMinimized = true }) == ["role"],
                "a minimized window should still have its role checked")
@@ -73,7 +75,7 @@ enum WindowManagementCriteriaTests {
         // So does a window of a hidden application.
         let hiddenDialog = with { $0.subrole = dialog; $0.isApplicationHidden = true }
         check(failing(hiddenDialog).isEmpty, "a hidden application's window should skip the subrole check")
-        check(WindowManagementCriteria.evaluate(hiddenDialog, exceptions: nil)[1].note == "hidden",
+        check(WindowManagementCriteria.evaluate(hiddenDialog, exceptions: nil)[1].note == .hidden,
                "a subrole check skipped for a hidden application should be noted")
         check(failing(with { $0.subrole = dialog; $0.isApplicationHidden = true; $0.zoomButton = .none }) == ["zoom button"],
                "a hidden application's window should still meet the other criteria")
@@ -89,11 +91,15 @@ enum WindowManagementCriteriaTests {
 
         check(failing(with { $0.isMovable = false }) == ["movable"], "an unmovable window should fail")
 
-        // Zoom button: a missing one fails unless ignored; a disabled one fails.
+        // Zoom button: a missing one fails unless ignored; a disabled one fails where an enabled one
+        // is required.
         check(failing(with { $0.zoomButton = .none }) == ["zoom button"], "a missing zoom button should fail")
         check(failing(with { $0.zoomButton = .none }, rule(ignoreZoomButtonRequirement: true)).isEmpty,
                "ignoreZoomButtonRequirement should accept a missing zoom button")
-        check(failing(with { $0.zoomButton = .disabled }) == ["zoom button"], "a disabled zoom button should fail")
+        check(failing(with { $0.zoomButton = .disabled }, rule(requireActiveZoomButton: true)) == ["zoom button"],
+               "a disabled zoom button should fail where an enabled one is required")
+        check(failing(with { $0.zoomButton = .disabled }).isEmpty,
+               "a disabled zoom button should pass where an enabled one is not required")
 
         // Height: below the minimum fails unless ignored; unreadable always fails.
         check(failing(with { $0.height = 249 }) == ["height"], "a window below the minimum height should fail")

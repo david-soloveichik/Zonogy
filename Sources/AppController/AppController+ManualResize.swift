@@ -102,7 +102,7 @@ extension AppController {
         }
         return shouldTreatAXUnknownWindowAsFullScreen(
             element: managed.backing.element,
-            bundleIdentifier: NSRunningApplication(processIdentifier: managed.backing.pid)?.bundleIdentifier,
+            pid: managed.backing.pid,
             screenDisplayId: resolvedScreenId
         )
     }
@@ -176,10 +176,11 @@ extension AppController {
     }
 
     private func shouldSnapToZoneOnSelfResize(managed: ManagedWindow) -> Bool {
-        guard let bundleId = NSRunningApplication(processIdentifier: managed.backing.pid)?.bundleIdentifier else {
+        let policy = windowController.applicationExceptionPolicy
+        guard let bundleId = policy.bundleIdentifier(ofPid: managed.backing.pid) else {
             return false
         }
-        return windowController.applicationExceptionPolicy.snapsToZoneOnSelfResize(forBundleIdentifier: bundleId)
+        return policy.snapsToZoneOnSelfResize(forBundleIdentifier: bundleId)
     }
 
     // MARK: - Snapback on focus change

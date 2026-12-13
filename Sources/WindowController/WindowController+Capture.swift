@@ -22,16 +22,6 @@ enum LiveWindowElementLookup {
 }
 
 extension WindowController {
-    /// Attempt to capture the frontmost standard window of the active application.
-    /// Returns the managed wrapper if successful.
-    func captureFrontmostWindow() -> ManagedWindow? {
-        guard let frontmostApp = NSWorkspace.shared.frontmostApplication else {
-            Logger.debug("No frontmost application available to capture")
-            return nil
-        }
-        return captureFocusedWindow(application: frontmostApp, allowCreating: true)
-    }
-
     /// Attempt to capture the focused window for the specified process identifier.
     /// Returns the managed wrapper if successful.
     func captureFocusedWindow(pid: pid_t, allowCreating: Bool = true) -> ManagedWindow? {
@@ -63,7 +53,7 @@ extension WindowController {
             return nil
         }
 
-        if let bundleId = application.bundleIdentifier,
+        if let bundleId = applicationExceptionPolicy.bundleIdentifier(of: application),
            applicationExceptionPolicy.ignoresApplication(forBundleIdentifier: bundleId) {
             Logger.debug("Skipping capture for ignored bundle \(bundleId)")
             return nil
@@ -75,24 +65,16 @@ extension WindowController {
             return nil
         }
 
-        let appElement = accessibilityWatcher.applicationElement(for: pid)
-
-        var windowObject: CFTypeRef?
-        let windowResult = AXCall.copyAttribute(appElement, kAXFocusedWindowAttribute as CFString, &windowObject)
-        guard windowResult == .success, let windowObject else {
+        let focused = focusedWindowElement(pid: pid)
+        guard let windowElement = focused.element else {
+            // A status of success means the focused element is not a window element.
             let bundleId = application.bundleIdentifier ?? "unknown"
             Logger.debug(
-                "Failed to obtain focused window for pid \(pid) (bundle: \(bundleId), active: \(application.isActive), hidden: \(application.isHidden), finishedLaunching: \(application.isFinishedLaunching)) (AX error \(windowResult.logDescription))"
+                "Failed to obtain focused window for pid \(pid) (bundle: \(bundleId), active: \(application.isActive), hidden: \(application.isHidden), finishedLaunching: \(application.isFinishedLaunching)) (AX error \(focused.status.logDescription))"
             )
             return nil
         }
 
-        guard CFGetTypeID(windowObject) == AXUIElementGetTypeID() else {
-            Logger.debug("Focused element for pid \(pid) is not a window element")
-            return nil
-        }
-
-        let windowElement = focusTargetElement(for: unsafeBitCast(windowObject, to: AXUIElement.self))
         let focusedExisting = managedWindow(matching: windowElement)
 
         if let focusedExisting, focusedExisting.isPlacedInZone {
@@ -109,7 +91,7 @@ extension WindowController {
         return captureWindowIfNeeded(
             element: windowElement,
             pid: pid,
-            appElement: appElement,
+            appElement: accessibilityWatcher.applicationElement(for: pid),
             allowReturningExisting: true,
             notifyDelegate: allowCreating
         )
@@ -155,6 +137,24 @@ extension WindowController {
         return nil
     }
 
+    /// The application's focused window, with an open sheet resolved to the window it belongs to
+    /// (see `focusTargetElement`). Nil, with the request's status, when it cannot be read or is not
+    /// a window element.
+    internal func focusedWindowElement(pid: pid_t) -> (element: AXUIElement?, status: AXError) {
+        var windowObject: CFTypeRef?
+        let status = AXCall.copyAttribute(
+            accessibilityWatcher.applicationElement(for: pid),
+            kAXFocusedWindowAttribute as CFString,
+            &windowObject
+        )
+        guard status == .success,
+              let windowObject,
+              CFGetTypeID(windowObject) == AXUIElementGetTypeID() else {
+            return (nil, status)
+        }
+        return (focusTargetElement(for: unsafeBitCast(windowObject, to: AXUIElement.self)), status)
+    }
+
     /// Resolves an element reported as a "focused window" to the element focus semantics should
     /// apply to: a sheet resolves to its containing window; everything else resolves to itself.
     /// The fast path requires CFEqual identity with a tracked window's backing element (never
@@ -188,7 +188,7 @@ extension WindowController {
             return CaptureResult(windows: [], needsRetry: false)
         }
 
-        let bundleIdentifier = application.bundleIdentifier
+        let bundleIdentifier = applicationExceptionPolicy.bundleIdentifier(of: application)
         if let bundleId = bundleIdentifier,
            applicationExceptionPolicy.ignoresApplication(forBundleIdentifier: bundleId) {
             return CaptureResult(windows: [], needsRetry: false)

@@ -81,13 +81,14 @@ enum ExceptionsConfigurationStore {
         )
     }
 
-    /// Saves Preferences > Exceptions rows to config.json.
+    /// Saves Preferences > Exceptions rows to config.json, and returns whether it did.
     /// Preserves any unrelated configuration fields already present in the file.
-    static func saveEntries(_ entries: [ExceptionsPreferencesEntry]) {
+    @discardableResult
+    static func saveEntries(_ entries: [ExceptionsPreferencesEntry]) -> Bool {
         let fileURL = configurationFileURL()
         guard var config = readConfig(at: fileURL, orIfMissing: UserConfig()) else {
             Logger.error("Exceptions not saved: config.json fails to decode")
-            return
+            return false
         }
 
         let persisted = ExceptionsPreferencesEntry.splitForPersistence(entries)
@@ -96,10 +97,19 @@ enum ExceptionsConfigurationStore {
             : persisted.ignoredBundleIdentifiers
         config.bundleExceptions = persisted.rules.isEmpty ? nil : persisted.rules
 
-        if write(config, to: fileURL) {
-            // Notify observers that exception rules changed
-            NotificationCenter.default.post(name: .exceptionsConfigurationDidChange, object: nil)
+        guard write(config, to: fileURL) else {
+            return false
         }
+        // Notify observers that exception rules changed
+        NotificationCenter.default.post(name: .exceptionsConfigurationDidChange, object: nil)
+        return true
+    }
+
+    /// Saves one entry to config.json in place of any entry for the same bundle identifier, and
+    /// returns whether it did.
+    static func saveEntry(_ entry: ExceptionsPreferencesEntry) -> Bool {
+        let others = loadEntries().filter { $0.bundleIdentifier != entry.bundleIdentifier }
+        return saveEntries(ExceptionsPreferencesEntry.sortedForDisplay(others + [entry]))
     }
 
     /// Returns the decoded config.json, `fallback` if the file doesn't exist yet, or nil if it can't be

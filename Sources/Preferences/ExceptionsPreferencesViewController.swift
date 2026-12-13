@@ -35,6 +35,13 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
             name: .launcherAppCacheDidLoad,
             object: nil
         )
+        // An exception added from the menu bar shows at once, and a later save here keeps it
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(exceptionsConfigurationDidChange),
+            name: .exceptionsConfigurationDidChange,
+            object: nil
+        )
     }
 
     // MARK: - Setup
@@ -172,6 +179,10 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
         tableView.reloadData()
     }
 
+    @objc private func exceptionsConfigurationDidChange() {
+        reloadFromDisk()
+    }
+
     // MARK: - Actions
 
     @objc private func addException() {
@@ -232,7 +243,9 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
         )
         editVC.onSave = { [weak self] updatedEntry in
             guard let self = self else { return }
-            self.entries[row] = updatedEntry
+            // By bundle identifier, as the entries may have been reloaded while the sheet was open.
+            self.entries.removeAll { $0.bundleIdentifier == entry.bundleIdentifier }
+            self.entries.append(updatedEntry)
             self.commitEntries()
             self.selectEntry(withBundleIdentifier: updatedEntry.bundleIdentifier)
         }

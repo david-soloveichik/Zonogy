@@ -14,7 +14,7 @@ extension AppController {
         }
 
         return mouseGesturesDisabled(
-            forBundleIdentifier: NSRunningApplication(processIdentifier: managed.backing.pid)?.bundleIdentifier
+            forBundleIdentifier: windowController.applicationExceptionPolicy.bundleIdentifier(ofPid: managed.backing.pid)
         )
     }
 
@@ -31,7 +31,7 @@ extension AppController {
             return
         }
 
-        externalDragSourceBundleIdentifier = frontmostApp.bundleIdentifier
+        externalDragSourceBundleIdentifier = windowController.applicationExceptionPolicy.bundleIdentifier(of: frontmostApp)
         if let bundleIdentifier = externalDragSourceBundleIdentifier {
             Logger.debug("Captured external drag source bundle \(bundleIdentifier)")
         }

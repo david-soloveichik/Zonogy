@@ -3,11 +3,11 @@ import AppKit
 
 final class DockDebugBorderOverlayController {
     private var primaryScreenBounds: CGRect
-    private let window: DebugBorderOverlayWindow
+    private let window: BorderOverlayWindow
 
     init(primaryScreenBounds: CGRect) {
         self.primaryScreenBounds = primaryScreenBounds
-        self.window = DebugBorderOverlayWindow(
+        self.window = BorderOverlayWindow(
             borderColor: .systemBlue,
             borderWidth: 3.0,
             windowLevel: NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)

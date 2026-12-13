@@ -2,36 +2,8 @@ import Foundation
 import AppKit
 import ApplicationServices
 
-/// Zone lifecycle: window commands, resize handle delegation, event suppression, and programmatic minimize.
+/// Zone lifecycle: resize handle delegation, event suppression, and programmatic minimize.
 extension AppController {
-
-    // MARK: - Window Management
-
-    func captureFrontmostWindow() {
-        if let frontmost = NSWorkspace.shared.frontmostApplication,
-           let bundleId = frontmost.bundleIdentifier,
-           configuration.applicationExceptionPolicy.ignoresApplication(forBundleIdentifier: bundleId) {
-            Logger.debug("Frontmost application \(bundleId) is configured to be ignored.")
-            return
-        }
-
-        guard let managed = windowController.captureFrontmostWindow() else {
-            Logger.debug("No frontmost window available. Make sure Accessibility permissions are granted and another app has a visible window.")
-            return
-        }
-
-        if let key = zoneKey(forManagedWindow: managed),
-           let context = screenContexts[key.screenId],
-           let zone = context.zoneController.zone(at: key.index),
-           zone.occupantWindowId == managed.windowId {
-            syncWindowsToZones()
-            Logger.debug("Window \(managed.windowId) is already managed in zone \(key.index)")
-            return
-        }
-
-        windowPlacementManager.placeNewWindow(managed)
-        Logger.debug("Captured window \(managed.windowId)")
-    }
 
     // MARK: - ZoneResizeHandleManagerDelegate
 

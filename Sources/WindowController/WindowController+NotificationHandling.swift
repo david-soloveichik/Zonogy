@@ -375,7 +375,7 @@ extension WindowController {
             return
         }
 
-        if let bundleId = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
+        if let bundleId = applicationExceptionPolicy.bundleIdentifier(ofPid: pid),
            applicationExceptionPolicy.ignoresApplication(forBundleIdentifier: bundleId) {
             return
         }

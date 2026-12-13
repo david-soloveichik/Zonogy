@@ -150,7 +150,7 @@ final class ExceptionRuleEditViewController: NSViewController, NSTextFieldDelega
         addRow(hoverHintLabel, spacing: 12)
 
         ignoreApplicationCheckbox = makeCheckbox(
-            title: "Ignore this application altogether",
+            title: ExceptionOption.ignoredTitle,
             shortName: ExceptionOption.ignoredShortName,
             tooltip: "Windows from this app are never captured or managed by Zonogy",
             action: #selector(updateExceptionControlsEnabledState)
@@ -253,7 +253,7 @@ final class ExceptionRuleEditViewController: NSViewController, NSTextFieldDelega
         }
         excludedTitlesField.isEnabled = exceptionsEnabled
         excludedTitlesLabel.attributedStringValue = Self.titleWithShortName(
-            "Excluded window titles, comma-separated",
+            "\(ExceptionOption.excludedTitlesTitle), comma-separated",
             "\(ExceptionOption.excludedTitlesShortName):N",
             enabled: exceptionsEnabled
         )

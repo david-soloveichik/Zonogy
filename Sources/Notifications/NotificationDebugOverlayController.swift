@@ -8,7 +8,7 @@ final class NotificationDebugOverlayController {
 
     private var primaryScreenBounds: CGRect
     /// One border per shown notification, reused as notifications come and go.
-    private var overlayWindows: [DebugBorderOverlayWindow] = []
+    private var overlayWindows: [BorderOverlayWindow] = []
 
     init(primaryScreenBounds: CGRect) {
         self.primaryScreenBounds = primaryScreenBounds
@@ -21,7 +21,7 @@ final class NotificationDebugOverlayController {
     /// Shows one border per frame (accessibility coordinates) and hides the rest.
     func showBorders(around accessibilityFrames: [CGRect]) {
         while overlayWindows.count < accessibilityFrames.count {
-            overlayWindows.append(DebugBorderOverlayWindow(borderColor: .systemGreen, borderWidth: 3.0, windowLevel: Self.windowLevel))
+            overlayWindows.append(BorderOverlayWindow(borderColor: .systemGreen, borderWidth: 3.0, windowLevel: Self.windowLevel))
         }
         for (index, window) in overlayWindows.enumerated() {
             guard index < accessibilityFrames.count else {

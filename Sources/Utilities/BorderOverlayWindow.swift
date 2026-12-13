@@ -1,12 +1,13 @@
-/// Reusable debug overlay window that draws a colored border.
+/// Reusable overlay window that draws a colored border.
 import AppKit
 
-/// A non-interactive overlay window that draws a colored border for debugging purposes.
-/// Used by the Debug tab's rectangle overlays (Dock, full-screen, and notifications).
-final class DebugBorderOverlayWindow: NSPanel {
+/// A non-interactive overlay window that draws a colored border. Used by the Debug tab's rectangle
+/// overlays (Dock, full-screen, and notifications) and to outline the window that Manage Frontmost
+/// Window describes.
+final class BorderOverlayWindow: NSPanel {
     private let borderView: BorderView
 
-    /// Creates a debug border overlay window.
+    /// Creates a border overlay window.
     /// - Parameters:
     ///   - borderColor: The color of the border.
     ///   - borderWidth: The width of the border in points.

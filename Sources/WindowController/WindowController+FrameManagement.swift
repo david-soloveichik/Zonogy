@@ -74,7 +74,7 @@ extension WindowController {
         currentScreenFrame: CGRect? = nil
     ) -> CGRect {
         let preserveWidth: Bool
-        if let bundleIdentifier = NSRunningApplication(processIdentifier: managedWindow.backing.pid)?.bundleIdentifier {
+        if let bundleIdentifier = applicationExceptionPolicy.bundleIdentifier(ofPid: managedWindow.backing.pid) {
             preserveWidth = applicationExceptionPolicy.doesNotResizeWidth(forBundleIdentifier: bundleIdentifier)
         } else {
             preserveWidth = false

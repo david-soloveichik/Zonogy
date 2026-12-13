@@ -64,6 +64,7 @@ enum GuardrailTests {
         WidthPreservingFramePolicyTests.run,
         ApplicationExceptionPolicyTests.run,
         WindowManagementCriteriaTests.run,
+        WindowManagementDiagnosisTests.run,
         ExceptionsPreferencesEntryTests.run,
         ExceptionsConfigurationStoreTests.run,
         StickyResizePreferencesStoreTests.run,

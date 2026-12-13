@@ -70,18 +70,11 @@ extension AppController {
             return .managedUnknown
         }
 
-        let appElement = windowController.accessibilityWatcher.applicationElement(for: pid)
-        var windowObject: CFTypeRef?
-        let focusedWindowResult = AXCall.copyAttribute(appElement, kAXFocusedWindowAttribute as CFString, &windowObject)
-        guard focusedWindowResult == .success,
-              let windowObject,
-              CFGetTypeID(windowObject) == AXUIElementGetTypeID() else {
-            return .unresolved(pid: pid, focusedElement: nil, reason: "focused-window-\(focusedWindowResult.logDescription)")
+        // An open sheet is reported as the focused window; this classifies its containing window.
+        let focused = windowController.focusedWindowElement(pid: pid)
+        guard let focusedWindow = focused.element else {
+            return .unresolved(pid: pid, focusedElement: nil, reason: "focused-window-\(focused.status.logDescription)")
         }
-        // An open sheet is reported as the focused window; classify by its containing window.
-        let focusedWindow = windowController.focusTargetElement(
-            for: unsafeBitCast(windowObject, to: AXUIElement.self)
-        )
 
         let tracked = windowController.managedWindow(matching: focusedWindow)
         if let tracked, tracked.zoneIndex != nil || isWindowInFloatingZone(tracked.windowId) {

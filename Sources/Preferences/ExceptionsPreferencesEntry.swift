@@ -15,7 +15,8 @@ struct ExceptionsPreferencesEntry {
         self.isIgnored = isIgnored
     }
 
-    var summary: String {
+    /// The short names of the entry's exceptions, as the Exceptions table lists them.
+    var shortNames: [String] {
         var parts: [String] = []
 
         if isIgnored { parts.append(ExceptionOption.ignoredShortName) }
@@ -23,8 +24,11 @@ struct ExceptionsPreferencesEntry {
         if let titles = rule.excludedWindowTitles, !titles.isEmpty {
             parts.append("\(ExceptionOption.excludedTitlesShortName):\(titles.count)")
         }
+        return parts
+    }
 
-        return parts.isEmpty ? "(none)" : parts.joined(separator: ", ")
+    var summary: String {
+        shortNames.isEmpty ? "(none)" : shortNames.joined(separator: ", ")
     }
 
     /// The rule config.json keeps for this entry. An ignored entry needs one only for the settings it
@@ -32,6 +36,13 @@ struct ExceptionsPreferencesEntry {
     /// empty: the entry still takes precedence over broader patterns.
     var persistedRule: ApplicationExceptionRule? {
         isIgnored && !rule.hasMeaningfulExceptionSettings ? nil : rule
+    }
+
+    /// The entry an app follows: its own, else that of the most specific pattern covering it
+    /// (see `BundleIdentifierPatternMap`).
+    static func entry(appliedTo bundleIdentifier: String, in entries: [ExceptionsPreferencesEntry]) -> ExceptionsPreferencesEntry? {
+        let entriesByPattern = Dictionary(entries.map { ($0.bundleIdentifier, $0) }, uniquingKeysWith: { _, last in last })
+        return BundleIdentifierPatternMap(entriesByPattern)[bundleIdentifier]
     }
 
     static func sortedForDisplay(_ entries: [ExceptionsPreferencesEntry]) -> [ExceptionsPreferencesEntry] {

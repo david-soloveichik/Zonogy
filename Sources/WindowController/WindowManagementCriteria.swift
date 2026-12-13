@@ -28,14 +28,29 @@ enum WindowManagementCriteria {
         case disabled
     }
 
-    /// One criterion's outcome: the value read and whether it passes. `note` says what decided an
-    /// outcome other than the value alone: an exception, or for the subrole, a minimized window or
-    /// a hidden application.
+    /// The criteria, in the specification's order. The raw value names a criterion in the log.
+    enum Criterion: String {
+        case role, subrole, title, movable
+        case zoomButton = "zoom button"
+        case height
+    }
+
+    /// What decided an outcome other than the value alone. The raw value names it in the log.
+    enum Note: String {
+        /// An exception setting, which let the value pass or excluded it.
+        case exception
+        /// The exception's excluded window titles.
+        case excluded
+        /// For the subrole: a minimized window, or a hidden application, which is not checked.
+        case minimized, hidden
+    }
+
+    /// One criterion's outcome: the value read and whether it passes.
     struct Outcome: Equatable {
-        let criterion: String
+        let criterion: Criterion
         let value: String
         let passes: Bool
-        var note: String?
+        var note: Note?
     }
 
     static let minimumHeight: CGFloat = 250
@@ -49,24 +64,24 @@ enum WindowManagementCriteria {
         if let value = facts.role {
             let isStandard = value == kAXWindowRole as String
             role = Outcome(
-                criterion: "role",
+                criterion: .role,
                 value: value,
                 passes: isStandard || managesNonStandard,
-                note: !isStandard && managesNonStandard ? "exception" : nil
+                note: !isStandard && managesNonStandard ? .exception : nil
             )
         } else {
-            role = Outcome(criterion: "role", value: "unreadable", passes: false)
+            role = Outcome(criterion: .role, value: "unreadable", passes: false)
         }
 
         // Some applications report AXDialog for minimized windows, and for any window while they
         // are hidden, so the subrole of those is not checked. A missing or unreadable subrole passes.
         let isStandardSubrole = facts.subrole.map { $0 == kAXStandardWindowSubrole as String } ?? true
-        let subroleNote = isStandardSubrole ? nil
-            : facts.isMinimized ? "minimized"
-            : facts.isApplicationHidden ? "hidden"
-            : managesNonStandard ? "exception" : nil
+        let subroleNote: Note? = isStandardSubrole ? nil
+            : facts.isMinimized ? .minimized
+            : facts.isApplicationHidden ? .hidden
+            : managesNonStandard ? .exception : nil
         let subrole = Outcome(
-            criterion: "subrole",
+            criterion: .subrole,
             value: facts.subrole ?? "none",
             passes: isStandardSubrole || subroleNote != nil,
             note: subroleNote
@@ -75,23 +90,24 @@ enum WindowManagementCriteria {
         let title: Outcome
         if facts.title.isEmpty {
             let isDisallowed = rule?.disallowEmptyTitleWindows == true
-            title = Outcome(criterion: "title", value: "empty", passes: !isDisallowed, note: isDisallowed ? "exception" : nil)
+            title = Outcome(criterion: .title, value: "empty", passes: !isDisallowed, note: isDisallowed ? .exception : nil)
         } else {
             let isExcluded = rule?.excludedWindowTitles?.contains(facts.title) == true
-            title = Outcome(criterion: "title", value: "\(private: facts.title)", passes: !isExcluded, note: isExcluded ? "excluded" : nil)
+            title = Outcome(criterion: .title, value: "\(private: facts.title)", passes: !isExcluded, note: isExcluded ? .excluded : nil)
         }
 
-        let movable = Outcome(criterion: "movable", value: facts.isMovable ? "yes" : "no", passes: facts.isMovable)
+        let movable = Outcome(criterion: .movable, value: facts.isMovable ? "yes" : "no", passes: facts.isMovable)
 
         let zoomButton: Outcome
         switch facts.zoomButton {
         case .present:
-            zoomButton = Outcome(criterion: "zoom button", value: "present", passes: true)
+            zoomButton = Outcome(criterion: .zoomButton, value: "present", passes: true)
         case .none:
             let isIgnored = rule?.ignoreZoomButtonRequirement == true
-            zoomButton = Outcome(criterion: "zoom button", value: "none", passes: isIgnored, note: isIgnored ? "exception" : nil)
+            zoomButton = Outcome(criterion: .zoomButton, value: "none", passes: isIgnored, note: isIgnored ? .exception : nil)
         case .disabled:
-            zoomButton = Outcome(criterion: "zoom button", value: "disabled", passes: false, note: "exception")
+            let isRequired = rule?.requireActiveZoomButton == true
+            zoomButton = Outcome(criterion: .zoomButton, value: "disabled", passes: !isRequired, note: isRequired ? .exception : nil)
         }
 
         // An unreadable height fails even for an exception that ignores the height requirement.
@@ -100,14 +116,14 @@ enum WindowManagementCriteria {
             let isTallEnough = value >= minimumHeight
             let isIgnored = !isTallEnough && rule?.ignoreHeightRequirement == true
             height = Outcome(
-                criterion: "height",
+                criterion: .height,
                 // Not Int(value): an application can report a height that is not a finite number.
                 value: String(format: "%g", Double(value)),
                 passes: isTallEnough || isIgnored,
-                note: isIgnored ? "exception" : nil
+                note: isIgnored ? .exception : nil
             )
         } else {
-            height = Outcome(criterion: "height", value: "unreadable", passes: false)
+            height = Outcome(criterion: .height, value: "unreadable", passes: false)
         }
 
         return [role, subrole, title, movable, zoomButton, height]
@@ -116,8 +132,8 @@ enum WindowManagementCriteria {
     /// The outcomes in one log line, such as `role AXWindow ✓, subrole AXDialog ✓ (minimized), …`.
     static func logDescription(_ outcomes: [Outcome]) -> String {
         outcomes.map { outcome in
-            let note = outcome.note.map { " (\($0))" } ?? ""
-            return "\(outcome.criterion) \(outcome.value) \(outcome.passes ? "✓" : "✗")\(note)"
+            let note = outcome.note.map { " (\($0.rawValue))" } ?? ""
+            return "\(outcome.criterion.rawValue) \(outcome.value) \(outcome.passes ? "✓" : "✗")\(note)"
         }.joined(separator: ", ")
     }
 }
