@@ -24,11 +24,10 @@ extension AppController {
                 showManageWindowAlert(
                     "\(name) isn't responding",
                     "Its Accessibility requests time out, so Zonogy can't read its windows. Try again once it responds.",
-                    outline: outline,
-                    for: application
+                    outline: outline
                 )
             } else {
-                showManageWindowAlert(title, "\(text) (AXError \(status.logName), \(status.rawValue))", outline: outline, for: application)
+                showManageWindowAlert(title, "\(text) (AXError \(status.logName), \(status.rawValue))", outline: outline)
             }
         }
 
@@ -37,16 +36,14 @@ extension AppController {
                 cantManage,
                 "Its process, \(processName), has no bundle identifier, so no Exceptions entry can name it. For a process "
                     + "whose executable is inside an app bundle, such as a Java app's java, add its name to "
-                    + "deriveBundleIdFromPathForProcesses in config.json.",
-                for: application
+                    + "deriveBundleIdFromPathForProcesses in config.json."
             )
             return
         }
         guard !isXpcOrHelperProcess(application) else {
             showManageWindowAlert(
                 cantManage,
-                "\(name) (\(bundleId)) is an XPC service, and Zonogy never manages those.",
-                for: application
+                "\(name) (\(bundleId)) is an XPC service, and Zonogy never manages those."
             )
             return
         }
@@ -63,8 +60,7 @@ extension AppController {
         guard let identifier = windowController.externalIdentifier(for: element) else {
             showManageWindowAlert(
                 cantManage,
-                "macOS reports no window number (CGWindowID) for it, so Zonogy can't track it.",
-                for: application
+                "macOS reports no window number (CGWindowID) for it, so Zonogy can't track it."
             )
             return
         }
@@ -80,8 +76,7 @@ extension AppController {
             showManageWindowAlert(
                 "This \(name) window is in full screen",
                 "The window\(outlined) pauses Zonogy on its display while it's in full screen, and Zonogy doesn't place it.",
-                outline: screenFrame,
-                for: application
+                outline: screenFrame
             )
             return
         }
@@ -91,8 +86,7 @@ extension AppController {
                 showManageWindowAlert(
                     "Zonogy already manages this \(name) window",
                     "The window\(outlined) is in \(tracked.isInFloatingZone ? "the floating zone" : "a tiling zone").",
-                    outline: screenFrame,
-                    for: application
+                    outline: screenFrame
                 )
             } else {
                 manageWindow(element, pid: pid)
@@ -109,42 +103,54 @@ extension AppController {
             showUnreadable(read.status, cantManage, "Reading the attributes of the window\(outlined) failed.", outline: screenFrame)
             return
         }
-        let diagnosis = WindowManagementDiagnosis(
-            appName: name,
-            bundleIdentifier: bundleId,
-            activationPolicy: application.activationPolicy,
-            window: facts,
-            entries: entries
-        )
+        func diagnose(_ entries: [ExceptionsPreferencesEntry]) -> WindowManagementDiagnosis {
+            WindowManagementDiagnosis(
+                appName: name,
+                bundleIdentifier: bundleId,
+                activationPolicy: application.activationPolicy,
+                window: facts,
+                entries: entries
+            )
+        }
+        let diagnosis = diagnose(entries)
         Logger.debug(
             "Manage Frontmost Window: focused window of \(bundleId) (pid \(pid)): " +
                 (diagnosis.passesEveryCheck ? "passes every check" : "fails \(diagnosis.checks.filter { !$0.passes }.count) check(s), changes: \(diagnosis.changes.count)")
         )
 
         let window = "\(facts.title.isEmpty ? "An untitled window" : "The window “\(facts.title)”") of \(name) (\(bundleId))\(outlined)"
-        if let entry = diagnosis.fixedEntry {
-            guard showManageWindowAlert(
-                      "Zonogy doesn't manage this \(name) window",
-                      "\(window) fails the checks below.",
-                      details: diagnosis,
-                      outline: screenFrame,
-                      action: "Add Exception",
-                      for: application
-                  ),
-                  ExceptionsConfigurationStore.saveEntry(entry) else {
-                return
+        if diagnosis.fixedEntry != nil {
+            showManageWindowAlert(
+                "Zonogy doesn't manage this \(name) window",
+                "\(window) fails the checks below.",
+                details: diagnosis,
+                outline: screenFrame,
+                action: "Add Exception"
+            ) { [weak self] in
+                guard let self else {
+                    return
+                }
+                // The exceptions may have changed while the alert was open, so the changes are made
+                // to them as they are now.
+                if let entry = diagnose(ExceptionsConfigurationStore.loadEntries()).fixedEntry {
+                    guard ExceptionsConfigurationStore.saveEntry(entry) else {
+                        return
+                    }
+                    Logger.debug("Manage Frontmost Window: saved the exception for \(bundleId)")
+                }
+                // Capture follows the new exception at once; the save's notification reloads the
+                // rest of the configuration, the Launcher's ignored apps included, soon after.
+                reloadExceptionPolicy()
+                manageWindow(element, pid: pid)
             }
-            Logger.debug("Manage Frontmost Window: saved the exception for \(bundleId)")
-            // Capture follows the new exception at once; the save's notification reloads the
-            // rest of the configuration, the Launcher's ignored apps included, soon after.
-            reloadExceptionPolicy()
-        } else if !diagnosis.passesEveryCheck {
+            return
+        }
+        if !diagnosis.passesEveryCheck {
             showManageWindowAlert(
                 cantManage,
                 "\(window) fails a check below that no exception can change.",
                 details: diagnosis,
-                outline: screenFrame,
-                for: application
+                outline: screenFrame
             )
             return
         }
@@ -155,8 +161,7 @@ extension AppController {
 
     /// Captures the window the alert described unless Zonogy tracks it already (capture places it).
     /// A tracked window in no zone is placed as recapture places one, which leaves out a window that
-    /// is minimized or about to be. (The application's focus may have moved meanwhile: a panel can
-    /// hide while the alert has focus.)
+    /// is minimized or about to be. (The application's focus may have moved while the alert was open.)
     private func manageWindow(_ element: AXUIElement, pid: pid_t) {
         guard let window = windowController.captureWindowIfNeeded(
             element: element,
@@ -175,44 +180,44 @@ extension AppController {
 
     /// Shows an alert about the application's frontmost window, with the diagnosis's details below
     /// its text and the window's on-screen frame (global coordinates, as the WindowServer reports
-    /// it) outlined in red, then gives the application back the focus the alert took. With an
-    /// `action`, the alert offers it beside Cancel and returns whether it was chosen.
-    @discardableResult
+    /// it) outlined in red. The alert leaves the application active. With an `action`, the alert
+    /// offers it beside Cancel and runs `onAction` when it is chosen.
     private func showManageWindowAlert(
         _ title: String,
         _ text: String,
         details: WindowManagementDiagnosis? = nil,
         outline: CGRect? = nil,
         action: String? = nil,
-        for application: NSRunningApplication
-    ) -> Bool {
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = text
-        alert.accessoryView = details.map(manageWindowDetailsView)
-        if let action {
-            alert.addButton(withTitle: action)
-            alert.addButton(withTitle: "Cancel")
+        onAction: @escaping () -> Void = {}
+    ) {
+        let cocoaOutline = outline.map {
+            CoordinateConversion.accessibilityToCocoa(accessibilityFrame: $0, primaryScreenBounds: primaryScreenBounds)
         }
         // Below the alert and centered on the window's edges, so half of it shows even at a display's
         // edge or around a window that floats above it.
         let borderWidth: CGFloat = 4
-        let outlineWindow = outline.map { frame in
+        let outlineWindow = cocoaOutline.map { frame in
             let window = BorderOverlayWindow(
                 borderColor: .systemRed,
                 borderWidth: borderWidth,
                 windowLevel: NSWindow.Level(rawValue: NSWindow.Level.modalPanel.rawValue - 1)
             )
-            let cocoaFrame = CoordinateConversion.accessibilityToCocoa(accessibilityFrame: frame, primaryScreenBounds: primaryScreenBounds)
-            window.setFrame(cocoaFrame.insetBy(dx: -borderWidth / 2, dy: -borderWidth / 2), display: true)
+            window.setFrame(frame.insetBy(dx: -borderWidth / 2, dy: -borderWidth / 2), display: true)
             window.orderFrontRegardless()
             return window
         }
-        NSApp.activate()
-        let response = alert.runModal()
-        outlineWindow?.close()
-        application.activate()
-        return action != nil && response == .alertFirstButtonReturn
+        NonActivatingAlertPanel.show(
+            title: title,
+            text: text,
+            accessoryView: details.map(manageWindowDetailsView),
+            action: action,
+            avoiding: cocoaOutline
+        ) { accepted in
+            outlineWindow?.close()
+            if accepted {
+                onAction()
+            }
+        }
     }
 
     /// The diagnosis as text the alert shows below its own: the application's Exceptions entry, each
