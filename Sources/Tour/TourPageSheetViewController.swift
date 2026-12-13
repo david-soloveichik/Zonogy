@@ -1,5 +1,5 @@
 /// A tour page shown in a sheet, with Done: Preferences > General shows the tour's Finish setting up page this way.
-/// The page polls while the sheet is open, so its check marks follow System Settings.
+/// The page polls while the sheet is open, so its check marks and crosses follow System Settings.
 import AppKit
 
 final class TourPageSheetViewController: NSViewController {

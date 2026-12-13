@@ -6,8 +6,9 @@ struct TourPage {
     struct Point {
         let lead: String
         let text: String
-        /// For a line that asks for something, such as a setting: whether it is done. A check mark then takes
-        /// the place of the line's bullet.
+        /// For a line that asks for something, such as a setting: whether it is done. The line then starts with a
+        /// green check mark while done and a red cross while not, in place of a bullet, and a legend above the
+        /// list says what the two mean.
         var isDone: (() -> Bool)? = nil
     }
 

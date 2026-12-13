@@ -1,5 +1,5 @@
 /// One page of a tour chapter, laid out top to bottom: its scene, its title, then its text and controls. While it
-/// polls, what it shows of macOS stays up to date: its permission banners, and the check marks of its lines.
+/// polls, what it shows of macOS stays up to date: its permission banners, and the marks of its lines.
 import AppKit
 
 final class TourPageView: NSView {
@@ -7,7 +7,7 @@ final class TourPageView: NSView {
     /// wider.
     static let contentWidth: CGFloat = 580
     private static let bodyFont = NSFont.systemFont(ofSize: 13)
-    private static let checkFont = NSFont.systemFont(ofSize: 13, weight: .bold)
+    private static let markFont = NSFont.systemFont(ofSize: 13, weight: .bold)
     private static let pointIndent: CGFloat = 14
 
     /// The page's permission banners, if it has them, for the tour to wire up.
@@ -15,7 +15,7 @@ final class TourPageView: NSView {
     private let width: CGFloat
     private var buttonActions: [() -> Void] = []
     private var toggleSetters: [(Bool) -> Void] = []
-    /// The lines that are checked off once done (see TourPage.Point.isDone), with their labels.
+    /// The lines marked done or not (see TourPage.Point.isDone), with their labels.
     private var checkedPoints: [(point: TourPage.Point, label: NSTextField)] = []
     private var pollingTimer: Timer?
 
@@ -115,6 +115,11 @@ final class TourPageView: NSView {
             list.orientation = .vertical
             list.alignment = .leading
             list.spacing = 6
+            if points.contains(where: { $0.isDone != nil }) {
+                let legend = Self.makeLabel(Self.legend, width: width)
+                list.insertArrangedSubview(legend, at: 0)
+                list.setCustomSpacing(10, after: legend)
+            }
             return list
         case .tryIt(let text):
             return TintedBoxView(lead: "Try it:", text: text, leadColor: .controlAccentColor, tint: .controlAccentColor, width: width)
@@ -139,19 +144,38 @@ final class TourPageView: NSView {
         }
     }
 
-    /// A bulleted line: the lead in bold, then the text, wrapping in line with the lead. Once the line is done (see
-    /// TourPage.Point.isDone), a green check mark is its bullet.
+    /// A bulleted line: the lead in bold, then the text, wrapping in line with the lead. A line that asks for something
+    /// (see TourPage.Point.isDone) has a mark in place of its bullet, telling whether it is done.
     private static func line(for point: TourPage.Point) -> NSAttributedString {
         let paragraph = NSMutableParagraphStyle()
         paragraph.headIndent = pointIndent
         paragraph.tabStops = [NSTextTab(textAlignment: .left, location: pointIndent)]
-        let line = point.isDone?() == true
-            ? NSMutableAttributedString(string: "✓\t", attributes: [.font: checkFont, .foregroundColor: NSColor.systemGreen])
-            : NSMutableAttributedString(string: "•\t", attributes: [.font: bodyFont])
+        let line = NSMutableAttributedString(attributedString: point.isDone.map { mark(isDone: $0(), font: markFont) }
+            ?? NSAttributedString(string: "•", attributes: [.font: bodyFont]))
+        line.append(NSAttributedString(string: "\t", attributes: [.font: bodyFont]))
         line.append(leadIn(point.lead, to: point.text))
         line.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: line.length))
         return line
     }
+
+    /// A green check mark for a line that is done, or a red cross for one that is not.
+    private static func mark(isDone: Bool, font: NSFont) -> NSAttributedString {
+        NSAttributedString(string: isDone ? "✓" : "✗", attributes: [
+            .font: font, .foregroundColor: isDone ? NSColor.systemGreen : NSColor.systemRed,
+        ])
+    }
+
+    /// Above a list whose lines are marked: what the two marks mean.
+    private static let legend: NSAttributedString = {
+        let legend = NSMutableAttributedString()
+        for (isDone, meaning) in [(true, " Set     "), (false, " Not set")] {
+            legend.append(mark(isDone: isDone, font: NSFont.systemFont(ofSize: 11, weight: .bold)))
+            legend.append(NSAttributedString(string: meaning, attributes: [
+                .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor,
+            ]))
+        }
+        return legend
+    }()
 
     /// `lead` in bold, then `text`.
     fileprivate static func leadIn(_ lead: String, to text: String, color: NSColor = .labelColor) -> NSAttributedString {
