@@ -18,7 +18,7 @@ extension AppController {
         }
         let pid = application.processIdentifier
         let processName = application.executableURL?.lastPathComponent ?? "unknown"
-        let name = application.localizedName ?? processName
+        let name = Self.name(of: application)
         let cantManage = "Zonogy can't manage this \(name) window"
         // An application that doesn't answer may answer later.
         func showUnreadable(_ status: AXError, _ title: String, _ text: String, outline: CGRect? = nil) {
@@ -47,7 +47,7 @@ extension AppController {
         guard !isXpcOrHelperProcess(application) else {
             showManageWindowAlert(
                 cantManage,
-                "\(name) (\(bundleId)) is an XPC service, and Zonogy never manages those.",
+                "\(name) is an XPC service, and Zonogy never manages those.",
                 for: application
             )
             return
@@ -58,7 +58,7 @@ extension AppController {
             showUnreadable(
                 focused.status,
                 "Zonogy can't find the frontmost \(name) window",
-                "Reading the focused window (AXFocusedWindow) of \(name) (\(bundleId)) failed."
+                "Reading the focused window (AXFocusedWindow) of \(name) failed."
             )
             return
         }
@@ -92,7 +92,9 @@ extension AppController {
             if tracked.isPlacedInZone {
                 showManageWindowAlert(
                     "Zonogy already manages this \(name) window",
-                    "The window\(outlined) is in \(tracked.isInFloatingZone ? "the floating zone" : "a tiling zone").",
+                    "The window\(outlined) is in \(tracked.isInFloatingZone ? "the floating zone" : "a tiling zone"). "
+                        + "To have Zonogy ignore it, add or edit the entry for \(name) in "
+                        + "Preferences\u{00A0}→\u{00A0}Exceptions.",  // a path kept on one line
                     outline: screenFrame,
                     for: application
                 )
@@ -126,7 +128,7 @@ extension AppController {
                 (diagnosis.passesEveryCheck ? "passes every check" : "fails \(diagnosis.checks.filter { !$0.passes }.count) check(s), changes: \(diagnosis.changes.count)")
         )
 
-        let window = "\(facts.title.isEmpty ? "An untitled window" : "The window “\(facts.title)”") of \(name) (\(bundleId))\(outlined)"
+        let window = "\(facts.title.isEmpty ? "An untitled window" : "The window “\(facts.title)”") of \(name)\(outlined)"
         if diagnosis.fixedEntry != nil {
             showManageWindowAlert(
                 "Zonogy doesn't manage this \(name) window",
@@ -201,11 +203,16 @@ extension AppController {
         }
     }
 
-    /// Shows an alert with the application's icon, badged with Zonogy's, about its frontmost window,
-    /// with the diagnosis's details below its text and the window's on-screen frame (global
-    /// coordinates, as the WindowServer reports it) outlined in red. The alert leaves the application
-    /// active. With an `action`, the alert offers it beside Cancel and runs `onAction` when it is
-    /// chosen.
+    /// The name alerts give `application`.
+    private static func name(of application: NSRunningApplication) -> String {
+        application.localizedName ?? application.executableURL?.lastPathComponent ?? "unknown"
+    }
+
+    /// Shows an alert with the application's icon, badged with Zonogy's, about its frontmost window:
+    /// the application's name and bundle identifier under its title, the diagnosis's details below its
+    /// text, and the window's on-screen frame (global coordinates, as the WindowServer reports it)
+    /// outlined in red. The alert leaves the application active. With an `action`, the alert offers it
+    /// beside Cancel and runs `onAction` when it is chosen.
     private func showManageWindowAlert(
         _ title: String,
         _ text: String,
@@ -231,8 +238,11 @@ extension AppController {
             window.orderFrontRegardless()
             return window
         }
+        // The bundle identifier Zonogy knows the application by, which Exceptions entries name.
+        let bundleId = configuration.applicationExceptionPolicy.bundleIdentifier(of: application) ?? "no bundle identifier"
         NonActivatingAlertPanel.show(
             title: title,
+            subtitle: "\(Self.name(of: application)) (\(bundleId))",
             text: text,
             icon: application.icon,
             accessoryView: details.map(manageWindowDetailsView),

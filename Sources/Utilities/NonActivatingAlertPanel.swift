@@ -13,12 +13,14 @@ final class NonActivatingAlertPanel: FrostedPanel {
     /// Shows an alert on the display of `frame` (Cocoa coordinates), at its top or bottom,
     /// whichever covers less of `frame`; on the main display when `frame` is nil.
     /// - Parameters:
+    ///   - subtitle: A line under the title, in secondary text, such as the app the alert is about.
     ///   - icon: The icon of the app the alert is about, shown badged with Zonogy's; Zonogy's alone
     ///     when nil.
     ///   - action: The default button's title, offered beside Cancel; nil offers only OK.
     ///   - completion: Called once, with whether `action` was chosen.
     static func show(
         title: String,
+        subtitle: String?,
         text: String,
         icon: NSImage?,
         accessoryView: NSView?,
@@ -27,14 +29,15 @@ final class NonActivatingAlertPanel: FrostedPanel {
         completion: @escaping (Bool) -> Void
     ) {
         current?.finish(accepted: false)
-        let panel = NonActivatingAlertPanel(title: title, text: text, icon: icon, accessoryView: accessoryView, action: action)
+        let panel = NonActivatingAlertPanel(
+            title: title, subtitle: subtitle, text: text, icon: icon, accessoryView: accessoryView, action: action)
         panel.completion = completion
         current = panel
         panel.place(avoiding: frame)
         panel.makeKeyAndOrderFront(nil)
     }
 
-    private init(title: String, text: String, icon: NSImage?, accessoryView: NSView?, action: String?) {
+    private init(title: String, subtitle: String?, text: String, icon: NSImage?, accessoryView: NSView?, action: String?) {
         super.init(contentRect: .zero, cornerRadius: 16)
         collectionBehavior = [.canJoinAllSpaces, .ignoresCycle, .transient]
         becomesKeyOnlyIfNeeded = false
@@ -48,6 +51,13 @@ final class NonActivatingAlertPanel: FrostedPanel {
         let titleLabel = NSTextField(wrappingLabelWithString: title)
         titleLabel.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
         var rows: [NSView] = [titleLabel]
+        if let subtitle {
+            let subtitleLabel = NSTextField(wrappingLabelWithString: subtitle)
+            subtitleLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            subtitleLabel.textColor = .secondaryLabelColor
+            subtitleLabel.isSelectable = true
+            rows.append(subtitleLabel)
+        }
         if !text.isEmpty {
             let textLabel = NSTextField(wrappingLabelWithString: text)
             textLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
@@ -72,6 +82,9 @@ final class NonActivatingAlertPanel: FrostedPanel {
         column.alignment = .leading
         column.spacing = 8
         column.setCustomSpacing(16, after: rows[rows.count - 2])
+        if subtitle != nil {
+            column.setCustomSpacing(2, after: titleLabel)  // The subtitle belongs to the title.
+        }
         for row in rows {
             (row as? NSTextField)?.preferredMaxLayoutWidth = contentWidth
             row.widthAnchor.constraint(equalToConstant: contentWidth).isActive = true
