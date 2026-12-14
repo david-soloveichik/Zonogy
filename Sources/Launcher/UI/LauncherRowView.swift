@@ -7,6 +7,8 @@ struct LauncherRowView: View {
     /// The launch item whose icon leads the row: the row's own item, or a window's app.
     let iconItem: LaunchItem
     let title: String
+    /// What is typed, whose matching characters the title underlines.
+    let query: String
     /// Shown at the trailing edge: a window's app name.
     var detail: String?
     let isSelected: Bool
@@ -39,10 +41,7 @@ struct LauncherRowView: View {
                     .frame(width: 22, height: 22)
             }
 
-            Text(title)
-                .font(.system(size: 14, weight: .regular))
-                .lineLimit(1)
-                .truncationMode(.middle)
+            LauncherTitleView(title: title, query: query)
 
             if showsWindowGlyph {
                 WindowIndicatorGlyphView(isVisible: true)

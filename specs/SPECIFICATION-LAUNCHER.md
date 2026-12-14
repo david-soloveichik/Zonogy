@@ -133,13 +133,15 @@ Users can extend the searchable list via configuration:
 
 ### Fuzzy Matching
 
-Search uses subsequence matching. Query words, set apart by spaces, are matched separately, in any order: "zonogy main" matches "main.swift — Zonogy". Matching is case-insensitive. A query word matches an item name when:
+Search uses subsequence matching. Query words, set apart by spaces, are matched separately, in any order: "zonogy main" matches "main.swift — Zonogy". Matching ignores case and accents. A query word matches an item name when:
 
 1. **Order:** Its characters appear in the name in order, but not necessarily consecutively. Example: "ff" matches "Firefox".
 2. **Skips:** After skipped characters, the next query character is in the same word or begins another word. Example: "vsc" matches "Visual Studio Code", but "dict" does not match "Digital Color Meter".
 3. **Start:** The query word starts at the beginning of a word, unless its first two characters are side by side in the name. Example: "cal" matches "Fantastical", but "c" does not.
 
 Rules 2 and 3 keep scattered characters from matching long names. A capital after a lowercase letter, like the "G" in "ChatGPT", and a number inside a word also begin a word.
+
+Each row underlines the characters of its name or window title that the query matched.
 
 ### Ranking
 

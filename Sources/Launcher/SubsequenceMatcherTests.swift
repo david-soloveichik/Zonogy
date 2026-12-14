@@ -106,5 +106,21 @@ enum SubsequenceMatcherTests {
         check(score("abc", "aXbYc") == 63.0 / 116.0, "back-to-back gaps should pay the start penalty once")
         // A character that directly follows the one before it ends that: "d" pays for a start again.
         check(score("abcd", "aXbcYd") == 80.0 / 156.0, "a gap after a consecutive match should pay the start penalty again")
+
+        // A match uses the characters of each word's best placement.
+        func matchedOffsets(_ query: String, _ candidate: String) -> [Int] {
+            Array(SubsequenceMatcher.scoreMatch(query: query, candidate: candidate).matchedOffsets)
+        }
+        check(matchedOffsets("ps", "Photoshop Settings") == [0, 10], "a gap should reach the initial of a later word")
+        check(matchedOffsets("shop", "Photoshop Settings") == [5, 6, 7, 8], "a word may start inside a word")
+        // The best placement through "b" uses "A", but back-to-back gaps pay the start penalty once,
+        // so the best placement of "abc" goes through "a".
+        check(matchedOffsets("abc", "aAbxc") == [0, 2, 4], "a placement should be the best one overall, not the best at each step")
+        check(matchedOffsets("foo", "Foo Foo") == [0, 1, 2], "of equal placements, the first should be used")
+        check(
+            matchedOffsets("zonogy main", "main.swift — Zonogy") == [0, 1, 2, 3, 13, 14, 15, 16, 17, 18],
+            "each word should use its own characters"
+        )
+        check(matchedOffsets("strasse", "Straße").isEmpty, "a name that grows when folded should report no characters")
     }
 }

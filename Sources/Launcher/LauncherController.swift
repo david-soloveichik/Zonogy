@@ -162,6 +162,7 @@ final class LauncherController {
             // Create the SwiftUI view
             let launcherView = LauncherView(
                 model: model,
+                underlinesMatches: !DebugPreferencesStore.loadDisableLauncherMatchUnderline(),
                 onDismiss: { [weak self] in self?.cancel() },
                 onActivateSelection: { [weak self] in self?.activateSelection() },
                 onBeginDrag: { [weak self] payload in self?.beginDrag(payload: payload) }

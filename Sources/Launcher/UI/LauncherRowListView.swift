@@ -5,6 +5,8 @@ import SwiftUI
 
 struct LauncherRowListView: View {
     let rows: [LauncherRow]
+    /// What is typed, whose matching characters each title underlines; empty underlines nothing.
+    let query: String
     @Binding var selectedRowID: LauncherRow.ID?
     let onOpenSelected: () -> Void
     var windowCountsByBundleIdentifier: [String: Int] = [:]
@@ -32,6 +34,7 @@ struct LauncherRowListView: View {
                                 LauncherRowView(
                                     iconItem: app,
                                     title: window.title,
+                                    query: query,
                                     detail: app.displayName,
                                     isSelected: row.id == selectedRowID,
                                     showsWindowGlyph: window.isPlacedInZone
@@ -74,6 +77,7 @@ struct LauncherRowListView: View {
         LauncherRowView(
             iconItem: item,
             title: item.displayName,
+            query: query,
             isSelected: id == selectedRowID,
             isRunning: isRunning,
             showsWindowGlyph: hasDefaultWindowInZone

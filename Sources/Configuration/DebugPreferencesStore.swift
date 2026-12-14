@@ -11,6 +11,7 @@ enum DebugPreferencesStore {
     private static let defaultDisablePrePositionBeforeUnminimize = false
     private static let defaultDisableNativeTabHandling = false
     private static let defaultHighlightImplicitFloatingTarget = false
+    private static let defaultDisableLauncherMatchUnderline = false
 
     static func loadLogFileEnabled() -> Bool {
         loadBool(forKey: UserDefaultsKeys.logFileEnabled, defaultValue: defaultLogFileEnabled)
@@ -106,6 +107,17 @@ enum DebugPreferencesStore {
 
     static func saveHighlightImplicitFloatingTarget(_ enabled: Bool) {
         UserDefaults.standard.set(enabled, forKey: UserDefaultsKeys.highlightImplicitFloatingTarget)
+    }
+
+    static func loadDisableLauncherMatchUnderline() -> Bool {
+        loadBool(
+            forKey: UserDefaultsKeys.disableLauncherMatchUnderline,
+            defaultValue: defaultDisableLauncherMatchUnderline
+        )
+    }
+
+    static func saveDisableLauncherMatchUnderline(_ disabled: Bool) {
+        UserDefaults.standard.set(disabled, forKey: UserDefaultsKeys.disableLauncherMatchUnderline)
     }
 
     private static func loadBool(forKey key: String, defaultValue: Bool) -> Bool {

@@ -45,6 +45,7 @@ enum UserDefaultsKeys {
     static let disablePrePositionBeforeUnminimize = "Zonogy.debug.disablePrePositionBeforeUnminimize"
     static let disableNativeTabHandling = "Zonogy.debug.disableNativeTabHandling"
     static let highlightImplicitFloatingTarget = "Zonogy.debug.highlightImplicitFloatingTarget"
+    static let disableLauncherMatchUnderline = "Zonogy.debug.disableLauncherMatchUnderline"
 
     // MARK: - Launcher
     static let launcherAutoShowForEmptyZones = "Zonogy.launcher.autoShowForEmptyZones"

@@ -4,6 +4,8 @@ import SwiftUI
 
 struct WindowItemRowView: View {
     let window: LauncherWindowItem
+    /// What is typed, whose matching characters the title underlines.
+    let query: String
     let isSelected: Bool
 
     var body: some View {
@@ -11,10 +13,7 @@ struct WindowItemRowView: View {
             // Window icon glyph (visible when window is placed in a zone)
             WindowIndicatorGlyphView(isVisible: window.isPlacedInZone)
 
-            Text(window.title)
-                .font(.system(size: 14, weight: .regular))
-                .lineLimit(1)
-                .truncationMode(.middle)
+            LauncherTitleView(title: window.title, query: query)
 
             Spacer(minLength: 0)
         }

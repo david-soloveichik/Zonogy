@@ -26,6 +26,10 @@ extension AppController {
         DebugPreferencesStore.loadHighlightImplicitFloatingTarget()
     }
 
+    internal var isLauncherMatchUnderlineDisabledInSettings: Bool {
+        DebugPreferencesStore.loadDisableLauncherMatchUnderline()
+    }
+
     /// Enables the file before logging the change, so the file's first line records what turned it on.
     internal func setLogFileEnabledFromSettings(_ enabled: Bool) {
         DebugPreferencesStore.saveLogFileEnabled(enabled)
@@ -62,5 +66,11 @@ extension AppController {
         Logger.debug("Debug: highlight implicitly targeted floating zone bar=\(enabled)")
         DebugPreferencesStore.saveHighlightImplicitFloatingTarget(enabled)
         refreshIndicators()
+    }
+
+    /// Read each time the Launcher opens.
+    internal func setLauncherMatchUnderlineDisabledFromSettings(_ disabled: Bool) {
+        Logger.debug("Debug: disable Launcher match underlining=\(disabled)")
+        DebugPreferencesStore.saveDisableLauncherMatchUnderline(disabled)
     }
 }

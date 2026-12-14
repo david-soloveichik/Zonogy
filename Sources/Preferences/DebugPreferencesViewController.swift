@@ -11,6 +11,7 @@ final class DebugPreferencesViewController: NSViewController {
     private var disablePrePositionCheckbox: NSButton?
     private var disableNativeTabsCheckbox: NSButton?
     private var highlightImplicitFloatingTargetCheckbox: NSButton?
+    private var disableMatchUnderlineCheckbox: NSButton?
     private var timeTravelHintLabel: NSTextField?
 
     override func loadView() {
@@ -77,11 +78,17 @@ final class DebugPreferencesViewController: NSViewController {
             action: #selector(highlightImplicitFloatingTargetToggled(_:))
         )
         highlightImplicitFloatingTargetCheckbox = highlightImplicitFloatingTarget.checkbox
+        let disableMatchUnderline = makeToggle(
+            title: "Disable Launcher match underlining",
+            hint: "When on, the Launcher does not underline the characters that match what you type.",
+            action: #selector(disableMatchUnderlineToggled(_:))
+        )
+        disableMatchUnderlineCheckbox = disableMatchUnderline.checkbox
 
         // The toggles scroll between the fixed title above and the fixed log section below.
         let toggleDocument = FlippedView()
         toggleDocument.translatesAutoresizingMaskIntoConstraints = false
-        let toggles = [logFile, privateValueLogging, dockOverlay, fullScreenOverlay, notificationOverlay, showPassThroughHoles, disablePrePosition, disableNativeTabs, highlightImplicitFloatingTarget]
+        let toggles = [logFile, privateValueLogging, dockOverlay, fullScreenOverlay, notificationOverlay, showPassThroughHoles, disablePrePosition, disableNativeTabs, highlightImplicitFloatingTarget, disableMatchUnderline]
         var previousBottom = toggleDocument.topAnchor
         for (index, toggle) in toggles.enumerated() {
             toggleDocument.addSubview(toggle.view)
@@ -316,6 +323,12 @@ final class DebugPreferencesViewController: NSViewController {
         syncControls()
     }
 
+    @objc private func disableMatchUnderlineToggled(_ sender: NSButton) {
+        let disabled = sender.state == .on
+        AppController.shared.setLauncherMatchUnderlineDisabledFromSettings(disabled)
+        syncControls()
+    }
+
     private func syncControls() {
         logFileCheckbox?.state = AppController.shared.isLogFileEnabledInSettings ? .on : .off
         privateValueLoggingCheckbox?.state = AppController.shared.isPrivateValueLoggingEnabledInSettings ? .on : .off
@@ -326,6 +339,7 @@ final class DebugPreferencesViewController: NSViewController {
         disablePrePositionCheckbox?.state = AppController.shared.isDisablePrePositionBeforeUnminimizeInSettings ? .on : .off
         disableNativeTabsCheckbox?.state = AppController.shared.isNativeTabHandlingDisabledInSettings ? .on : .off
         highlightImplicitFloatingTargetCheckbox?.state = AppController.shared.isHighlightImplicitFloatingTargetInSettings ? .on : .off
+        disableMatchUnderlineCheckbox?.state = AppController.shared.isLauncherMatchUnderlineDisabledInSettings ? .on : .off
         timeTravelHintLabel?.stringValue =
             "Time-travel log capture uses \(KeyboardShortcutPreferences.shared.keyPhrase(for: .captureTimeTravelLogs)) (settable in Shortcuts). " +
             "It saves the full log (all levels) for the last \(Int(TimeTravelLogCapture.window)) seconds, or since the previous capture."

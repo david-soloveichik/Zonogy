@@ -5,12 +5,19 @@ import SwiftUI
 
 struct LauncherView: View {
     @ObservedObject var model: LauncherModel
+    /// Whether the rows underline the characters that match what is typed.
+    let underlinesMatches: Bool
     let onDismiss: () -> Void
     /// Activates the selected row, as Return does.
     let onActivateSelection: () -> Void
     let onBeginDrag: (LauncherDragPayload) -> Void
 
     @FocusState private var isSearchFocused: Bool
+
+    /// What the rows underline the matches of.
+    private var underlinedQuery: String {
+        underlinesMatches ? model.query : ""
+    }
 
     var body: some View {
         VStack(spacing: 12) {
@@ -68,6 +75,7 @@ struct LauncherView: View {
                     } else {
                         LauncherRowListView(
                             rows: model.rows,
+                            query: underlinedQuery,
                             selectedRowID: $model.selectedRowID,
                             onOpenSelected: onActivateSelection,
                             windowCountsByBundleIdentifier: model.windowCountsByBundleIdentifier,
@@ -82,6 +90,7 @@ struct LauncherView: View {
                 case .windowList(_, let appName):
                     WindowItemListView(
                         windows: model.filteredWindowItems,
+                        query: underlinedQuery,
                         selectedWindowId: $model.selectedWindowId,
                         onOpenSelected: onActivateSelection,
                         appName: appName,

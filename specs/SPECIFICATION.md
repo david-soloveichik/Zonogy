@@ -508,6 +508,7 @@ Zonogy Preferences includes a **Debug** tab with several independent debug toggl
 - Disable pre-position of minimized windows prior to unminimize
 - Disable native macOS tab handling
 - Show the floating zone used when no zone is the destination
+- Disable Launcher match underlining
 
 Changes apply immediately while Zonogy is running.
 

@@ -4,6 +4,8 @@ import SwiftUI
 
 struct WindowItemListView: View {
     let windows: [LauncherWindowItem]
+    /// What is typed, whose matching characters each title underlines; empty underlines nothing.
+    let query: String
     @Binding var selectedWindowId: UUID?
     /// Activates the selected row: a window, or the app header.
     let onOpenSelected: () -> Void
@@ -46,6 +48,7 @@ struct WindowItemListView: View {
                     ForEach(windows) { window in
                         WindowItemRowView(
                             window: window,
+                            query: query,
                             isSelected: window.id == selectedWindowId
                         )
                         .overlay(
