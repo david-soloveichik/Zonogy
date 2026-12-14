@@ -20,6 +20,8 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
   - `> Try it: ...` is the tinted "Try it" line. The words "Try it:" are added by the app.
   - `> **Lead** text` is a note, set off in an orange box.
   - `[Button: ...]`, `[Checkbox: ...]` and `[Banners: ...]` are controls. Only a button's or checkbox's title can be edited here.
+  - `#### Zonogy menu` starts a part of the page that reads as a page of its own, under a line across the page. Its title is set like the page's.
+  - `[Picture: ...]` followed by `→ **Lead** text` lines is a picture, drawn like the scenes, with the lines beside it. Each line sits level with the place in the picture it points at, with an arrow to it; the picture's script decides those places, in the lines' order. Right under a `####` title, the picture starts level with the title.
   - Lines under `Scene captions` are text drawn inside the animation above the page: `Caption:` lines appear one after another under the picture, `Label:` lines point at parts of it, and `Keycap:` lines are the keycaps drawn under the display for keys the user can change (keys that cannot change, such as the arrows, are not listed). Each is a token: the cap shows the current keys, or the token's words while that shortcut is unset.
 - Keep the `{tokens}`. The app replaces each with the user's current binding. Keys the text names directly are in backticks, such as `⌘W`. The app sets both in the accent color, so they stand out.
 
@@ -45,7 +47,7 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 
 ## What limits the wording
 
-- **Window height.** The window is as tall as the tour's tallest page, in any chapter. Heights now (with both permissions granted; a missing one adds the hint line below its banners, about 20 points), in points: Welcome 206, 516, 526, 529, 544, 552, 298, 224; Keyboard 555, 529, 529, 581, 583; WinShot Snapshots 512, 252, 428. The scene takes 378 of that on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. A line of body text is about 16 points, and holds about 88 characters.
+- **Window height.** The window is as tall as the tour's tallest page, in any chapter: now the Keyboard chapter's Acting on this zone, at 583 points. A page that grows past it makes the window taller for every page. Most pages have room for a few more lines; the Keyboard chapter's last two have almost none. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. Beside the Zonogy menu picture on More to discover, each line sits level with its menu item, so the first should stay within about 5 lines.
 - **Captions** sit on one line under the picture. The longest now is 70 characters; much longer will not fit.
 - **Labels** are placed by hand around the picture. Keep them about as short as they are.
 - **Shared text.** Three things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
@@ -153,9 +155,11 @@ More suggestions, such as remapping Caps Lock, are in the README.
 - **Floating Zone Bar (bottom edge):** click it to float the next window above the tiles, or drop a window on it.
 - **Hold `Option`** while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app.
 
-> **App misbehaving?** Add it in Preferences > Exceptions. If a window is not being managed by Zonogy as expected, try turning on “Manage non-standard windows” for that app.
+#### Zonogy menu
 
-Every shortcut is in Preferences > Shortcuts, and this tour is under Help in the Zonogy menu.
+[Picture: zonogy-menu]
+→ **Zonogy ignoring a window?** Choose “Manage Frontmost Window” to learn why, and to optionally add an exception (Preferences > Exceptions).
+→ **This tour** is under Help.
 
 ---
 
@@ -311,6 +315,7 @@ Hold {chooser hold} and tap {chooser tap} to open the chooser on the active disp
 - `replace`: Making an occupied zone the destination in Zonogy. With every zone full, holding the modifier keys and clicking a window makes its zone the destination, marked by a glow. Replying to an email in Mail then opens the reply there, and the window it replaces is minimized. Doing the same on Mail itself makes the next reply take Mail's place.
 - `finding`: Finding windows in Zonogy. CmdTab lists windows, most recent first, and the one chosen fills the empty destination zone. Hovering over a Dock icon lists that app's windows, and the one clicked fills the zone.
 - `moving`: Moving and resizing in Zonogy. Dragging a window onto another zone moves it there, and the window in that zone takes its place. Dragging the bar between two zones resizes them, and their windows follow. A window that can't shrink to its zone runs off the display's edge, and slides fully into view while it is in use.
+- `zonogy-menu` (the picture in the Zonogy menu part of More to discover): The Zonogy menu, opened from Zonogy's icon in the menu bar.
 - `keyboard-zones`: Adding and removing zones with the keyboard in Zonogy. A shortcut adds a zone, which opens empty, with the Launcher in it. Minimizing a window leaves its zone in place, empty, with the Launcher open; minimizing again removes the zone.
 - `keyboard-one-zone`: Keeping one zone with the keyboard in Zonogy. A shortcut keeps only the focused window's zone: the window fills the display, and the other windows are minimized.
 - `keyboard-clear`: Clearing a display with the keyboard in Zonogy. A shortcut minimizes every window on the display, and its zones stay, empty, with the Launcher open in one. Pressed again, it resets the display to one zone.

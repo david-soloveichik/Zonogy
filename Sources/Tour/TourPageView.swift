@@ -6,9 +6,11 @@ final class TourPageView: NSView {
     /// The width of a page and its scene in the tour. The README and scripts/build-web-tour.py show animations no
     /// wider.
     static let contentWidth: CGFloat = 580
+    private static let titleFont = NSFont.systemFont(ofSize: 20, weight: .semibold)
     private static let bodyFont = NSFont.systemFont(ofSize: 13)
     private static let markFont = NSFont.systemFont(ofSize: 13, weight: .bold)
-    private static let pointIndent: CGFloat = 14
+    /// How far a bulleted line's text stands in from the bullet, and the lines beside a picture from the page's edge.
+    static let pointIndent: CGFloat = 14
 
     /// The page's permission banners, if it has them, for the tour to wire up.
     private(set) var permissionBanners: PermissionBannersView?
@@ -44,17 +46,36 @@ final class TourPageView: NSView {
             stack.setCustomSpacing(16, after: sceneView)
         }
 
-        let title = NSTextField(labelWithString: page.title)
-        title.font = NSFont.systemFont(ofSize: 20, weight: .semibold)
-        stack.addArrangedSubview(title)
+        stack.addArrangedSubview(Self.titleLabel(page.title))
 
+        var heading: NSView?  // the last block's view, when that block was a heading
         for block in page.blocks {
             let view = makeView(for: block)
+            var isHeading = false
+            if case .heading = block {
+                isHeading = true
+                // A part that reads as a page of its own stands apart, under a line across the page.
+                let line = NSBox()
+                line.boxType = .separator
+                if let above = stack.arrangedSubviews.last {
+                    stack.setCustomSpacing(28, after: above)
+                }
+                stack.addArrangedSubview(line)
+                line.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+                stack.setCustomSpacing(24, after: line)
+            }
+            if case .callouts = block, let heading {
+                // The lines beside a picture leave room above them for the heading, so the picture starts level
+                // with the top of the heading's capitals.
+                let font = Self.titleFont
+                stack.setCustomSpacing(font.ascender - font.capHeight - heading.fittingSize.height, after: heading)
+            }
+            heading = isHeading ? view : nil
             stack.addArrangedSubview(view)
             switch block {
-            case .button, .toggle:
+            case .button, .toggle, .heading:
                 break  // These keep their own width.
-            case .paragraph, .points, .tryIt, .note, .permissions:
+            case .paragraph, .points, .tryIt, .note, .callouts, .permissions:
                 view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
             }
         }
@@ -125,6 +146,10 @@ final class TourPageView: NSView {
             return TintedBoxView(lead: "Try it:", text: text, leadColor: .controlAccentColor, tint: .controlAccentColor, width: width)
         case .note(let lead, let text):
             return TintedBoxView(lead: lead, text: text, leadColor: .labelColor, tint: .systemOrange, width: width)
+        case .heading(let text):
+            return Self.titleLabel(text)
+        case .callouts(let lines, let picture):
+            return TourCalloutsView(lines: lines, picture: picture, width: width)
         case .permissions(let permissions):
             let banners = PermissionBannersView(showing: permissions)
             permissionBanners = banners
@@ -142,6 +167,13 @@ final class TourPageView: NSView {
             buttonActions.append(action)
             return button
         }
+    }
+
+    /// A title: the page's, or a heading's.
+    private static func titleLabel(_ text: String) -> NSTextField {
+        let label = NSTextField(labelWithString: text)
+        label.font = titleFont
+        return label
     }
 
     /// A bulleted line: the lead in bold, then the text, wrapping in line with the lead. A line that asks for something
@@ -178,7 +210,7 @@ final class TourPageView: NSView {
     }()
 
     /// `lead` in bold, then `text`.
-    fileprivate static func leadIn(_ lead: String, to text: String, color: NSColor = .labelColor) -> NSAttributedString {
+    static func leadIn(_ lead: String, to text: String, color: NSColor = .labelColor) -> NSAttributedString {
         let line = NSMutableAttributedString(
             attributedString: styled(lead, font: NSFont.systemFont(ofSize: bodyFont.pointSize, weight: .semibold), color: color))
         line.append(styled(" " + text, font: bodyFont))
@@ -186,7 +218,7 @@ final class TourPageView: NSView {
     }
 
     /// `text` in `font` and `color`, with the keys marked in it (see TourPage.keys) in the accent color, so they
-    /// stand out from the words around them.
+    /// stand out from the words around them. A path such as Preferences > Shortcuts stays on one line.
     private static func styled(_ text: String, font: NSFont, color: NSColor = .labelColor) -> NSAttributedString {
         let result = NSMutableAttributedString()
         var run = "", inKeys = false
@@ -196,7 +228,7 @@ final class TourPageView: NSView {
             ]))
             run = ""
         }
-        for character in text {
+        for character in text.replacingOccurrences(of: " > ", with: "\u{00A0}>\u{00A0}") {
             if character == TourPage.keysStart || character == TourPage.keysEnd {
                 endRun()
                 inKeys = character == TourPage.keysStart
@@ -208,7 +240,7 @@ final class TourPageView: NSView {
         return result
     }
 
-    fileprivate static func makeLabel(_ text: NSAttributedString, width: CGFloat) -> NSTextField {
+    static func makeLabel(_ text: NSAttributedString, width: CGFloat) -> NSTextField {
         let label = NSTextField(wrappingLabelWithString: "")
         label.attributedStringValue = text
         label.isSelectable = false

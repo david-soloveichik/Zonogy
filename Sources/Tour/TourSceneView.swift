@@ -1,6 +1,7 @@
 /// Plays one of the tour's scenes: an animated SVG from Resources/Tour, drawn by scripts/tour-*.py, with its
-/// keycaps showing the current shortcuts (see TourKeycaps). A scene animates with CSS keyframes, which takes
-/// a web view to play. It is only a picture: scripting is off, and the view takes no clicks or scrolling.
+/// keycaps showing the current shortcuts (see TourKeycaps). It shows the tour's still pictures the same way.
+/// A scene animates with CSS keyframes, which takes a web view to play. It is only a picture: scripting is off,
+/// and the view takes no clicks or scrolling.
 /// One web view plays every scene, passed from page to page until the tour closes: a new web view first starts
 /// a web content process of its own, which takes a moment, so the stage shows a spinner meanwhile.
 import AppKit
@@ -22,7 +23,7 @@ final class TourSceneView: NSView, WKNavigationDelegate {
 
     /// `scene` names a file in Resources/Tour, without its extension.
     init(scene: String) {
-        path = BundledResource.path("Tour/\(scene).svg")
+        path = Self.path(of: scene)
         super.init(frame: .zero)
         if path == nil {
             Logger.error("Tour scene \(scene) is missing")
@@ -44,18 +45,37 @@ final class TourSceneView: NSView, WKNavigationDelegate {
         ])
     }
 
+    private static func path(of scene: String) -> String? {
+        BundledResource.path("Tour/\(scene).svg")
+    }
+
     /// Width over height of a scene, from the `viewBox` its file opens with.
     private static func aspectRatio(ofSceneAt path: String?) -> CGFloat {
-        guard let path, let file = FileHandle(forReadingAtPath: path),
-              let opening = String(data: file.readData(ofLength: 300), encoding: .utf8),
-              let box = opening.components(separatedBy: "viewBox=\"").dropFirst().first else {
-            return 1.5
-        }
-        let numbers = box.prefix { $0 != "\"" }.split(separator: " ").compactMap { Double($0) }
+        let numbers = attribute("viewBox", ofSceneAt: path)?.split(separator: " ").compactMap { Double($0) } ?? []
         guard numbers.count == 4, numbers[3] > 0 else {
             return 1.5
         }
         return numbers[2] / numbers[3]
+    }
+
+    /// The places that scene `scene` marks for arrows to point at (see TourCalloutsView), as fractions of its width
+    /// and height from its top left corner: the `data-marks` its file opens with, such as "0.12,0.5 0.12,0.9".
+    static func marks(of scene: String) -> [CGPoint] {
+        let pairs = attribute("data-marks", ofSceneAt: path(of: scene))?.split(separator: " ") ?? []
+        return pairs.compactMap { pair in
+            let numbers = pair.split(separator: ",").compactMap { Double($0) }
+            return numbers.count == 2 ? CGPoint(x: numbers[0], y: numbers[1]) : nil
+        }
+    }
+
+    /// The value of attribute `name` in the tag a scene's file opens with.
+    private static func attribute(_ name: String, ofSceneAt path: String?) -> String? {
+        guard let path, let file = FileHandle(forReadingAtPath: path) else {
+            return nil
+        }
+        // Decoded leniently: the 300 bytes can end inside a character of the title that follows the tag.
+        let opening = String(decoding: file.readData(ofLength: 300), as: UTF8.self)
+        return opening.components(separatedBy: " \(name)=\"").dropFirst().first.map { String($0.prefix { $0 != "\"" }) }
     }
 
     required init?(coder: NSCoder) {

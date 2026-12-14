@@ -19,6 +19,12 @@ struct TourPage {
         case tryIt(String)
         /// Advice for when something goes wrong, set off in orange. `lead` opens it in bold.
         case note(lead: String, text: String)
+        /// The title of a part of the page that reads as a page of its own, set like the page's title.
+        case heading(String)
+        /// Lines beside a picture, each opening with a lead in bold, level with the place in the picture its arrow
+        /// points at (see TourCalloutsView). `picture` names a file in Resources/Tour, without its extension. A page
+        /// shows one picture at most, this or its scene: one web view plays them (see TourSceneView).
+        case callouts([Point], picture: String)
         /// Banners saying whether these permissions are granted, each with a button to its settings.
         case permissions(PermissionBannersView.Permissions)
         /// A checkbox for a setting: `isOn` reads it when the page is shown, and `set` stores a change.

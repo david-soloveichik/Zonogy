@@ -1,5 +1,5 @@
 /// The tour's Welcome chapter: Zonogy's permissions, zones, the destination, finding and moving windows, the
-/// macOS settings that suit it, and where to go next, the other chapters among them.
+/// macOS settings that suit it, more to discover, and the Zonogy menu.
 import AppKit
 
 extension TourPage {
@@ -50,8 +50,11 @@ extension TourPage {
                     Point(lead: "Floating Zone Bar (bottom edge):", text: "click it to float the next window above the tiles, or drop a window on it."),
                     Point(lead: "Hold \(keys("Option"))", text: "while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app."),
                 ]),
-                .note(lead: "App misbehaving?", text: "Add it in Preferences > Exceptions. If a window is not being managed by Zonogy as expected, try turning on “Manage non-standard windows” for that app."),
-                .paragraph("Every shortcut is in Preferences > Shortcuts, and this tour is under Help in the Zonogy menu."),
+                .heading("Zonogy menu"),
+                .callouts([
+                    Point(lead: "Zonogy ignoring a window?", text: "Choose “Manage Frontmost Window” to learn why, and to optionally add an exception (Preferences > Exceptions)."),
+                    Point(lead: "This tour", text: "is under Help."),
+                ], picture: "zonogy-menu"),
             ]),
         ]
     }

@@ -74,9 +74,15 @@ More suggestions, such as remapping Caps Lock, are in the README.
 - **Floating Zone Bar (bottom edge):** click it to float the next window above the tiles, or drop a window on it.
 - **Hold `Option`** while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app.
 
-> **App misbehaving?** Add it in Preferences > Exceptions. If a window is not being managed by Zonogy as expected, try turning on “Manage non-standard windows” for that app.
+---
 
-Every shortcut is in Preferences > Shortcuts, and this tour is under Help in the Zonogy menu.
+### Zonogy menu
+
+**Zonogy ignoring a window?** Choose “Manage Frontmost Window” to learn why, and to optionally add an exception (Preferences > Exceptions).
+
+**This tour** is under Help.
+
+<img src="images/tour/zonogy-menu.svg" alt="The Zonogy menu, opened from Zonogy&#x27;s icon in the menu bar." width="264" />
 
 ## Keyboard
 
