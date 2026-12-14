@@ -109,5 +109,17 @@ enum WindowManagementCriteriaTests {
         check(failing(with { $0.height = nil }, rule(ignoreHeightRequirement: true)) == ["height"],
                "an unreadable height should fail even when the height requirement is ignored")
         check(failing(with { $0.height = .nan }) == ["height"], "a height that is not a number should fail")
+
+        // An exception change fails only the criteria it turns from passing to failing: one the
+        // window fails either way (it changed since it was checked) does not count.
+        let short = with { $0.height = 200 }
+        check(WindowManagementCriteria.failedByChange(short, from: rule(ignoreHeightRequirement: true), to: nil) == [.height],
+               "dropping ignoreHeightRequirement should fail a short window")
+        check(WindowManagementCriteria.failedByChange(short, from: nil, to: rule(excludedWindowTitles: ["Document"])) == [.title],
+               "excluding a short window's title should fail only its title")
+        check(WindowManagementCriteria.failedByChange(short, from: nil, to: rule(disallowEmptyTitleWindows: true)).isEmpty,
+               "a change that fails no criterion should not count one the window already fails")
+        check(WindowManagementCriteria.failedByChange(with { $0.zoomButton = .disabled }, from: nil, to: rule(requireActiveZoomButton: true)) == [.zoomButton],
+               "requiring an enabled zoom button should fail a disabled one")
     }
 }

@@ -421,7 +421,7 @@ class AppController: NSObject,
         // Ensure config.json exists (seeded from bundled defaults if needed)
         ExceptionsConfigurationStore.ensureConfigExists()
 
-        let configuration = Configuration.load()
+        let configuration = Configuration.load() ?? .withoutUserConfig
         self.configuration = configuration
         self.autoShowLauncherForEmptyZonesEnabled = LauncherBehaviorPreferencesStore.loadAutoShowForEmptyZones()
         self.stickyResizeEnabled = StickyResizePreferencesStore.loadEnabled()
@@ -580,17 +580,12 @@ class AppController: NSObject,
     }
 
     /// Reloads all configuration from config.json (see `reloadExceptionPolicy`) and refreshes the
-    /// launcher app cache.
-    internal func reloadConfiguration() {
-        reloadExceptionPolicy()
+    /// launcher app cache. Returns false when config.json fails to decode.
+    @discardableResult
+    internal func reloadConfiguration() -> Bool {
+        let reloaded = reloadExceptionPolicy()
         reloadLauncherItems()
-    }
-
-    /// Reloads config.json's exceptions, ignored apps, and deriveBundleIdFromPathForProcesses.
-    internal func reloadExceptionPolicy() {
-        configuration = Configuration.load()
-        windowController.applicationExceptionPolicy = configuration.applicationExceptionPolicy
-        Logger.debug("Reloaded configuration")
+        return reloaded
     }
 
     /// Refreshes the resize bars and placeholder holes once the change has settled: a dragged

@@ -3,7 +3,15 @@ import AppKit
 
 /// Determines which running applications Zonogy is allowed to manage.
 extension AppController {
-    internal func shouldManage(application: NSRunningApplication, visibleBundleIds: Set<String>? = nil, logRejection: Bool = false) -> Bool {
+    /// Whether Zonogy manages the application's windows, following `policy` in place of the
+    /// current exceptions when given (see `applyExceptionChanges`).
+    internal func shouldManage(
+        application: NSRunningApplication,
+        visibleBundleIds: Set<String>? = nil,
+        policy: ApplicationExceptionPolicy? = nil,
+        logRejection: Bool = false
+    ) -> Bool {
+        let policy = policy ?? configuration.applicationExceptionPolicy
         let appDescription = "\(application.localizedName ?? "Unknown") (pid \(application.processIdentifier), bundle \(application.bundleIdentifier ?? "nil"))"
 
         guard !application.isTerminated else {
@@ -15,7 +23,7 @@ extension AppController {
             return false
         }
 
-        guard let bundleId = configuration.applicationExceptionPolicy.bundleIdentifier(of: application) else {
+        guard let bundleId = policy.bundleIdentifier(of: application) else {
             let processName = application.executableURL?.lastPathComponent ?? "unknown"
             if logRejection { Logger.debug("shouldManage: rejecting \(appDescription) - no bundle identifier (process '\(processName)' not in deriveBundleIdFromPathForProcesses or no bundle found in path)") }
             return false
@@ -26,12 +34,12 @@ extension AppController {
             if logRejection { Logger.debug("shouldManage: rejecting \(appDescription) - not in visible bundle IDs") }
             return false
         }
-        if configuration.applicationExceptionPolicy.ignoresApplication(forBundleIdentifier: bundleId) {
+        if policy.ignoresApplication(forBundleIdentifier: bundleId) {
             if logRejection { Logger.debug("shouldManage: rejecting \(appDescription) - in ignored bundle identifiers") }
             return false
         }
         if application.activationPolicy != .regular &&
-            !configuration.applicationExceptionPolicy.ignoresActivationPolicy(forBundleIdentifier: bundleId) {
+            !policy.ignoresActivationPolicy(forBundleIdentifier: bundleId) {
             if logRejection { Logger.debug("shouldManage: rejecting \(appDescription) - activationPolicy is \(application.activationPolicy.rawValue), not .regular") }
             return false
         }

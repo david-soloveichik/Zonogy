@@ -20,6 +20,9 @@ final class LauncherAppCache {
     private var iconCache: [URL: NSImage] = [:]
     private var isLoaded = false
     private let appProvider = DefaultAppProvider()
+    /// The exceptions of the last config.json that decoded, which leaves out ignored apps. As for
+    /// window management, one that fails to decode leaves them in effect.
+    private var exceptionPolicy = Configuration.withoutUserConfig.applicationExceptionPolicy
 
     private init() {}
 
@@ -81,7 +84,9 @@ final class LauncherAppCache {
     /// Returns how many apps were left out.
     @discardableResult
     private func loadItems() async -> Int {
-        let exceptionPolicy = Configuration.load().applicationExceptionPolicy
+        if let configuration = Configuration.load() {
+            exceptionPolicy = configuration.applicationExceptionPolicy
+        }
         let apps = await appProvider.discoverApplications(skipIcons: true)
 
         var installed: [String: URL] = [:]

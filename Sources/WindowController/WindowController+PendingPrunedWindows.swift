@@ -138,6 +138,9 @@ extension WindowController {
     internal func removeManagedWindowFromLiveTracking(_ managed: ManagedWindow) {
         let windowId = managed.windowId
         removeAccessibilityTracking(for: managed)
+        // Also the other elements `managedWindow(matching:)` cached for it, which would otherwise
+        // still find a window that stays open after Zonogy lets go of it.
+        externalWindowsByElement = externalWindowsByElement.filter { $0.value !== managed }
         externalWindows.removeValue(forKey: managed.externalIdentifier)
         windowRegistry.removeWindow(withId: windowId)
 

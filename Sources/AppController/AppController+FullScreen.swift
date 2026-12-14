@@ -299,10 +299,11 @@ extension AppController {
         fullScreenTracker.clearFullScreenState(displayId: screenId, reason: "focused-window-not-full-screen-\(reason)")
     }
 
-    /// Notify full-screen tracker that an application terminated.
-    internal func notifyFullScreenTrackerOfAppTermination(pid: pid_t) {
+    /// Stop tracking an application's full-screen windows: it terminated, or Zonogy no longer
+    /// manages it.
+    internal func forgetFullScreenWindows(ofPid pid: pid_t) {
         clearFullScreenElementCache(for: pid)
-        fullScreenTracker.applicationDidTerminate(pid: pid)
+        fullScreenTracker.forgetApplication(pid: pid)
     }
 
     /// Notify full-screen tracker that a specific window closed.
@@ -397,11 +398,32 @@ extension AppController {
 
         // Batch updates so a rescan (especially after a space change) cannot transiently
         // unpause then re-pause a screen while we are still enumerating windows.
-        let previousFullScreenDisplayIds = fullScreenTracker.fullScreenDisplayIds
-        let savedDelegate = fullScreenTracker.delegate
-        fullScreenTracker.delegate = nil
-        defer { fullScreenTracker.delegate = savedDelegate }
+        holdingFullScreenPauseChanges(scanWindowsForFullScreenState)
+    }
 
+    /// Runs `body` with the full-screen tracker's pause changes held, then handles each display
+    /// whose pause differs from before, so a display that `body` releases and pauses again sees no
+    /// change. A call made while changes are held joins the holding call.
+    internal func holdingFullScreenPauseChanges(_ body: () -> Void) {
+        guard let delegate = fullScreenTracker.delegate else {
+            body()
+            return
+        }
+        let previousFullScreenDisplayIds = fullScreenTracker.fullScreenDisplayIds
+        fullScreenTracker.delegate = nil
+        defer { fullScreenTracker.delegate = delegate }
+
+        body()
+        updateAllFullScreenDebugOverlays()
+
+        let changedDisplayIds = previousFullScreenDisplayIds.symmetricDifference(fullScreenTracker.fullScreenDisplayIds)
+        for displayId in changedDisplayIds {
+            updateFullScreenDebugOverlay(for: displayId)
+            handleFullScreenPauseStateChange(for: displayId)
+        }
+    }
+
+    private func scanWindowsForFullScreenState() {
         var observedWindowIds: Set<CGWindowID> = []
 
         for managed in windowController.allWindows {
@@ -440,14 +462,6 @@ extension AppController {
                     screenDisplayIdHint: nil
                 )
             }
-        }
-        updateAllFullScreenDebugOverlays()
-
-        let newFullScreenDisplayIds = fullScreenTracker.fullScreenDisplayIds
-        let changedDisplayIds = previousFullScreenDisplayIds.symmetricDifference(newFullScreenDisplayIds)
-        for displayId in changedDisplayIds {
-            updateFullScreenDebugOverlay(for: displayId)
-            handleFullScreenPauseStateChange(for: displayId)
         }
     }
 

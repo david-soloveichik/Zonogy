@@ -68,7 +68,7 @@ We manage a window if it passes **all** of the following conditions (see `winman
 - **Height: >= 250px** (window must be at least 250 pixels tall)
 - **_AXUIElementGetWindow** returns a valid `CGWindowID` for the window
 
-We check these conditions only before we start managing a window: a managed window that later fails one stays managed.
+A managed window that later fails one of these conditions stays managed, unless an exception change causes the failure (see **Preferences → Exceptions**).
 
 ### Window Identifiers
 
@@ -585,13 +585,17 @@ Zonogy uses a single user-editable configuration file, seeded from bundled defau
 
 On launch, if the user config file does not exist, it is created by copying the bundled defaults. The user config is the single source of truth—users edit it directly to customize behavior. On later launches, any default exception rule the user config has not received yet is added to it, unless the config already has a rule for that bundle identifier. The config lists the bundle identifiers whose default rules it has received in `offeredDefaultExceptions`, so a rule the user removes is not added back.
 
+Zonogy rereads the user config whenever Preferences opens or Manage Frontmost Window runs, so direct edits take effect then. A missing file is recreated as on launch. A file that fails to decode, such as one with a typo, leaves the configuration in effect rather than dropping every exception.
+
 ### Preferences → Exceptions
 
 Add an entry by choosing a running app or typing a bundle identifier (see **Bundle identifier patterns** below); the bundle identifier stays editable. Each entry shows the installed app’s icon, or the number of apps it covers if there are several.
 
 **Ignore this application altogether** disables the other exception controls for that app without clearing their settings.
 
-"Manage Frontmost Window..." in the menu bar: If Zonogy doesn't manage the frontmost window, the command says why. For a window whose attributes it can read, it lists every check Zonogy makes of the window and its app, with the value it read and whether it passes. When exceptions would let Zonogy manage the window, the command offers to add them to the app's own entry, describing each change and pointing out any that undoes one of the app's exclusions. While its alert is open, a red outline marks the window, since the frontmost window can be one the user doesn't expect, such as a palette.
+Changes to the exceptions apply at once. When a change makes an app or one of its managed windows fail a check it passed (because the app is now ignored, say), Zonogy stops managing the affected windows: they stay where they are, and their zones empty without opening the Launcher. Windows that a change lets Zonogy manage are captured the next time Zonogy checks their app, such as when it becomes active.
+
+"Manage Frontmost Window..." in the menu bar: If Zonogy doesn't manage the frontmost window, the command says why. For a window whose attributes it can read, it lists every check Zonogy makes of the window and its app, with the value it read and whether it passes. When exceptions would let Zonogy manage the window, the command offers to add them to the app's own entry and then manage the window, describing each change and pointing out any that undoes one of the app's exclusions. While its alert is open, a red outline marks the window, since the frontmost window can be one the user doesn't expect, such as a palette.
 
 ### File Schema
 

@@ -228,33 +228,25 @@ class WindowController {
         return pruneDestroyedWindows(pidFilter: pid)
     }
 
-    /// Remove all managed windows for a terminated process.
+    /// Remove all managed windows of a process that terminated or that Zonogy no longer manages,
+    /// and its AX observer.
     /// - Parameter pid: The process identifier whose windows should be discarded.
     /// - Returns: The window identifiers that were removed.
     func removeAllWindows(forPid pid: pid_t) -> [Int] {
         let windowsForPid = windowRegistry.allWindows.filter { $0.backing.pid == pid }
-
         discardPendingPrunedWindows(forPid: pid, reason: "pid-removal")
-
-        guard !windowsForPid.isEmpty else {
-            accessibilityWatcher.removeObserver(for: pid)
-            return []
-        }
-
-        let windowIds = windowsForPid.map { $0.windowId }
-
-        for managed in windowsForPid {
-            let windowId = managed.windowId
-            Logger.debug("Removing external window \(windowId) for terminated pid \(pid)")
-            windowLastActiveTime.removeValue(forKey: windowId)
-            removeManagedWindowFromLiveTracking(managed)
-        }
-
-        // Once all managed windows for this pid are removed due to process termination,
-        // tear down the associated AX observer as well.
+        windowsForPid.forEach(removeWindow)
         accessibilityWatcher.removeObserver(for: pid)
+        return windowsForPid.map(\.windowId)
+    }
 
-        return windowIds
+    /// Stop tracking a managed window whose process terminated or that Zonogy no longer manages.
+    func removeWindow(_ managed: ManagedWindow) {
+        Logger.debug(
+            "Removing external window \(managed.windowId) (pid \(managed.backing.pid), CGWindowID \(managed.backing.cgWindowId))"
+        )
+        windowLastActiveTime.removeValue(forKey: managed.windowId)
+        removeManagedWindowFromLiveTracking(managed)
     }
 
     private func pruneDestroyedWindows(pidFilter: pid_t?) -> [Int] {

@@ -129,6 +129,19 @@ enum WindowManagementCriteria {
         return [role, subrole, title, movable, zoomButton, height]
     }
 
+    /// The criteria that changing the window's exceptions from `previous` to `rule` makes it fail:
+    /// those it passes with `previous` and fails with `rule`. A criterion it fails either way, having
+    /// changed since it was checked, is not one.
+    static func failedByChange(
+        _ facts: Facts,
+        from previous: ApplicationExceptionRule?,
+        to rule: ApplicationExceptionRule?
+    ) -> [Criterion] {
+        zip(evaluate(facts, exceptions: previous), evaluate(facts, exceptions: rule))
+            .filter { $0.passes && !$1.passes }
+            .map(\.1.criterion)
+    }
+
     /// The outcomes in one log line, such as `role AXWindow ✓, subrole AXDialog ✓ (minimized), …`.
     static func logDescription(_ outcomes: [Outcome]) -> String {
         outcomes.map { outcome in

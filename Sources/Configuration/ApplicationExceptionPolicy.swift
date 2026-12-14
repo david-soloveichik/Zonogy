@@ -146,6 +146,16 @@ struct ApplicationExceptionPolicy {
         entries[bundleIdentifier]?.rule
     }
 
+    /// The rule a running application follows (see `bundleIdentifier(of:)`), if any.
+    func rule(for application: NSRunningApplication) -> ApplicationExceptionRule? {
+        bundleIdentifier(of: application).flatMap(rule(forBundleIdentifier:))
+    }
+
+    /// Returns true if Zonogy should never capture or manage this running application's windows.
+    func ignores(_ application: NSRunningApplication) -> Bool {
+        bundleIdentifier(of: application).map(ignoresApplication(forBundleIdentifier:)) ?? false
+    }
+
     /// Returns true if Zonogy should never capture or manage this app's windows.
     func ignoresApplication(forBundleIdentifier bundleIdentifier: String) -> Bool {
         entries[bundleIdentifier]?.isIgnored ?? false

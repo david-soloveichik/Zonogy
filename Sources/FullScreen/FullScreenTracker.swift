@@ -255,15 +255,15 @@ final class FullScreenTracker {
         }
     }
 
-    /// Update full-screen state when an app terminates.
-    func applicationDidTerminate(pid: pid_t) {
+    /// Stop tracking an app's full-screen windows: it terminated, or Zonogy no longer manages it.
+    func forgetApplication(pid: pid_t) {
         var changedDisplayIds: [CGDirectDisplayID] = []
         for (displayId, info) in fullScreenWindows {
             if info.pid == pid {
                 fullScreenWindows.removeValue(forKey: displayId)
                 changedDisplayIds.append(displayId)
                 let screenIndex = ScreenContextStore.loggingIndex(for: displayId)
-                Logger.debug("FullScreenTracker: app pid \(pid) (\(windowDescriptor(info))) terminated, screen \(screenIndex) exiting full-screen mode")
+                Logger.debug("FullScreenTracker: forgetting app pid \(pid) (\(windowDescriptor(info))), screen \(screenIndex) exiting full-screen mode")
             }
         }
         for displayId in changedDisplayIds {

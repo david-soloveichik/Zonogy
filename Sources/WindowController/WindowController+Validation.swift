@@ -57,6 +57,30 @@ extension WindowController {
         return isMet ? .met(isMinimized: facts.isMinimized) : .unmet
     }
 
+    /// Whether changing the exception rule of a managed window's application from `previous` to
+    /// `rule` makes the window fail a management criterion (see
+    /// `WindowManagementCriteria.failedByChange`). False when its attributes cannot be read.
+    internal func exceptionChangeFailsCriteria(
+        _ managed: ManagedWindow,
+        from previous: ApplicationExceptionRule?,
+        to rule: ApplicationExceptionRule?
+    ) -> Bool {
+        let pid = managed.backing.pid
+        let context = "Exception change: window \(managed.windowId) (pid \(pid), CGWindowID \(managed.backing.cgWindowId))"
+        // Read as `rule` needs: whether the zoom button is enabled matters only to a rule requiring it.
+        let read = managementFacts(of: managed.backing.element, application: NSRunningApplication(processIdentifier: pid), rule: rule)
+        guard let facts = read.facts else {
+            Logger.debug("\(context): unreadable (AX error \(read.status.logDescription)); still managed")
+            return false
+        }
+        let failed = WindowManagementCriteria.failedByChange(facts, from: previous, to: rule)
+        let outcomes = WindowManagementCriteria.logDescription(WindowManagementCriteria.evaluate(facts, exceptions: rule))
+        Logger.debug(
+            "\(context): \(failed.isEmpty ? "still managed" : "fails \(failed.map(\.rawValue).joined(separator: ", ")) now"); \(outcomes)"
+        )
+        return !failed.isEmpty
+    }
+
     /// Reads what the management criteria need to know about a window. One request reads six
     /// attributes; whether the position is settable takes one more, as does, when `rule` requires
     /// an enabled zoom button, whether it is enabled. Nil, with the request's status, when the

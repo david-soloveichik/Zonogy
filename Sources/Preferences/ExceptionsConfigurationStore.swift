@@ -67,13 +67,13 @@ enum ExceptionsConfigurationStore {
         }
     }
 
-    /// Loads the Preferences > Exceptions rows from config.json.
-    /// Creates the file with bundled defaults if it doesn't exist.
-    static func loadEntries() -> [ExceptionsPreferencesEntry] {
+    /// Loads the Preferences > Exceptions rows from config.json, or returns nil when it can't be
+    /// read or decoded. Creates the file with bundled defaults if it doesn't exist.
+    static func loadEntries() -> [ExceptionsPreferencesEntry]? {
         ensureConfigExists()
 
         guard let config = readConfig(at: configurationFileURL(), orIfMissing: UserConfig()) else {
-            return []
+            return nil
         }
         return ExceptionsPreferencesEntry.buildEntries(
             rules: config.bundleExceptions ?? [],
@@ -108,7 +108,11 @@ enum ExceptionsConfigurationStore {
     /// Saves one entry to config.json in place of any entry for the same bundle identifier, and
     /// returns whether it did.
     static func saveEntry(_ entry: ExceptionsPreferencesEntry) -> Bool {
-        let others = loadEntries().filter { $0.bundleIdentifier != entry.bundleIdentifier }
+        guard let entries = loadEntries() else {
+            Logger.error("Exception not saved: config.json fails to decode")
+            return false
+        }
+        let others = entries.filter { $0.bundleIdentifier != entry.bundleIdentifier }
         return saveEntries(ExceptionsPreferencesEntry.sortedForDisplay(others + [entry]))
     }
 

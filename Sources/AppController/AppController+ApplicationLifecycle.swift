@@ -62,23 +62,29 @@ extension AppController {
         }
         Logger.debug("Application terminated: \(details)")
 
-        // Notify full-screen tracker that this app terminated
-        notifyFullScreenTrackerOfAppTermination(pid: pid)
-        clearUnmanagedWindowEdgeState(forPid: pid, reason: "application-termination")
-
-        capturePipeline.cancelRetry(forPid: pid)
         // A terminated app's windows vanish with it: retire any pass-through holes they
         // earned, even when the app had no managed windows (no sync runs then).
         schedulePlaceholderPassThroughRefresh(reason: "application-termination")
         // When an application terminates, remove all of its managed windows immediately
-        let removedWindowIds = windowController.removeAllWindows(forPid: pid)
+        let removedWindowIds = stopManagingApplication(pid: pid, reason: "application-termination")
         guard !removedWindowIds.isEmpty else {
             return
         }
 
         Logger.debug("Application terminated, pruned \(removedWindowIds.count) windows")
-        validationRetryManager.cancelValidationRetry(for: pid)
         handleDestroyedWindows(removedWindowIds, reason: "application-termination", retarget: true)
+    }
+
+    /// Drops what Zonogy tracks for an application that terminated or that it no longer manages:
+    /// its windows and AX observer, its full-screen windows, and its pending captures, validations,
+    /// and unmanaged-window edge drag. Returns the ids of its managed windows, which the caller
+    /// passes to `handleDestroyedWindows`.
+    internal func stopManagingApplication(pid: pid_t, reason: String) -> [Int] {
+        forgetFullScreenWindows(ofPid: pid)
+        clearUnmanagedWindowEdgeState(forPid: pid, reason: reason)
+        capturePipeline.cancelRetry(forPid: pid)
+        validationRetryManager.cancelValidationRetry(for: pid)
+        return windowController.removeAllWindows(forPid: pid)
     }
 
     internal func scheduleCapture(for application: NSRunningApplication, delay: TimeInterval) {

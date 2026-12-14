@@ -284,6 +284,12 @@ extension WindowController {
             // skips placed windows.
             isMinimized = !existing.isPlacedInZone && ManagedWindow.isMinimizedPerAccessibility(element)
         } else {
+            // Every capture passes here, so an ignored application's window never enters, even
+            // through a notification queued before the application became ignored.
+            if let application = NSRunningApplication(processIdentifier: pid), applicationExceptionPolicy.ignores(application) {
+                Logger.debug("captureWindowIfNeeded: Skipping CGWindowID \(windowNumStr) of ignored pid \(pid)")
+                return nil
+            }
             switch checkManagementCriteria(element, pid: pid, cgWindowId: cgWindowId) {
             case .met(let minimized):
                 isMinimized = minimized

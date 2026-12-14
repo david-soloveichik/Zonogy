@@ -12,8 +12,10 @@ extension AppController {
         }
         // Like opening Preferences, this picks up edits to config.json (and adds the bundled defaults
         // it lacks), so the checks below and the capture after them follow the file.
-        let entries = ExceptionsConfigurationStore.loadEntries()
-        reloadExceptionPolicy()
+        guard reloadConfiguration(), let entries = ExceptionsConfigurationStore.loadEntries() else {
+            showUnreadableConfigAlert(for: application)
+            return
+        }
         let pid = application.processIdentifier
         let processName = application.executableURL?.lastPathComponent ?? "unknown"
         let name = application.localizedName ?? processName
@@ -139,7 +141,11 @@ extension AppController {
                 }
                 // The exceptions may have changed while the alert was open, so the changes are made
                 // to them as they are now.
-                if let entry = diagnose(ExceptionsConfigurationStore.loadEntries()).fixedEntry {
+                guard let currentEntries = ExceptionsConfigurationStore.loadEntries() else {
+                    showUnreadableConfigAlert(for: application)
+                    return
+                }
+                if let entry = diagnose(currentEntries).fixedEntry {
                     guard ExceptionsConfigurationStore.saveEntry(entry) else {
                         return
                     }
@@ -165,6 +171,15 @@ extension AppController {
         // (A window that passes every check may just not have been checked since it last changed,
         // such as by growing taller.)
         manageWindow(element, pid: pid)
+    }
+
+    /// Says that config.json fails to decode, so the command can't follow it.
+    private func showUnreadableConfigAlert(for application: NSRunningApplication) {
+        showManageWindowAlert(
+            "Zonogy can't read config.json",
+            "The file that holds the exceptions fails to decode, so Zonogy keeps the exceptions it last read. Fix the file, then try again.",
+            for: application
+        )
     }
 
     /// Captures the window the alert described unless Zonogy tracks it already (capture places it).

@@ -9,6 +9,7 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
     private var addButton: NSButton!
     private var removeButton: NSButton!
     private var explanationLabel: NSTextField!
+    private var hintLabel: NSTextField!
 
     /// Exception entries loaded from config.json
     private var entries: [ExceptionsPreferencesEntry] = []
@@ -137,22 +138,30 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
     }
 
     private func setupHintLabel(in container: NSView) {
-        let hint = NSTextField(labelWithString: "Double-click an entry to edit it")
-        hint.translatesAutoresizingMaskIntoConstraints = false
-        hint.font = NSFont.systemFont(ofSize: 11)
-        hint.textColor = .secondaryLabelColor
-        container.addSubview(hint)
+        hintLabel = NSTextField(labelWithString: "")
+        hintLabel.translatesAutoresizingMaskIntoConstraints = false
+        hintLabel.font = NSFont.systemFont(ofSize: 11)
+        container.addSubview(hintLabel)
 
         NSLayoutConstraint.activate([
-            hint.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
-            hint.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -24),
+            hintLabel.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
+            hintLabel.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -24),
         ])
     }
 
     // MARK: - Data Management
 
+    /// Shows the entries in config.json. While it can't be read, the pane shows none and can't be
+    /// edited: a save would replace the exceptions the file holds once it's fixed.
     private func loadConfiguration() {
-        entries = ExceptionsConfigurationStore.loadEntries()
+        let loaded = ExceptionsConfigurationStore.loadEntries()
+        entries = loaded ?? []
+        addButton.isEnabled = loaded != nil
+        removeButton.isEnabled = loaded != nil
+        hintLabel.stringValue = loaded != nil
+            ? "Double-click an entry to edit it"
+            : "Can't read config.json. Fix it, then reopen Preferences."
+        hintLabel.textColor = loaded != nil ? .secondaryLabelColor : .systemRed
         tableView.reloadData()
     }
 
@@ -193,13 +202,13 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
         addAppVC.onAdd = { [weak self] bundleId in
             guard let self = self else { return }
 
-            // A bundle identifier that already has an entry opens that entry instead
-            if !self.entries.contains(where: { $0.bundleIdentifier == bundleId }) {
-                self.entries.append(ExceptionsPreferencesEntry(rule: ApplicationExceptionRule(bundleIdentifier: bundleId)))
-                self.commitEntries()
-            }
+            // A bundle identifier that already has an entry opens that entry instead. A new entry is
+            // saved only when its sheet is: exceptions apply at once, and an empty entry for an app
+            // that a pattern covers would drop the pattern's exceptions while they're being chosen.
             if let row = self.selectEntry(withBundleIdentifier: bundleId) {
                 self.editException(at: row)
+            } else {
+                self.editException(ExceptionsPreferencesEntry(rule: ApplicationExceptionRule(bundleIdentifier: bundleId)))
             }
         }
 
@@ -234,9 +243,15 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
     }
 
     private func editException(at row: Int) {
-        guard row >= 0, row < entries.count, let window = view.window else { return }
+        guard row >= 0, row < entries.count else { return }
+        editException(entries[row])
+    }
 
-        let entry = entries[row]
+    /// Opens the sheet that edits `entry`, which saves it in place of any entry with its bundle
+    /// identifier.
+    private func editException(_ entry: ExceptionsPreferencesEntry) {
+        guard let window = view.window else { return }
+
         let editVC = ExceptionRuleEditViewController(
             entry: entry,
             otherBundleIdentifiers: Set(entries.map(\.bundleIdentifier)).subtracting([entry.bundleIdentifier])

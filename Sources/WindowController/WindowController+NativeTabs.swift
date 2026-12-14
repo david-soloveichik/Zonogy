@@ -75,8 +75,7 @@ extension WindowController {
         )
 
         let followsSource = showsOnItsOwn(source) || !showsOnItsOwn(destination)
-        windowLastActiveTime.removeValue(forKey: sourceWindowId)
-        removeManagedWindowFromLiveTracking(source)
+        removeWindow(source)
         if followsSource {
             replaceTrackedWindowBacking(
                 destination,
@@ -450,8 +449,7 @@ extension WindowController {
             "Native tab replacement: removing redundant unplaced managed window \(redundant.windowId) " +
             "(pid \(redundant.backing.pid), CGWindowID \(redundant.backing.cgWindowId)) before window \(managed.windowId) adopts its tab"
         )
-        windowLastActiveTime.removeValue(forKey: redundant.windowId)
-        removeManagedWindowFromLiveTracking(redundant)
+        removeWindow(redundant)
     }
 
     private func replaceTrackedWindowBacking(
