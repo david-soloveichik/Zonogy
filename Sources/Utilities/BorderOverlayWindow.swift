@@ -2,7 +2,7 @@
 import AppKit
 
 /// A non-interactive overlay window that draws a colored border. Used by the Debug tab's rectangle
-/// overlays (Dock, full-screen, and notifications) and to outline the window that Manage Frontmost
+/// overlays (Dock, full-screen, and notifications) and to outline the window that Inspect Frontmost
 /// Window describes.
 final class BorderOverlayWindow: NSPanel {
     private let borderView: BorderView

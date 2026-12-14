@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates Resources/Tour/zonogy-menu.svg, the picture in the Zonogy menu part of the Welcome chapter's More to
 discover page: Zonogy's icon in the menu bar, with its whole menu open below it, down to Quit Zonogy. Its opening
-tag marks Manage Frontmost Window and Help, in that order, for the arrows from the page's lines beside the picture
+tag marks Inspect Frontmost Window and Help, in that order, for the arrows from the page's lines beside the picture
 (see Sources/Tour/TourCalloutsView.swift).
 
 A still picture in the style of the tour's scenes, drawn the size macOS draws it, a unit to a point. The tour shows
@@ -27,7 +27,7 @@ ITEMS = (  # (title, keys) as the menu has them, the version line without the ve
     ("Check for Updates...", ""),
     ("Preferences...", "⌘,"),
     None,
-    ("Manage Frontmost Window...", ""),
+    ("Inspect Frontmost Window...", ""),
     None,
     ("Clear All Snapshots", ""),
     ("Save Snapshot", ""),
@@ -36,7 +36,7 @@ ITEMS = (  # (title, keys) as the menu has them, the version line without the ve
     None,
     ("Quit Zonogy", "⌘Q"),
 )
-MARKED = ("Manage Frontmost Window...", "Help")  # the items the lines beside the picture point at, in their order
+MARKED = ("Inspect Frontmost Window...", "Help")  # the items the lines beside the picture point at, in their order
 
 
 def tops():

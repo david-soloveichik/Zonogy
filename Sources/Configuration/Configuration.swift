@@ -12,6 +12,8 @@ struct Configuration {
 
     /// Per-app exceptions and ignored apps, Zonogy itself included.
     let applicationExceptionPolicy: ApplicationExceptionPolicy
+    /// The same exceptions and ignored apps as Preferences → Exceptions lists them, without Zonogy.
+    let exceptionsEntries: [ExceptionsPreferencesEntry]
 
     /// The configuration without config.json: no exceptions, and only Zonogy itself ignored.
     static var withoutUserConfig: Configuration {
@@ -52,6 +54,10 @@ struct Configuration {
             rules: exceptionRules,
             ignoredBundleIdentifiers: ignoredBundles,
             derivedBundleIdentifierProcesses: deriveBundleProcesses
+        )
+        exceptionsEntries = ExceptionsPreferencesEntry.buildEntries(
+            rules: exceptionRules,
+            ignoredBundleIdentifiers: contents?.ignoredBundleIdentifiers ?? []
         )
 
         Logger.debug("Loaded configuration with \(ignoredBundles.count) ignored bundles, \(exceptionRules.count) exception rules, \(deriveBundleProcesses.count) bundle-derived processes")

@@ -166,7 +166,7 @@ Pressing Shift-Control-Cmd-Escape performs the same steps, but works with the di
 
 **Targeting rule:** Exactly one zone (tiling zone or floating zone) is targeted at any moment. Newly created or unminimized windows are always placed into the targeted zone.
 
-**Full-screen pause:** Native macOS and recognized non-native full-screen windows pause Zonogy on their display. No Zonogy UI/overlays should appear there (placeholders, Launcher, targeting indicators, add‑zone indicator, zone resize bars, drag overlays, etc). The WinShot chooser is the one exception — choosing an arrangement on a native full-screen display takes it out of full screen (see [SPECIFICATION-WINSHOT.md](SPECIFICATION-WINSHOT.md)). Zones on a paused display are not targetable; when a display enters full-screen mode, retarget using normal rules. (If all displays are full-screen, target display 0 as a last resort to maintain the invariant that one zone is always targeted.)
+**Full-screen pause:** Native macOS and recognized non-native full-screen windows pause Zonogy on their display. No normal Zonogy UI/overlays should appear there (placeholders, Launcher, targeting indicators, add‑zone indicator, zone resize bars, drag overlays, etc). The WinShot chooser is the one exception — choosing an arrangement on a native full-screen display takes it out of full screen (see [SPECIFICATION-WINSHOT.md](SPECIFICATION-WINSHOT.md)). Zones on a paused display are not targetable; when a display enters full-screen mode, retarget using normal rules. (If all displays are full-screen, target display 0 as a last resort to maintain the invariant that one zone is always targeted.)
 
 Native full screen creates another macOS Space, but the intended user's mental model excludes Spaces entirely: managed windows on the first Space are considered "effectively minimized". Consistent with this mental model, switching to another Space on the full-screen display, even deliberately (e.g. by swiping), should return the display to the full screen Space.
 
@@ -467,7 +467,7 @@ Preferences → General sets the settle delay ("Treat changes as intentional aft
 
 ## Menu Bar Menu
 
-Zonogy runs from a menu bar icon, and that menu is where the app's own commands live: the running version, then "Check for Updates..." (see **Software Updates**), "Preferences...", "Manage Frontmost Window..." (see **Preferences → Exceptions**), "Clear All Snapshots" and "Save Snapshot" (see **WinShot Snapshots**), a "Help" submenu, and "Quit Zonogy".
+Zonogy runs from a menu bar icon, and that menu is where the app's own commands live: the running version, then "Check for Updates..." (see **Software Updates**), "Preferences...", "Inspect Frontmost Window..." (see **Preferences → Exceptions**), "Clear All Snapshots" and "Save Snapshot" (see **WinShot Snapshots**), a "Help" submenu, and "Quit Zonogy".
 
 The Help submenu holds the tour, the repository link, and two ways to send feedback, one public and one private:
 
@@ -586,7 +586,7 @@ Zonogy uses a single user-editable configuration file, seeded from bundled defau
 
 On launch, if the user config file does not exist, it is created by copying the bundled defaults. The user config is the single source of truth—users edit it directly to customize behavior. On later launches, any default exception rule the user config has not received yet is added to it, unless the config already has a rule for that bundle identifier. The config lists the bundle identifiers whose default rules it has received in `offeredDefaultExceptions`, so a rule the user removes is not added back.
 
-Zonogy rereads the user config whenever Preferences opens or Manage Frontmost Window runs, so direct edits take effect then. A missing file is recreated as on launch. A file that fails to decode, such as one with a typo, leaves the configuration in effect rather than dropping every exception.
+Zonogy rereads the user config whenever Preferences or the Inspect Frontmost Window panel opens, so direct edits take effect then. A missing file is recreated as on launch. A file that fails to decode, such as one with a typo, leaves the configuration in effect rather than dropping every exception.
 
 ### Preferences → Exceptions
 
@@ -596,7 +596,9 @@ Add an entry by choosing a running app or typing a bundle identifier (see **Bund
 
 Changes to the exceptions apply at once. When a change makes an app or one of its managed windows fail a check it passed (because the app is now ignored, say), Zonogy stops managing the affected windows: they stay where they are, and their zones empty without opening the Launcher. Windows that a change lets Zonogy manage are captured the next time Zonogy checks their app, such as when it becomes active.
 
-"Manage Frontmost Window..." in the menu bar: If Zonogy doesn't manage the frontmost window, the command says why. For a window whose attributes it can read, it lists every check Zonogy makes of the window and its app, with the value it read and whether it passes. When exceptions would let Zonogy manage the window, the command offers to add them to the app's own entry and then manage the window, describing each change and pointing out any that undoes one of the app's exclusions. While its alert is open, a red outline marks the window, since the frontmost window can be one the user doesn't expect, such as a palette.
+"Inspect Frontmost Window..." in the menu bar opens a panel that follows the frontmost window (polling 0.5s). It says whether Zonogy manages the window and, when it can read the window's attributes, lists every check Zonogy makes of the window and its app, with the value it read and whether it passes. The frontmost window is marked with a red outline, since the frontmost window can be one the user doesn't expect.
+
+From the panel, "Edit Exception" button opens the corresponding entry in Preferences -> Exceptions: the app's, else that of the pattern covering it, else a new one. (Preferences and the panel open side by side.) When exceptions would let Zonogy manage the window, "Add Exception" button adds them to the entry for the app's bundle identifier, creating one if needed (with the settings of a pattern covering the app, if any), and manages the window; the panel describes each change and points out any that undoes one of the app's exclusions. A window can pass every check yet not be managed, because it failed one when Zonogy last checked it, such as a window that has since grown taller. "Manage Window" button puts such a window in a zone immediately.
 
 ### File Schema
 

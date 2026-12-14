@@ -36,7 +36,7 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
             name: .launcherAppCacheDidLoad,
             object: nil
         )
-        // An exception added from the menu bar shows at once, and a later save here keeps it
+        // An exception added from the Inspect Frontmost Window panel shows at once, and a later save here keeps it
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(exceptionsConfigurationDidChange),
@@ -200,16 +200,7 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
         let addAppVC = AddAppViewController()
         addAppVC.existingBundleIds = Set(entries.map { $0.bundleIdentifier })
         addAppVC.onAdd = { [weak self] bundleId in
-            guard let self = self else { return }
-
-            // A bundle identifier that already has an entry opens that entry instead. A new entry is
-            // saved only when its sheet is: exceptions apply at once, and an empty entry for an app
-            // that a pattern covers would drop the pattern's exceptions while they're being chosen.
-            if let row = self.selectEntry(withBundleIdentifier: bundleId) {
-                self.editException(at: row)
-            } else {
-                self.editException(ExceptionsPreferencesEntry(rule: ApplicationExceptionRule(bundleIdentifier: bundleId)))
-            }
+            self?.editEntry(for: bundleId)
         }
 
         let sheet = NSWindow(contentViewController: addAppVC)
@@ -240,6 +231,26 @@ final class ExceptionsPreferencesViewController: NSViewController, NSTableViewDa
         let configURL = ExceptionsConfigurationStore.configurationFileURL()
         NSWorkspace.shared.activateFileViewerSelecting([configURL])
         view.window?.close()
+    }
+
+    /// Selects and opens the entry `bundleIdentifier` follows: its own, else that of the pattern
+    /// covering it, else a new entry for it. Unless config.json can't be read (see
+    /// `loadConfiguration`), or a sheet is open already.
+    func editEntry(appliedTo bundleIdentifier: String) {
+        // (`view` first: it loads the view, and with it the Add button.)
+        guard let window = view.window, window.attachedSheet == nil, addButton.isEnabled else { return }
+        editEntry(for: ExceptionsPreferencesEntry.entry(appliedTo: bundleIdentifier, in: entries)?.bundleIdentifier ?? bundleIdentifier)
+    }
+
+    /// Opens the entry for `pattern`, or a new one. A new entry is saved only when its sheet is:
+    /// exceptions apply at once, and an empty entry for an app that a pattern covers would drop the
+    /// pattern's exceptions while they're being chosen.
+    private func editEntry(for pattern: String) {
+        if let row = selectEntry(withBundleIdentifier: pattern) {
+            editException(at: row)
+        } else {
+            editException(ExceptionsPreferencesEntry(rule: ApplicationExceptionRule(bundleIdentifier: pattern)))
+        }
     }
 
     private func editException(at row: Int) {

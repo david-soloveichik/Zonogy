@@ -1,10 +1,10 @@
 import AppKit
 import ApplicationServices
 
-/// Why Zonogy doesn't manage a window, for the menu bar's Manage Frontmost Window command: each
-/// check Zonogy makes of the window and its application, and the changes to the application's
-/// Exceptions entry that would let Zonogy manage it. Decided purely from what was read about the
-/// window and its application, and from the Exceptions entries.
+/// What Zonogy checks of a window, for the menu bar's Inspect Frontmost Window panel: each check
+/// Zonogy makes of the window and its application, and the changes to the application's Exceptions
+/// entry that would let Zonogy manage it. Decided purely from what was read about the window and its
+/// application, and from the Exceptions entries.
 struct WindowManagementDiagnosis {
     /// A change to an application's Exceptions entry that lifts a failing check.
     enum Change: Equatable {

@@ -54,7 +54,7 @@
 <text x="38" y="92" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f2f4f8">Preferences...</text>
 <text x="234" y="92" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f2f4f8" fill-opacity="0.55">⌘,</text>
 <rect x="30" y="104" width="208" height="1" fill="#fff" fill-opacity=".14"/>
-<text x="38" y="125" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f2f4f8">Manage Frontmost Window...</text>
+<text x="38" y="125" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f2f4f8">Inspect Frontmost Window...</text>
 <rect x="30" y="137" width="208" height="1" fill="#fff" fill-opacity=".14"/>
 <text x="38" y="158" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f2f4f8">Clear All Snapshots</text>
 <text x="38" y="180" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f2f4f8">Save Snapshot</text>

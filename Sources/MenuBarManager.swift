@@ -5,7 +5,7 @@ import AppKit
 protocol MenuBarManagerDelegate: AnyObject {
     func menuBarManagerDidRequestQuit()
     func menuBarManagerDidRequestPreferences()
-    func menuBarManagerDidRequestManageFrontmostWindow()
+    func menuBarManagerDidRequestInspectFrontmostWindow()
     func menuBarManagerDidRequestTour()
     func menuBarManagerDidRequestSaveSnapshot()
     func menuBarManagerDidRequestClearAllSnapshots()
@@ -69,7 +69,7 @@ class MenuBarManager: NSObject {
 
         menu.addItem(NSMenuItem.separator())
 
-        addItem(to: menu, title: "Manage Frontmost Window...", action: #selector(handleManageFrontmostWindow))
+        addItem(to: menu, title: "Inspect Frontmost Window...", action: #selector(handleInspectFrontmostWindow))
 
         menu.addItem(NSMenuItem.separator())
 
@@ -140,9 +140,9 @@ class MenuBarManager: NSObject {
         delegate?.menuBarManagerDidRequestPreferences()
     }
 
-    @objc private func handleManageFrontmostWindow() {
-        Logger.debug("Manage Frontmost Window requested from menu bar")
-        delegate?.menuBarManagerDidRequestManageFrontmostWindow()
+    @objc private func handleInspectFrontmostWindow() {
+        Logger.debug("Inspect Frontmost Window requested from menu bar")
+        delegate?.menuBarManagerDidRequestInspectFrontmostWindow()
     }
 
     @objc private func handleTour() {
@@ -220,13 +220,13 @@ extension MenuBarManager: NSMenuDelegate {
 
 extension MenuBarManager: NSMenuItemValidation {
     /// The update item is unavailable while a check cannot start (or with no updater at all), the
-    /// Manage Frontmost Window item while Zonogy itself is frontmost, and the snapshot items while
+    /// Inspect Frontmost Window item while Zonogy itself is frontmost, and the snapshot items while
     /// WinShot is off.
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(handleCheckForUpdates):
             return delegate?.menuBarManagerCanCheckForUpdates() ?? false
-        case #selector(handleManageFrontmostWindow):
+        case #selector(handleInspectFrontmostWindow):
             return NSWorkspace.shared.frontmostApplication.map { $0.processIdentifier != getpid() } ?? false
         case #selector(handleSaveSnapshot), #selector(handleClearAllSnapshots):
             return delegate?.menuBarManagerIsWinShotEnabled() ?? false

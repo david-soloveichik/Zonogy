@@ -52,7 +52,7 @@ extension TourPage {
                 ]),
                 .heading("Zonogy menu"),
                 .callouts([
-                    Point(lead: "Zonogy ignoring a window?", text: "Choose “Manage Frontmost Window” to learn why, and to optionally add an exception (Preferences > Exceptions)."),
+                    Point(lead: "Should Zonogy ignore a window, or stop ignoring one?", text: "Choose this to see why and to add an exception (added to Preferences > Exceptions)."),
                     Point(lead: "This tour", text: "is under Help."),
                 ], picture: "zonogy-menu"),
             ]),

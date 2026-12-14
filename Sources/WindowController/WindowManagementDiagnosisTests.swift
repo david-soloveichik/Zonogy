@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 
-/// Guardrail tests for the Manage Frontmost Window diagnosis: the checks it lists, the changes it
+/// Guardrail tests for the Inspect Frontmost Window diagnosis: the checks it lists, the changes it
 /// offers, and that its entry lets the window be managed.
 enum WindowManagementDiagnosisTests {
     static func run() {

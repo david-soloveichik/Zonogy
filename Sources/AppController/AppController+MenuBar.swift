@@ -17,6 +17,10 @@ extension AppController {
     }
 
     func menuBarManagerDidRequestPreferences() {
+        showPreferences()
+    }
+
+    internal func showPreferences() {
         // Opening Preferences picks up any out-of-band edits to config.json /
         // launcher-config.json so the running app reflects the current on-disk
         // configuration (exceptions, ignored bundles, launcher items/aliases).
@@ -26,8 +30,8 @@ extension AppController {
         PreferencesWindowController.shared.showWindow()
     }
 
-    func menuBarManagerDidRequestManageFrontmostWindow() {
-        manageFrontmostWindow()
+    func menuBarManagerDidRequestInspectFrontmostWindow() {
+        inspectFrontmostWindow()
     }
 
     func menuBarManagerDidRequestTour() {

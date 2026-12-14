@@ -20,6 +20,7 @@ final class PreferencesWindowController: NSWindowController {
     static let sheetToolbarAllowance: CGFloat = 120
 
     private var tabViewController: NSTabViewController?
+    private let exceptionsViewController = ExceptionsPreferencesViewController()
 
     private init() {
         let window = NSWindow(
@@ -67,8 +68,7 @@ final class PreferencesWindowController: NSWindowController {
         tabVC.addTabViewItem(shortcutsItem)
 
         // Exceptions tab
-        let exceptionsVC = ExceptionsPreferencesViewController()
-        let exceptionsItem = NSTabViewItem(viewController: exceptionsVC)
+        let exceptionsItem = NSTabViewItem(viewController: exceptionsViewController)
         exceptionsItem.label = "Exceptions"
         exceptionsItem.image = NSImage(systemSymbolName: "exclamationmark.circle", accessibilityDescription: "Exceptions")
         tabVC.addTabViewItem(exceptionsItem)
@@ -144,6 +144,17 @@ final class PreferencesWindowController: NSWindowController {
         reloadConfigBackedPanes()
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate()
+    }
+
+    /// Shows the Exceptions tab with the entry `bundleIdentifier` follows open (see
+    /// `ExceptionsPreferencesViewController.editEntry(appliedTo:)`). Call after `showWindow`.
+    func editException(appliedTo bundleIdentifier: String) {
+        guard let tabViewController,
+              let index = tabViewController.tabViewItems.firstIndex(where: { $0.viewController === exceptionsViewController }) else {
+            return
+        }
+        tabViewController.selectedTabViewItemIndex = index
+        exceptionsViewController.editEntry(appliedTo: bundleIdentifier)
     }
 
     /// Re-read on-disk config into the config-backed panes so reopening Preferences after an

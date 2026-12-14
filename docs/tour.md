@@ -78,7 +78,7 @@ More suggestions, such as remapping Caps Lock, are in the README.
 
 ### Zonogy menu
 
-**Zonogy ignoring a window?** Choose “Manage Frontmost Window” to learn why, and to optionally add an exception (Preferences > Exceptions).
+**Should Zonogy ignore a window, or stop ignoring one?** Choose this to see why and to add an exception (added to Preferences > Exceptions).
 
 **This tour** is under Help.
 
