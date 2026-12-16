@@ -56,8 +56,10 @@ final class WinShotThumbnailView: NSView {
         imageContainerView.wantsLayer = true
         imageContainerView.layer?.cornerRadius = Self.imageCornerRadius
         imageContainerView.layer?.masksToBounds = true  // Clip image to rounded corners
-        // Where a thumbnail's proportions differ from the tile's, the canvas color fills the rest.
-        imageContainerView.layer?.backgroundColor = WinShotThumbnailComposer.backgroundColor.cgColor
+        // The canvas the thumbnail leaves clear, in the current appearance's color (the chooser builds
+        // its tiles anew each time it opens). It also fills the rest of the tile where a thumbnail's
+        // proportions differ from the tile's.
+        imageContainerView.layer?.backgroundColor = WinShotThumbnailComposer.canvasColor.cgColor
 
         // Create image layer showing the whole thumbnail. The tile has the display's proportions, so
         // a thumbnail of this display fills it; one from a display of another shape is fitted inside.

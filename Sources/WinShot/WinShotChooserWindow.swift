@@ -8,6 +8,5 @@ final class WinShotChooserWindow: FrostedPanel {
         // The system keeps a movable window on screen after a display reconfiguration, and nothing
         // else repositions an open chooser when its display changes size.
         isMovable = true
-        visualEffectView.layer?.backgroundColor = NSColor(calibratedRed: 0.7, green: 0.85, blue: 1.0, alpha: 0.9).cgColor  // Blue tint
     }
 }
