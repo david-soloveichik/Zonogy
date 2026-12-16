@@ -26,7 +26,9 @@ final class WinShotThumbnailView: NSView {
     }
 
     private static let imageSize = NSSize(width: 160, height: 100)
-    private static let borderGap: CGFloat = 6  // Gap between image and selection border
+    private static let selectionBorderWidth: CGFloat = 5
+    private static let selectionGap: CGFloat = 3  // Between the image and the selection border
+    private static let borderGap = selectionGap + selectionBorderWidth  // Image inset that holds the border
     private static let iconSize: CGFloat = 19
     private static let iconSpacing: CGFloat = 4       // Between icons within a row
     private static let iconRowTopGap: CGFloat = 4     // Between the image tile and the first icon row
@@ -39,8 +41,7 @@ final class WinShotThumbnailView: NSView {
         height: imageSize.height + borderGap * 2 + iconRowTopGap + iconSize + iconRowSpacing + iconSize + iconRowBottomPad
     )
     private static let imageCornerRadius: CGFloat = 8
-    private static let borderCornerRadius: CGFloat = 12  // Slightly larger for the outer border
-    private static let selectionBorderWidth: CGFloat = 3
+    private static let borderCornerRadius = imageCornerRadius + borderGap  // Concentric with the image
     private static let deleteButtonSize: CGFloat = 20
     private static let dragThreshold: CGFloat = 8
 
@@ -73,9 +74,10 @@ final class WinShotThumbnailView: NSView {
         deleteButton.contentTintColor = .systemRed
         deleteButton.isHidden = true  // Show on hover
 
-        // Create selection border layer in the macOS accent color
+        // Create selection border layer in the macOS accent color: wide enough to find at a glance,
+        // translucent so it doesn't glare
         selectionBorder = CALayer()
-        selectionBorder.borderColor = NSColor.controlAccentColor.withAlphaComponent(0.9).cgColor
+        selectionBorder.borderColor = NSColor.controlAccentColor.withAlphaComponent(0.6).cgColor
         selectionBorder.borderWidth = Self.selectionBorderWidth
         selectionBorder.cornerRadius = Self.borderCornerRadius
         selectionBorder.isHidden = true
