@@ -7,18 +7,22 @@ struct WinShotSnapshot {
     /// display is disconnected, WinShotManager hosts the snapshot on a neighboring display's list
     /// instead (see `WinShotDisplayMergePolicy`); this field is how it finds its way back.
     let screenId: CGDirectDisplayID
-    let createdAt: Date
+    /// When this arrangement last became the live on-screen layout: when it was captured, or when
+    /// it settled on screen again without being captured. Lists keep their snapshots newest-first
+    /// by this.
+    var createdAt: Date
 
-    /// When this arrangement stopped being the live on-screen layout: the capture time of whatever
-    /// *different* arrangement superseded it, or the moment its display was disconnected (maintained
+    /// When this arrangement stopped being the live on-screen layout: the moment the display's
+    /// arrangement changed to a different one, or the moment its display was disconnected (maintained
     /// in WinShotManager). Nil while it still represents the arrangement live up to the present.
     var supersededAt: Date?
 
-    /// The most recent time this arrangement was the live on-screen layout. The chooser spaces its
-    /// timeline by this, not by `createdAt`, so an arrangement that stayed on screen a long time sits
-    /// near the front (when it was last used) instead of back when it was first established.
-    var lastActiveAt: Date {
-        supersededAt ?? createdAt
+    /// The most recent time this arrangement was the live on-screen layout, as of `now`: the live
+    /// arrangement is on screen up to the present. The chooser spaces its timeline by this, not by
+    /// `createdAt`, so an arrangement that stayed on screen a long time sits near the front (when
+    /// it was last used) instead of back when it was first established.
+    func lastActiveAt(asOf now: Date) -> Date {
+        supersededAt ?? now
     }
 
     /// The display's visible bounds (screen-local coordinates) the zones were laid out in at capture
@@ -46,8 +50,24 @@ struct WinShotSnapshot {
     /// Which window was active when snapshot was created
     let activeWindowId: Int?
 
-    /// Low-resolution screenshot. Populated asynchronously after creation: the snapshot is created
-    /// with `nil` and filled in once the composited capture completes (see WinShotManager).
+    /// The display's full size at capture: the proportions of the thumbnail's canvas.
+    var displaySize: CGSize = .zero
+
+    /// Each window's size in this arrangement, by window id, as the window server had it at
+    /// capture. A window whose image is captured at a clearly different size is no longer as
+    /// arranged: resized for another arrangement, or on its way into the Dock (see
+    /// `WinShotWindowImagePolicy`). A window that was not at its arranged frame at capture (one in
+    /// full screen, or any window of a display just removed) has the size from the arrangement's
+    /// previous snapshot, or none.
+    var windowSizes: [Int: CGSize] = [:]
+
+    /// The latest image of each window as it looked in this arrangement, by window id, reduced to
+    /// thumbnail size. Filled in asynchronously, and again when the arrangement leaves the screen
+    /// (see WinShotManager).
+    var windowImages: [Int: CGImage] = [:]
+
+    /// The thumbnail drawn from `windowImages` (see `WinShotThumbnailComposer`). Nil until the
+    /// first window images of a new arrangement arrive.
     var thumbnail: NSImage?
 
     /// True once this snapshot's on-screen life has ended (see `supersededAt`). While false, the

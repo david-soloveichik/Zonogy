@@ -524,9 +524,9 @@ class AppController: NSObject,
         self.windowPlacementManager.delegate = self
         self.dragDropCoordinator.delegate = self
         self.menuBarManager.delegate = self
-        // Refresh an open chooser once a snapshot's async composited thumbnail lands.
-        self.winShotManager.onThumbnailReady = { [weak self] screenId, _ in
-            self?.refreshWinShotChooserIfNeeded(for: screenId)
+        // An open chooser shows a snapshot's thumbnail as soon as it is redrawn.
+        self.winShotManager.onThumbnailReady = { [weak self] snapshot in
+            self?.winShotChooserController.showThumbnail(of: snapshot)
         }
         // Auto-save re-checks whenever the windows occupying the zones change, whatever changed them.
         self.screenContextStore.onZoneOccupancyChange = { [weak self] in

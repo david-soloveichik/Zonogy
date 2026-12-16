@@ -31,14 +31,19 @@ extension AppController {
         WinShotPreferencesStore.saveEnabled(enabled)
         // WinShot's shortcuts are registered only while it's on.
         hotkeyService.refreshAfterWinShotToggle()
-        // Enabling/disabling WinShot can turn change tracking on or off.
+        // Enabling/disabling WinShot turns arrangement tracking on or off.
+        if !enabled {
+            winShotManager.endLiveSnapshots()
+        }
         evaluateWinShotAutoSave()
     }
 
     internal func setWinShotAutoSaveModeFromSettings(_ mode: WinShotAutoSaveMode) {
         Logger.debug("WinShot: settings updated autoSaveMode=\(mode.rawValue)")
         WinShotPreferencesStore.saveAutoSaveMode(mode)
-        // Re-arm or tear down change tracking to match the new mode immediately.
+        // Time every arrangement afresh, so one that had already settled under the old mode is
+        // captured if the new mode calls for it.
+        winShotAutoSaveScheduler.reset()
         evaluateWinShotAutoSave()
     }
 
@@ -89,7 +94,7 @@ extension AppController {
 
     /// Create a WinShot snapshot for the specified screen if eligible.
     /// Pass `refreshChooser: false` for silent background captures (e.g. arrangement-settled) that
-    /// should not visibly update an already-open chooser.
+    /// should not change the list an already-open chooser shows.
     @discardableResult
     internal func createWinShotSnapshot(
         on screenId: CGDirectDisplayID,
@@ -140,10 +145,10 @@ extension AppController {
             screenDescriptor: context.descriptor,
             floatingZoneOccupant: floatingOccupant,
             floatingZoneFrame: floatingFrame,
+            windowSizes: arrangedWindowSizes(in: context, floatingOccupant: floatingOccupant),
             rememberedStickyResizeSizesByWindowId: rememberedManualResizeSizesByWindowId,
             activeWindowId: activeWindowId,
-            reason: reason,
-            notifiesThumbnailReady: refreshChooser
+            reason: reason
         )
 
         // Refresh the WinShot chooser if it's open for this screen (skipped for silent captures).
@@ -152,6 +157,26 @@ extension AppController {
         }
 
         return snapshot
+    }
+
+    /// Each window's size in a screen context's arrangement, by window id: the size the window
+    /// server has for it now. Left out where that is not the window's size in the arrangement: for
+    /// every window of a display that has left the screen-context store (macOS has already moved its
+    /// windows elsewhere), and for a window in full screen (it is at macOS's frame).
+    private func arrangedWindowSizes(in context: ScreenContext, floatingOccupant: ManagedWindow?) -> [Int: CGSize] {
+        guard screenContexts[context.descriptor.displayId] != nil else {
+            return [:]
+        }
+        let tiled = context.zoneController.allZones.compactMap {
+            $0.occupantWindowId.flatMap(windowController.window(withId:))
+        }
+        let windows = (tiled + [floatingOccupant].compactMap { $0 }).filter { !isTrackedFullScreenWindow($0) }
+        let sizesByCgWindowId = WindowServerWindowList.sizes(of: windows.map { $0.backing.cgWindowId })
+        var sizes: [Int: CGSize] = [:]
+        for window in windows {
+            sizes[window.windowId] = sizesByCgWindowId[window.backing.cgWindowId]
+        }
+        return sizes
     }
 
     private func resolveActiveWindowId(on screenId: CGDirectDisplayID) -> Int? {
@@ -299,6 +324,7 @@ extension AppController {
 
         winShotChooserController.show(snapshots: snapshots, on: screenId)
         winShotChooserController.selectIndex(initialSelectedIndex)
+        winShotChooserController.confirmSelectionIfModifiersReleased()
     }
 
     /// Refresh the WinShot chooser if it's currently open for the given screen

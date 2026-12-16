@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// Guardrail tests for the pure last-on-screen (`lastActiveAt`) supersede policy.
+/// Guardrail tests for the pure last-on-screen (`supersededAt`) supersede policy.
 enum WinShotLastActivePolicyTests {
     static func run() {
         // Signatures are distinguished purely by which zone indices are present, so the snapshots can

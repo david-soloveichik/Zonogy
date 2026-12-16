@@ -31,11 +31,14 @@ extension AppController {
         let windows = prepareRestoreWindows(plan, in: context)
         restoreStickyResizeRememberedSizes(from: snapshot, tiled: windows.tiled)
 
-        // A full-screen window stays in its Space, including when it was active at capture.
-        let activeWindowIsFullScreen = snapshot.activeWindowId
-            .flatMap { windowController.window(withId: $0) }
-            .map(isTrackedFullScreenWindow) ?? false
-        let activeWindowId = activeWindowIsFullScreen ? nil : snapshot.activeWindowId
+        // The window to bring to the front. The one active at capture may be missing from the
+        // restore (a full-screen window stays in its Space), or none may have been recorded.
+        let activeWindowId = WinShotRestorePlan.activeWindowId(
+            recorded: snapshot.activeWindowId,
+            restoredTiledWindowIds: windows.tiled.map { $0.window.windowId },
+            restoredFloatingWindowId: windows.floating?.window.windowId,
+            windowIdsByRecency: windowController.allWindowsOrderedByRecency().map(\.windowId)
+        )
 
         // Step 6: UNMINIMIZE PHASE - Start bringing back tiled and floating windows
         // together so the user sees them appear while the rest of the layout is restored.

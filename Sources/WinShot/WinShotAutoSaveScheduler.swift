@@ -1,11 +1,12 @@
-/// Per-screen "settle timer" scheduler for "after every change" WinShot auto-save.
+/// Per-screen "settle timer" scheduler for WinShot.
 ///
 /// Fed the latest per-screen arrangement states whenever an arrangement may have changed, it
 /// (re)arms a delay whenever a screen's arrangement changes. If an arrangement survives the delay
-/// unchanged, the settle callback fires so a snapshot can be captured — semantically a snapshot
-/// taken a short while after the arrangement settled, which also serves as the correct
-/// "pre-change" capture for whatever change comes next (including externally-initiated ones Zonogy
-/// learns of too late).
+/// unchanged, the settle callback fires. With "after every change" auto-save a snapshot is then
+/// captured — semantically a snapshot taken a short while after the arrangement settled, which
+/// also serves as the record of the arrangement for whatever change comes next (including
+/// externally-initiated ones Zonogy learns of too late). Otherwise a saved snapshot of the
+/// arrangement becomes the live one again.
 import CoreGraphics
 import Foundation
 

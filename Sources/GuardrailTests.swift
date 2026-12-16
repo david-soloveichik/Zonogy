@@ -95,6 +95,7 @@ enum GuardrailTests {
         WinShotAutoSavePlanTests.run,
         WinShotLastActivePolicyTests.run,
         WinShotSnapshotOccupantOrderTests.run,
+        WinShotThumbnailTests.run,
         WinShotGapLayoutTests.run,
         WinShotSnapshotRetargetingTests.run,
         WinShotDisplayMergePolicyTests.run,

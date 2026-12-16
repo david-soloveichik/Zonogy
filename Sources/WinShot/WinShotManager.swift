@@ -3,16 +3,18 @@ import AppKit
 import OSLog
 
 final class WinShotManager {
-    private static let thumbnailHeight: CGFloat = 200
-
     /// Each display's snapshots, newest-first, keyed by the display whose chooser lists them. That is
     /// the display a snapshot was captured on (`WinShotSnapshot.screenId`) except while that display is
     /// disconnected, when its snapshots are hosted on a neighboring display's list instead.
     private var snapshots: [CGDirectDisplayID: [WinShotSnapshot]] = [:]
 
-    /// Invoked on the main queue once a snapshot's asynchronously captured thumbnail is ready, so an
-    /// open chooser can refresh. Not fired for captures created with `notifiesThumbnailReady: false`.
-    var onThumbnailReady: ((CGDirectDisplayID, UUID) -> Void)?
+    /// Invoked on the main queue with a stored snapshot whose thumbnail has just been redrawn from
+    /// newly captured window images, so an open chooser can show it.
+    var onThumbnailReady: ((WinShotSnapshot) -> Void)?
+
+    /// Snapshots whose windows are being captured right now. A snapshot has at most one capture in
+    /// flight: a request made meanwhile is served by it (see `captureWindowImages`).
+    private var windowImageCapturesInFlight: Set<UUID> = []
 
     // MARK: - Snapshot Access
 
@@ -31,6 +33,8 @@ final class WinShotManager {
 
     /// Creates a snapshot for the given screen if eligible. `floatingZoneFrame` is the floating
     /// occupant's current frame in screen coordinates, or nil when unknown (restoring then centers it).
+    /// `windowSizes` holds each window's current size where that is its size in the arrangement
+    /// (see `WinShotSnapshot.windowSizes`).
     /// Returns the created snapshot, or nil if creation failed or was skipped
     func createSnapshot(
         screenId: CGDirectDisplayID,
@@ -39,20 +43,16 @@ final class WinShotManager {
         screenDescriptor: ScreenDescriptor,
         floatingZoneOccupant: ManagedWindow?,
         floatingZoneFrame: CGRect?,
+        windowSizes: [Int: CGSize],
         rememberedStickyResizeSizesByWindowId: [Int: CGSize],
         activeWindowId: Int?,
-        reason: String,
-        notifiesThumbnailReady: Bool
+        reason: String
     ) -> WinShotSnapshot? {
         // Collect zone data
         let zones = zoneController.allZones
-        let zoneCount = zones.count
 
         var zoneFrames: [Int: CGRect] = [:]
         var zoneAssignments: [Int: WindowIdentity] = [:]
-        // Per-window placements + empty-zone rects feed the composited thumbnail (see captureThumbnail).
-        var tiledPlacements: [WinShotThumbnailComposer.Placement] = []
-        var emptyZoneRects: [CGRect] = []
 
         for zone in zones {
             zoneFrames[zone.index] = zone.frame
@@ -60,29 +60,10 @@ final class WinShotManager {
             if let windowId = zone.occupantWindowId,
                let managed = windowController.window(withId: windowId) {
                 zoneAssignments[zone.index] = WindowIdentity.make(from: managed)
-                tiledPlacements.append(
-                    WinShotThumbnailComposer.Placement(
-                        cgWindowId: CGWindowID(managed.backing.cgWindowId),
-                        destRect: zone.frame
-                    )
-                )
-            } else {
-                emptyZoneRects.append(zone.frame)
             }
         }
 
         let floatingIdentity = floatingZoneOccupant.map { WindowIdentity.make(from: $0) }
-
-        // Placement for the floating occupant (drawn on top at its actual frame; skipped if unknown).
-        let floatingPlacement: WinShotThumbnailComposer.Placement? = {
-            guard let floatingOccupant = floatingZoneOccupant, let frame = floatingZoneFrame else {
-                return nil
-            }
-            return WinShotThumbnailComposer.Placement(
-                cgWindowId: CGWindowID(floatingOccupant.backing.cgWindowId),
-                destRect: frame
-            )
-        }()
 
         // Check eligibility: must have at least one non-placeholder window
         let hasWindows = !zoneAssignments.isEmpty || floatingIdentity != nil
@@ -91,30 +72,26 @@ final class WinShotManager {
             return nil
         }
 
-        // Check for duplicate occupancy signature (zone assignments + present empty zones).
+        // Occupancy signature (zone assignments + present empty zones): the arrangement's identity.
         let occupancySignature = WinShotSnapshotOccupancySignature(
             presentZoneIndices: zoneFrames.keys,
             tiledWindowIdsByZoneIndex: zoneAssignments.mapValues { $0.windowId },
             floatingZoneWindowId: floatingIdentity?.windowId
         )
-        // If a *different* arrangement was live in this screen's list until now, it has just been
-        // superseded, so its on-screen life ends at this capture's timestamp (applied after insertion
-        // below). Resolved before any same-signature replacement deletion so the lookup sees the
-        // pre-capture list. The policy ignores a same-signature refresh (e.g. the chooser-open
-        // recapture of the current arrangement, which supersedes nothing) and finds nothing when the
-        // live arrangement's snapshot was removed (e.g. a window in it closed).
-        let supersededSnapshotId = WinShotLastActivePolicy.supersededSnapshotId(
-            inNewestFirst: snapshots[screenId] ?? [],
-            newSignature: occupancySignature
-        )
 
-        // Reuse the replaced snapshot's ID for a same-occupancy capture, so identity stays stable across
-        // refreshes — e.g. a silent background re-capture won't invalidate an ID an open chooser is
-        // currently displaying.
-        let replacedSnapshotId = findSnapshotWithSameOccupancySignature(occupancySignature, on: screenId)
-        if let replacedSnapshotId {
-            Logger.debug("WinShot: Replacing existing snapshot \(replacedSnapshotId) with same occupancy signature")
-            deleteSnapshot(replacedSnapshotId)
+        // If a *different* arrangement was live in this screen's list until now, it has just been
+        // superseded. (Normally it was already left when the arrangement changed; this covers a
+        // capture that comes before that change is noticed.)
+        leaveLiveSnapshot(on: screenId, unlessMatching: occupancySignature, windowController: windowController)
+
+        // A capture of an arrangement that already has a snapshot replaces it. The new snapshot keeps
+        // the old one's id, so identity stays stable across refreshes — e.g. a silent background
+        // re-capture won't invalidate an ID an open chooser is currently displaying — and the images
+        // it has of its windows, which show until newer ones arrive. A window whose size is unknown
+        // now (see `WinShotSnapshot.windowSizes`) keeps the size it had in the arrangement.
+        let replaced = removeSnapshot(matching: occupancySignature, on: screenId)
+        if let replaced {
+            Logger.debug("WinShot: Replacing existing snapshot \(replaced.id) with same occupancy signature")
         }
 
         let rememberedTiledWindowSizesByZoneIndex = WinShotStickyResizeSnapshotMapping.snapshotSizesByZoneIndex(
@@ -122,44 +99,30 @@ final class WinShotManager {
             rememberedSizesByWindowId: rememberedStickyResizeSizesByWindowId
         )
 
-        // Create snapshot. The thumbnail is composited asynchronously from per-window captures and
-        // filled in once it arrives — see captureThumbnail(...) below.
-        let createdAt = Date()
         let snapshot = WinShotSnapshot(
-            id: replacedSnapshotId ?? UUID(),
+            id: replaced?.id ?? UUID(),
             screenId: screenId,
-            createdAt: createdAt,
+            createdAt: Date(),
             supersededAt: nil,
             layoutBounds: zoneController.layoutBounds,
-            zoneCount: zoneCount,
+            zoneCount: zones.count,
             zoneFrames: zoneFrames,
             rememberedTiledWindowSizesByZoneIndex: rememberedTiledWindowSizesByZoneIndex,
             zoneAssignments: zoneAssignments,
             floatingZoneOccupant: floatingIdentity,
             floatingZoneFrame: floatingZoneFrame,
             activeWindowId: activeWindowId,
-            thumbnail: nil
+            displaySize: screenDescriptor.cocoaBounds.size,
+            windowSizes: windowSizes.merging(replaced?.windowSizes ?? [:]) { current, _ in current },
+            windowImages: replaced?.windowImages ?? [:],
+            thumbnail: replaced?.thumbnail
         )
 
         // Store snapshot
         addSnapshot(snapshot, for: screenId)
 
-        // The superseded arrangement was live right up until this capture, so its on-screen life
-        // ends now. Done after insertion so the lookup sees the final list.
-        if let supersededSnapshotId {
-            markSuperseded(supersededSnapshotId, at: createdAt)
-        }
-
-        // Kick off the asynchronous per-window capture + composite now that the snapshot is stored.
-        captureThumbnail(
-            forSnapshot: snapshot.id,
-            createdAt: snapshot.createdAt,
-            displaySize: screenDescriptor.cocoaBounds.size,
-            tiled: tiledPlacements,
-            floating: floatingPlacement,
-            emptyZoneRects: emptyZoneRects,
-            notifiesReady: notifiesThumbnailReady
-        )
+        // Capture the windows now that the snapshot is stored; the thumbnail follows asynchronously.
+        captureWindowImages(ofSnapshot: snapshot.id, windowController: windowController)
 
         ZonogySignposts.pointsOfInterest.emitEvent(
             "WinShotSnapshotCreated",
@@ -172,6 +135,61 @@ final class WinShotManager {
         snapshot.logDebugDetails(context: "created (reason: \(reason))")
 
         return snapshot
+    }
+
+    // MARK: - On-Screen Life
+
+    /// The display's arrangement is now `signature`. If the snapshot that was live on the display is
+    /// of a different arrangement, that arrangement has just left the screen: its on-screen life ends
+    /// now, and its windows are captured once more, so its thumbnail shows them as they last looked
+    /// there. (The policy finds nothing when the live arrangement's snapshot was removed, e.g. a
+    /// window in it closed, or already left.)
+    func leaveLiveSnapshot(
+        on screenId: CGDirectDisplayID,
+        unlessMatching signature: WinShotSnapshotOccupancySignature,
+        windowController: WindowController
+    ) {
+        guard let leftId = WinShotLastActivePolicy.supersededSnapshotId(
+            inNewestFirst: snapshots[screenId] ?? [],
+            newSignature: signature
+        ), let index = snapshots[screenId]?.firstIndex(where: { $0.id == leftId }) else {
+            return
+        }
+        snapshots[screenId]?[index].supersededAt = Date()
+        Logger.debug("WinShot: Snapshot \(leftId) left the screen on \(ScreenContextStore.logDescription(for: screenId))")
+        captureWindowImages(ofSnapshot: leftId, windowController: windowController)
+    }
+
+    /// WinShot was turned off: it follows no arrangement from now, so the on-screen life of every
+    /// live snapshot ends here, with no capture. Otherwise a snapshot left live would have its
+    /// windows captured later (when WinShot is back on, or its display disconnects) with whatever
+    /// they showed while WinShot was off.
+    func endLiveSnapshots() {
+        let now = Date()
+        for (screenId, list) in snapshots {
+            for index in list.indices where !list[index].hasBeenSuperseded {
+                snapshots[screenId]?[index].supersededAt = now
+            }
+        }
+    }
+
+    /// The display's arrangement has settled on screen without being captured. If a snapshot of it
+    /// is stored (it was opened from the chooser, or put together again by hand), that snapshot is
+    /// the live one again, as a fresh capture of the arrangement would be.
+    func markLive(snapshotMatching signature: WinShotSnapshotOccupancySignature, on screenId: CGDirectDisplayID) {
+        // Nothing to do while the list has a live snapshot: it is of this arrangement, since one of
+        // another arrangement was left when the display's arrangement changed. (A list holding
+        // snapshots merged from a disconnected display can have a second, superseded one of it.)
+        guard let list = snapshots[screenId],
+              list.first(where: { !$0.hasBeenSuperseded }) == nil,
+              let index = list.firstIndex(where: { WinShotSnapshotOccupancySignature(snapshot: $0) == signature }),
+              var snapshot = snapshots[screenId]?.remove(at: index) else {
+            return
+        }
+        snapshot.createdAt = Date()
+        snapshot.supersededAt = nil
+        snapshots[screenId]?.insert(snapshot, at: 0)
+        Logger.debug("WinShot: Snapshot \(snapshot.id) is live again on \(ScreenContextStore.logDescription(for: screenId))")
     }
 
     // MARK: - Snapshot Deletion
@@ -224,23 +242,29 @@ final class WinShotManager {
     // MARK: - Display Disconnect / Reconnect
 
     /// A display was disconnected at `disconnectedAt`, ending the on-screen life of its live
-    /// arrangement. Its snapshots move onto `hostScreenId`, whose chooser shows them alongside the
-    /// host's own (opening there, fitted) until the display returns; the host's limit applies to the
-    /// merged list right away, so the oldest snapshots of either display may be dropped. With no host
-    /// (no display remains) they stay put for the display's return.
+    /// arrangement, whose windows are captured once more as for any arrangement leaving the screen.
+    /// Its snapshots move onto `hostScreenId`, whose chooser shows them alongside the host's own
+    /// (opening there, fitted) until the display returns; the host's limit applies to the merged
+    /// list right away, so the oldest snapshots of either display may be dropped. With no host (no
+    /// display remains) they stay put for the display's return.
     func handleScreenDisconnected(
         _ removedScreenId: CGDirectDisplayID,
         hostScreenId: CGDirectDisplayID?,
-        at disconnectedAt: Date
+        at disconnectedAt: Date,
+        windowController: WindowController
     ) {
         let removedCount = snapshots[removedScreenId]?.count ?? 0
         guard removedCount > 0 else { return }
+        let liveSnapshotId = snapshots[removedScreenId]?.first(where: { !$0.hasBeenSuperseded })?.id
         snapshots = WinShotDisplayMergePolicy.lists(
             afterDisconnecting: removedScreenId,
             into: hostScreenId,
             disconnectedAt: disconnectedAt,
             from: snapshots
         )
+        if let liveSnapshotId {
+            captureWindowImages(ofSnapshot: liveSnapshotId, windowController: windowController)
+        }
         guard let hostScreenId else {
             Logger.debug("WinShot: No display remains to host the \(removedCount) snapshot(s) of removed \(ScreenContextStore.logDescription(for: removedScreenId))")
             return
@@ -301,84 +325,99 @@ final class WinShotManager {
         }
     }
 
-    private func findSnapshotWithSameOccupancySignature(
-        _ signature: WinShotSnapshotOccupancySignature,
+    /// Take the snapshot of the arrangement `signature` out of a display's list, if it has one.
+    private func removeSnapshot(
+        matching signature: WinShotSnapshotOccupancySignature,
         on screenId: CGDirectDisplayID
-    ) -> UUID? {
-        guard let screenSnapshots = snapshots[screenId] else { return nil }
-
-        for snapshot in screenSnapshots {
-            if WinShotSnapshotOccupancySignature(snapshot: snapshot) == signature {
-                return snapshot.id
-            }
+    ) -> WinShotSnapshot? {
+        guard let index = snapshots[screenId]?.firstIndex(where: {
+            WinShotSnapshotOccupancySignature(snapshot: $0) == signature
+        }) else {
+            return nil
         }
-        return nil
+        return snapshots[screenId]?.remove(at: index)
     }
 
-    /// Asynchronously build the composited thumbnail (per-window captures placed at their zone rects)
-    /// for a freshly created snapshot and fill it in when it arrives. `notifiesReady`
-    /// gates `onThumbnailReady` so silent captures don't disturb an open chooser even once their image
-    /// lands. `createdAt` identifies this exact snapshot instance: a same-occupancy capture reuses the id
-    /// but gets a fresh `createdAt`, so a stale in-flight capture is dropped (it neither clobbers the
-    /// newer thumbnail nor refreshes the chooser). The snapshot is found by id when the image lands,
-    /// since it may have moved to another display's list meanwhile (a display-removal capture is
-    /// merged onto the neighbor right away).
-    private func captureThumbnail(
-        forSnapshot id: UUID,
-        createdAt: Date,
-        displaySize: CGSize,
-        tiled: [WinShotThumbnailComposer.Placement],
-        floating: WinShotThumbnailComposer.Placement?,
-        emptyZoneRects: [CGRect],
-        notifiesReady: Bool
-    ) {
+    /// Capture a stored snapshot's windows afresh, take the images that show them as arranged (see
+    /// `WinShotWindowImagePolicy`), and redraw its thumbnail.
+    ///
+    /// While a capture of the snapshot is in flight, another request joins it instead of starting
+    /// one: its images are at most moments old. This matters when a chooser switch follows the
+    /// chooser opening closely: the images requested at the opening, before the switch moved any
+    /// window, are the ones kept. The snapshot is found by id when the images land, since it may have
+    /// been replaced by a newer capture of the same arrangement or moved to another display's list
+    /// meanwhile (a display-removal capture is merged onto the neighbor right away).
+    private func captureWindowImages(ofSnapshot id: UUID, windowController: WindowController) {
+        guard !windowImageCapturesInFlight.contains(id), let snapshot = snapshot(withId: id) else {
+            return
+        }
+
+        let targets = WinShotThumbnailComposer.tiles(in: snapshot).compactMap { tile in
+            windowController.window(withId: tile.windowId).map { window in
+                WinShotWindowImageCapture.Target(
+                    windowId: tile.windowId,
+                    cgWindowId: CGWindowID(window.backing.cgWindowId),
+                    tilePixelSize: WinShotThumbnailComposer.pixelSize(of: tile, in: snapshot),
+                    arrangedSize: snapshot.windowSizes[tile.windowId]
+                )
+            }
+        }
+
+        windowImageCapturesInFlight.insert(id)
         let signpostState = ZonogySignposts.pointsOfInterest.beginInterval(
             "WinShotCaptureThumbnail",
             "snapshot=\(id)"
         )
 
-        WinShotThumbnailComposer.composeThumbnail(
-            displaySize: displaySize,
-            tiled: tiled,
-            floating: floating,
-            emptyZoneRects: emptyZoneRects,
-            targetHeight: Self.thumbnailHeight
-        ) { [weak self] thumbnail in
+        WinShotWindowImageCapture.capture(targets) { [weak self] images in
             // Delivered on the main queue.
             ZonogySignposts.pointsOfInterest.endInterval("WinShotCaptureThumbnail", signpostState)
 
-            guard let self, let thumbnail else {
+            guard let self else {
                 return
             }
-
-            // Apply only if this exact snapshot instance is still stored. Drops captures whose snapshot
-            // was trimmed/deleted, or superseded by a newer same-id capture (fresh createdAt).
-            guard let hostScreenId = self.setThumbnail(thumbnail, forSnapshot: id, createdAt: createdAt) else {
-                return
-            }
-
-            if notifiesReady {
-                self.onThumbnailReady?(hostScreenId, id)
+            self.windowImageCapturesInFlight.remove(id)
+            // Nil when the snapshot was trimmed or deleted meanwhile.
+            if let snapshot = self.takeWindowImages(images, forSnapshot: id) {
+                self.onThumbnailReady?(snapshot)
             }
         }
     }
 
-    /// End a stored snapshot's on-screen life at `date`. No-op if the snapshot is no longer stored
-    /// (e.g. trimmed away in this same capture).
-    private func markSuperseded(_ id: UUID, at date: Date) {
-        guard let location = locate(id) else { return }
-        snapshots[location.screenId]?[location.index].supersededAt = date
-    }
-
-    /// Update a stored snapshot's thumbnail in place, matching by id *and* `createdAt` so a stale
-    /// in-flight capture can't write onto a newer same-id snapshot. Returns the display whose list
-    /// holds the snapshot, or nil if no such snapshot is currently stored.
-    private func setThumbnail(_ thumbnail: NSImage, forSnapshot id: UUID, createdAt: Date) -> CGDirectDisplayID? {
+    /// Give a stored snapshot the captured images that show its windows as arranged, and redraw its
+    /// thumbnail. A window captured at another size keeps the image it has (see
+    /// `WinShotWindowImagePolicy`). Returns the updated snapshot, or nil if no such snapshot is
+    /// currently stored.
+    private func takeWindowImages(
+        _ images: [Int: WinShotWindowImageCapture.WindowImage],
+        forSnapshot id: UUID
+    ) -> WinShotSnapshot? {
         guard let location = locate(id),
-              snapshots[location.screenId]?[location.index].createdAt == createdAt else {
+              var snapshot = snapshots[location.screenId]?[location.index] else {
             return nil
         }
-        snapshots[location.screenId]?[location.index].thumbnail = thumbnail
-        return location.screenId
+
+        var takenWindowIds: [Int] = []
+        for (windowId, captured) in images {
+            let arrangedSize = snapshot.windowSizes[windowId]
+            guard WinShotWindowImagePolicy.takes(
+                windowSize: captured.windowSize,
+                arrangedSize: arrangedSize,
+                hasImage: snapshot.windowImages[windowId] != nil
+            ) else {
+                func describe(_ size: CGSize?) -> String { size.map { "\($0)" } ?? "an unknown size" }
+                Logger.debug(
+                    "WinShot thumbnail: window \(windowId) captured at \(describe(captured.windowSize)), arranged at \(describe(arrangedSize)); keeping its earlier image"
+                )
+                continue
+            }
+            snapshot.windowImages[windowId] = captured.image
+            takenWindowIds.append(windowId)
+        }
+        Logger.debug("WinShot thumbnail: snapshot \(id) took new images of windows \(takenWindowIds.sorted())")
+        snapshot.thumbnail = WinShotThumbnailComposer.thumbnail(of: snapshot)
+
+        snapshots[location.screenId]?[location.index] = snapshot
+        return snapshot
     }
 }

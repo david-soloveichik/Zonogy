@@ -1,7 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// Checks which occupants the chooser shows and which a restore keeps, including their order.
+/// Checks which occupants the chooser shows, which a restore keeps (including their order), and
+/// which window a restore focuses.
 enum WinShotSnapshotOccupantOrderTests {
     static func run() {
         func identity(_ windowId: Int) -> WindowIdentity {
@@ -61,5 +62,25 @@ enum WinShotSnapshotOccupantOrderTests {
         )
         check(smaller.zoneCount == 1 && smaller.floating == nil && smaller.removedWindowIds == [99],
               "a larger layout should preserve the saved zone count and remove an unsaved floating occupant")
+
+        // A restore focuses the window that was active at capture when it restores that window.
+        func active(recorded: Int?, tiled: [Int], floating: Int?, recency: [Int] = [30, 20, 10, 99]) -> Int? {
+            WinShotRestorePlan.activeWindowId(
+                recorded: recorded,
+                restoredTiledWindowIds: tiled,
+                restoredFloatingWindowId: floating,
+                windowIdsByRecency: recency
+            )
+        }
+        check(active(recorded: 10, tiled: [10, 20], floating: 99) == 10, "the recorded tiled window is focused")
+        check(active(recorded: 99, tiled: [10, 20], floating: 99) == 99, "the recorded floating window is focused")
+        // With none recorded, or one the restore leaves out (closed, or in full screen), the floating
+        // window is focused, or else the most recently used restored tiled window.
+        check(active(recorded: nil, tiled: [10, 20], floating: 99) == 99, "no record: the floating window is focused")
+        check(active(recorded: 40, tiled: [10, 20], floating: 99) == 99, "a record left out of the restore falls back")
+        check(active(recorded: nil, tiled: [10, 20], floating: nil) == 20, "no floating window: the most recent tiled one")
+        check(active(recorded: nil, tiled: [10, 20], floating: nil, recency: [30]) == 10,
+              "windows with no recency still yield a restored window")
+        check(active(recorded: 10, tiled: [], floating: nil) == nil, "nothing restored: nothing to focus")
     }
 }

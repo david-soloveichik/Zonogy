@@ -59,15 +59,16 @@ final class WinShotChooserView: NSView, WinShotThumbnailViewDelegate {
     }
 
     /// Configure the view with snapshots (newest-first), selecting the first one by default.
-    func configure(with snapshots: [WinShotSnapshot]) {
+    /// `imageSize` is each thumbnail's image tile size (see `WinShotThumbnailView.imageSize`).
+    func configure(with snapshots: [WinShotSnapshot], imageSize: NSSize) {
         // Remove existing content views.
         containerView.subviews.forEach { $0.removeFromSuperview() }
         thumbnailViews.removeAll()
 
         containerView.wantsLayer = true
 
-        let thumbnailSize = WinShotThumbnailView.preferredSize
-        let leadingGaps = WinShotGapLayout.leadingGaps(times: snapshots.map(\.lastActiveAt))
+        let thumbnailSize = WinShotThumbnailView.preferredSize(imageSize: imageSize)
+        let leadingGaps = Self.leadingGaps(for: snapshots)
 
         // Lay thumbnails out left-to-right, inserting each snapshot's leading gap
         // (the log-scaled time delta to the previous, newer snapshot) before it.
@@ -75,7 +76,7 @@ final class WinShotChooserView: NSView, WinShotThumbnailViewDelegate {
         for (index, snapshot) in snapshots.enumerated() {
             xOffset += leadingGaps[index]
 
-            let thumbnailView = WinShotThumbnailView(snapshot: snapshot)
+            let thumbnailView = WinShotThumbnailView(snapshot: snapshot, imageSize: imageSize)
             thumbnailView.delegate = self
             thumbnailView.frame.origin = NSPoint(x: xOffset, y: 0)
             thumbnailViews.append(thumbnailView)
@@ -113,6 +114,11 @@ final class WinShotChooserView: NSView, WinShotThumbnailViewDelegate {
         updateSelection()
     }
 
+    /// Show a newly drawn thumbnail on a snapshot's tile, if the strip has one.
+    func showThumbnail(_ thumbnail: NSImage?, forSnapshot snapshotId: UUID) {
+        thumbnailViews.first { $0.snapshotId == snapshotId }?.showThumbnail(thumbnail)
+    }
+
     /// Returns the currently selected snapshot ID
     var selectedSnapshotId: UUID? {
         guard selectedIndex < thumbnailViews.count else { return nil }
@@ -122,11 +128,6 @@ final class WinShotChooserView: NSView, WinShotThumbnailViewDelegate {
     /// Index of the currently selected thumbnail, or nil when there are none.
     var selectedThumbnailIndex: Int? {
         thumbnailViews.isEmpty ? nil : selectedIndex
-    }
-
-    /// Returns the number of snapshots
-    var snapshotCount: Int {
-        thumbnailViews.count
     }
 
     private func updateSelection() {
@@ -164,10 +165,11 @@ final class WinShotChooserView: NSView, WinShotThumbnailViewDelegate {
     /// scrolls beyond that); height holds a single row of thumbnails.
     static func preferredWindowSize(
         for snapshots: [WinShotSnapshot],
+        imageSize: NSSize,
         screenVisibleWidth: CGFloat
     ) -> NSSize {
-        let thumbnailSize = WinShotThumbnailView.preferredSize
-        let leadingGaps = WinShotGapLayout.leadingGaps(times: snapshots.map(\.lastActiveAt))
+        let thumbnailSize = WinShotThumbnailView.preferredSize(imageSize: imageSize)
+        let leadingGaps = leadingGaps(for: snapshots)
         let contentWidth = WinShotGapLayout.contentWidth(
             tileWidth: thumbnailSize.width,
             leadingGaps: leadingGaps
@@ -185,5 +187,12 @@ final class WinShotChooserView: NSView, WinShotThumbnailViewDelegate {
         let width = max(cappedWidth, minimumWindowWidth)
         let height = thumbnailSize.height + padding * 2
         return NSSize(width: width, height: height)
+    }
+
+    /// The gap before each thumbnail, from when each arrangement was last on screen (the live one
+    /// still is).
+    private static func leadingGaps(for snapshots: [WinShotSnapshot]) -> [CGFloat] {
+        let now = Date()
+        return WinShotGapLayout.leadingGaps(times: snapshots.map { $0.lastActiveAt(asOf: now) })
     }
 }

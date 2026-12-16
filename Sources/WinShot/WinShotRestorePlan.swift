@@ -1,4 +1,5 @@
-/// Selects the occupants that fit the destination layout before a restore changes any zones.
+/// Selects the occupants that fit the destination layout before a restore changes any zones, and
+/// the window the restore brings to the front.
 import CoreGraphics
 
 struct WinShotRestorePlan {
@@ -22,5 +23,24 @@ struct WinShotRestorePlan {
             retained.insert(floating.identity.windowId)
         }
         removedWindowIds = currentWindowIds.filter { !retained.contains($0) }
+    }
+
+    /// The window a restore brings to the front: the one that was active at capture if the restore
+    /// includes it. Otherwise the floating window (it sits above the tiled layout), or else the most
+    /// recently used of the restored tiled windows, so a restore always ends with a window focused.
+    /// - Parameter windowIdsByRecency: window ids, most recently used first.
+    static func activeWindowId(
+        recorded: Int?,
+        restoredTiledWindowIds: [Int],
+        restoredFloatingWindowId: Int?,
+        windowIdsByRecency: [Int]
+    ) -> Int? {
+        if let recorded, recorded == restoredFloatingWindowId || restoredTiledWindowIds.contains(recorded) {
+            return recorded
+        }
+        if let restoredFloatingWindowId {
+            return restoredFloatingWindowId
+        }
+        return windowIdsByRecency.first(where: restoredTiledWindowIds.contains) ?? restoredTiledWindowIds.first
     }
 }

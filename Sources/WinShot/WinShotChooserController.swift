@@ -104,17 +104,8 @@ final class WinShotChooserController: WinShotModifierMonitorDelegate, WinShotCho
         // Create chooser view
         let chooserView = WinShotChooserView(frame: .zero)
         chooserView.delegate = self
-        chooserView.configure(with: snapshots)
         self.chooserView = chooserView
-
-        // Size window based on content
-        let screenVisibleWidth = visibleFrameWidth(for: screenId)
-        let windowSize = WinShotChooserView.preferredWindowSize(
-            for: snapshots,
-            screenVisibleWidth: screenVisibleWidth
-        )
-        window?.setContentSize(windowSize)
-        chooserView.frame = NSRect(origin: .zero, size: windowSize)
+        layOutChooserView(on: screenId)
 
         // Add chooserView inside the visual effect view so the rounded corners clip it
         if let visualEffectView = window?.visualEffectView {
@@ -161,6 +152,18 @@ final class WinShotChooserController: WinShotModifierMonitorDelegate, WinShotCho
         Logger.debug("WinShot: Chooser closed")
     }
 
+    /// Confirms the selection at once if the shortcut's modifiers are already up. Only releases after
+    /// the chooser opened are reported (see `WinShotModifierMonitor`), so without this check a quick
+    /// tap of the shortcut, released before then, would leave the chooser open with nothing held.
+    func confirmSelectionIfModifiersReleased() {
+        guard isActive, let engagedShortcut else { return }
+        let held = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if !held.contains(engagedShortcut.modifiers) {
+            Logger.debug("WinShot: Shortcut modifiers already released when the chooser opened")
+            confirmSelection()
+        }
+    }
+
     /// Cycle to the next snapshot
     func cycleNext() {
         chooserView?.selectNext()
@@ -193,7 +196,8 @@ final class WinShotChooserController: WinShotModifierMonitorDelegate, WinShotCho
         let previousSelectedIndex = chooserView?.selectedThumbnailIndex
 
         self.snapshots = snapshots
-        chooserView?.configure(with: snapshots)
+        // Lay out the updated snapshot set, resizing the window to fit it.
+        layOutChooserView(on: screenId)
 
         if let restoredIndex = WinShotChooserSelectionRestorePolicy.restoredSelectionIndex(
             previousSelectedId: previousSelectedId,
@@ -203,17 +207,18 @@ final class WinShotChooserController: WinShotModifierMonitorDelegate, WinShotCho
             chooserView?.selectIndex(restoredIndex)
         }
 
-        // Resize window to fit the updated snapshot set
-        let screenVisibleWidth = visibleFrameWidth(for: screenId)
-        let windowSize = WinShotChooserView.preferredWindowSize(
-            for: snapshots,
-            screenVisibleWidth: screenVisibleWidth
-        )
-        window?.setContentSize(windowSize)
-        chooserView?.frame = NSRect(origin: .zero, size: windowSize)
         window?.centerOnScreen(screenId)
 
         Logger.debug("WinShot: Chooser refreshed with \(snapshots.count) snapshot(s)")
+    }
+
+    /// A snapshot's thumbnail was redrawn: show it on the snapshot's tile, if the chooser lists it.
+    /// Nothing else about the chooser changes, so an image can arrive mid-selection.
+    func showThumbnail(of snapshot: WinShotSnapshot) {
+        guard isActive, let index = snapshots.firstIndex(where: { $0.id == snapshot.id }) else { return }
+        // The copy kept here is what a drag of the tile carries.
+        snapshots[index].thumbnail = snapshot.thumbnail
+        chooserView?.showThumbnail(snapshot.thumbnail, forSnapshot: snapshot.id)
     }
 
     // MARK: - Key Monitoring
@@ -319,12 +324,8 @@ final class WinShotChooserController: WinShotModifierMonitorDelegate, WinShotCho
     // MARK: - WinShotChooserViewDelegate
 
     func chooserView(_ view: WinShotChooserView, didRequestDelete snapshotId: UUID) {
+        // The delegate refreshes the chooser, which closes it when no snapshots remain.
         delegate?.chooserController(self, didRequestDelete: snapshotId)
-
-        // If no snapshots remain, close the chooser
-        if view.snapshotCount <= 1 {
-            cancel()
-        }
     }
 
     func chooserView(_ view: WinShotChooserView, didSelect snapshotId: UUID) {
@@ -376,8 +377,22 @@ final class WinShotChooserController: WinShotModifierMonitorDelegate, WinShotCho
         hide()
     }
 
-    private func visibleFrameWidth(for screenId: CGDirectDisplayID) -> CGFloat {
+    /// Fill the chooser view with the current snapshots and size it and the window to fit them.
+    /// Thumbnail tiles take the proportions of the chooser's display.
+    private func layOutChooserView(on screenId: CGDirectDisplayID) {
         let screen = NSScreen.screens.first { ScreenContextStore.displayId(for: $0) == screenId } ?? NSScreen.main
-        return screen?.visibleFrame.width ?? 0
+        let displaySize = screen?.frame.size ?? .zero
+        let imageSize = WinShotThumbnailView.imageSize(
+            forDisplayAspect: displaySize.height > 0 ? displaySize.width / displaySize.height : 1
+        )
+
+        chooserView?.configure(with: snapshots, imageSize: imageSize)
+        let windowSize = WinShotChooserView.preferredWindowSize(
+            for: snapshots,
+            imageSize: imageSize,
+            screenVisibleWidth: screen?.visibleFrame.width ?? 0
+        )
+        window?.setContentSize(windowSize)
+        chooserView?.frame = NSRect(origin: .zero, size: windowSize)
     }
 }

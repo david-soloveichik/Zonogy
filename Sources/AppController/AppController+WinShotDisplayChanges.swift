@@ -23,7 +23,12 @@ extension AppController {
             forRemovedFrame: context.descriptor.cocoaBounds,
             remainingFrames: remainingFrames
         )
-        winShotManager.handleScreenDisconnected(removedScreenId, hostScreenId: hostScreenId, at: Date())
+        winShotManager.handleScreenDisconnected(
+            removedScreenId,
+            hostScreenId: hostScreenId,
+            at: Date(),
+            windowController: windowController
+        )
 
         // A chooser on the removed display has nowhere to open anything; one on the host now lists
         // the merged snapshots.

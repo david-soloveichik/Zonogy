@@ -1,6 +1,7 @@
-/// Drives "after every change" WinShot auto-save: feeds each display's arrangement state to the
-/// settle-timer scheduler whenever it may have changed, and captures a snapshot once an
-/// arrangement settles.
+/// Follows each display's arrangement for WinShot: notes when a saved arrangement leaves the screen,
+/// feeds the arrangement states to the settle-timer scheduler whenever they may have changed, and,
+/// once an arrangement settles, captures it ("after every change" auto-save) or marks its saved
+/// snapshot as the one on screen.
 import AppKit
 
 extension AppController {
@@ -8,11 +9,12 @@ extension AppController {
     /// `scheduleWinShotAutoSaveEvaluation()`. Geometry and the displays tracked are re-checked at
     /// the end of every full zone sync, after window moves and resizes, and when a display becomes
     /// trackable again without a sync; settings changes re-check too. Computes each tracked display's
-    /// arrangement state and lets the scheduler (re)arm or cancel per-display settle timers; the
-    /// snapshot itself is captured later, only if the arrangement survives the configured delay.
+    /// arrangement state, ends the on-screen life of a snapshot whose arrangement the display no
+    /// longer shows, and lets the scheduler (re)arm or cancel per-display settle timers; what
+    /// settling does comes later, only if the arrangement survives the configured delay.
     /// Cheap, and without effect when nothing changed.
     internal func evaluateWinShotAutoSave() {
-        guard isWinShotChangeTrackingEnabled else {
+        guard isWinShotEnabled else {
             winShotAutoSaveScheduler.reset()
             return
         }
@@ -29,10 +31,19 @@ extension AppController {
             guard !isScreenInOrLeavingFullScreen(screenId) else {
                 continue
             }
+            guard let state = currentWinShotArrangementState(on: screenId) else {
+                continue
+            }
+            // A snapshot of another arrangement that was live here has just left the screen: its
+            // windows are captured now, as they last looked in it.
+            winShotManager.leaveLiveSnapshot(
+                on: screenId,
+                unlessMatching: state.occupancy,
+                windowController: windowController
+            )
             // Only track arrangements that have something to capture; an all-empty screen produces no
             // snapshot (and dropping it here cleanly cancels a pending timer when a zone empties out).
-            guard let state = currentWinShotArrangementState(on: screenId),
-                  signatureHasOccupant(state.occupancy) else {
+            guard signatureHasOccupant(state.occupancy) else {
                 continue
             }
             currentStates[screenId] = state
@@ -42,7 +53,7 @@ extension AppController {
             currentStates: currentStates,
             delay: SecondsPreference.settleDelay.loadDuration(),
             onSettle: { [weak self] screenId, armedState in
-                self?.captureWinShotSnapshotOnSettle(on: screenId, armedOccupancy: armedState.occupancy)
+                self?.winShotArrangementDidSettle(on: screenId, armedOccupancy: armedState.occupancy)
             }
         )
     }
@@ -64,10 +75,13 @@ extension AppController {
     }
 
     /// Whether a window is being dragged. A drag can hold a passing arrangement: a Control-Command
-    /// drag takes the window out of its zone until the drop. The held button keeps drag state that
-    /// an interrupted drag left behind from stopping auto-save.
+    /// drag takes the window out of its zone until the drop. (The window controller's own record of
+    /// the drag covers the moment a tiled drag turns into a floating one, when neither of the other
+    /// two holds it.) The held button keeps drag state that an interrupted drag left behind from
+    /// stopping auto-save.
     private var isWindowDragHeld: Bool {
-        (dragDropCoordinator.currentManualDragWindowId != nil || floatingDragHandler.isActive)
+        (dragDropCoordinator.currentManualDragWindowId != nil || floatingDragHandler.isActive
+            || windowController.currentDraggingWindowId != nil)
             && MouseButtons.isLeftMouseButtonDown()
     }
 
@@ -97,12 +111,12 @@ extension AppController {
     }
 
     /// Fired by the scheduler once a screen's arrangement has been stable for the settle delay.
-    private func captureWinShotSnapshotOnSettle(
+    private func winShotArrangementDidSettle(
         on screenId: CGDirectDisplayID,
         armedOccupancy: WinShotSnapshotOccupancySignature
     ) {
-        // Conditions can change during the delay; re-check before capturing.
-        guard isWinShotChangeTrackingEnabled,
+        // Conditions can change during the delay; re-check before acting.
+        guard isWinShotEnabled,
               !isScreenInOrLeavingFullScreen(screenId),
               screenContexts[screenId] != nil else {
             return
@@ -120,8 +134,15 @@ extension AppController {
         guard currentSnapshotOccupancySignature(on: screenId) == armedOccupancy else {
             return
         }
-        // Settled captures are silent: they never refresh an open chooser, so nothing pops in while
-        // the user is mid-selection (the snapshot appears the next time the chooser opens).
+        guard isWinShotChangeTrackingEnabled else {
+            // Nothing is captured without "after every change", but a saved snapshot of this
+            // arrangement (it was opened from the chooser, say) is the one on screen again.
+            winShotManager.markLive(snapshotMatching: armedOccupancy, on: screenId)
+            return
+        }
+        // Settled captures are silent: they never change the list an open chooser shows, so nothing
+        // pops in while the user is mid-selection (the snapshot appears the next time the chooser
+        // opens).
         createWinShotSnapshot(on: screenId, reason: "arrangement-settled", refreshChooser: false)
     }
 

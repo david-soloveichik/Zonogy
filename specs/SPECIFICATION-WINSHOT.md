@@ -6,7 +6,10 @@ WinShot allows users to save and restore window arrangement snapshots. Unlike vi
 
 - Explicitly created with the Control-Cmd-/ (default) shortcut on the active display.
 - Automatically created according to the auto-save mode set in Preferences (see **Automatic Snapshots** below).
-- Each snapshot stores: zone configuration (count and frames), windows in zones (including floating zone), active window info, Sticky Resize remembered sizes (if any), and a low-resolution thumbnail. The thumbnail is an abstract composite — each window in the snapshot is captured individually and drawn at its zone position on a plain background, with no desktop, other windows, or Zonogy interface shown. When a floating zone occupant exists, it is always recorded as the active window, although actually a non-overlapping tiling zone might be active (so that it becomes frontmost after restoration).
+- Each snapshot stores: zone configuration (count and frames), windows in zones (including floating zone), active window info, Sticky Resize remembered sizes (if any), and a low-resolution thumbnail.
+  - When a floating zone occupant exists, it is always recorded as the active window (even if a non-overlapping tiling zone window is active).
+  - The thumbnail is an abstract composite — each window in the snapshot is captured individually and drawn at its zone position on a plain background, with no desktop, other windows, or Zonogy interface shown.
+  - We want the thumbnail to show the windows as they looked when the arrangement was last on screen. To achieve this as best as we can: we capture window images when the snapshot is taken and again when the arrangement leaves the screen. The earlier image is taken so that if a window is already resized by the time we take the next image (by more than about 10%), then we keep its earlier image.
 - Snapshots belong to the display they were captured on (the chooser shows one display's snapshots), but an arrangement can be opened on another display by dragging its thumbnail there (see **Chooser Window**). While a display is disconnected, its snapshots are kept on a neighboring display (see **Disconnected Displays**).
 - Max snapshots per display is configured in Preferences; oldest removed when limit exceeded.
 - A snapshot is removed when any window in it is closed.
@@ -50,7 +53,7 @@ When a display is disconnected, its snapshots move to the neighboring display: t
 - With auto-save snapshots enabled, switching to a prior snapshot first saves the current arrangement of the display it opens on. (This should be logically equivalent to first Clear/Reset Zones, and then restore.)
 - Restores the saved zone count and frames, fitted to the display's current visible bounds, so the zone proportions carry over when an arrangement opens on another display (or the visible bounds changed since the capture). The floating window keeps its size, centered at the same relative position and nudged to stay within the visible bounds (shrunk only if it is larger than them).
 - Unminimizes all windows (tiled and floating) in parallel first, so users see new windows appear immediately.
-- Activates the previously active window.
+- Activates the previously active window. (If none was recorded, or the restore does not include it, the floating window is activated instead, or else the most recently used of the restored windows.)
 - Current windows not in the snapshot are minimized right after that activation. Subtle reason for this order: an application that is frontmost when its focused window is minimized brings its next window forward, even one on another display, where it can cover that display's floating window.
 - Restore treats these programmatic minimizations as best-effort requests that must be verified: after each minimize, perform a short delayed AX minimized-state check (with a retry if needed) before finalizing restore cleanup for that window.
 - Windows are pre-positioned (resized and moved) before unminimizing for smooth animation (see [SPECIFICATION-IMPLEMENTATION.md](SPECIFICATION-IMPLEMENTATION.md)).

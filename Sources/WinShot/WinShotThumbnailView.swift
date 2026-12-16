@@ -12,7 +12,7 @@ final class WinShotThumbnailView: NSView {
     weak var delegate: WinShotThumbnailViewDelegate?
 
     let snapshotId: UUID
-    private let imageLayer: CALayer  // Use CALayer for proper aspect-fill
+    private let imageLayer: CALayer  // Use CALayer so the thumbnail scales to fit the tile
     private let imageContainerView: NSView  // Container for clipping
     private let deleteButton: NSButton
     private let selectionBorder: CALayer
@@ -25,7 +25,10 @@ final class WinShotThumbnailView: NSView {
         }
     }
 
-    private static let imageSize = NSSize(width: 160, height: 100)
+    private static let imageHeight: CGFloat = 100
+    /// Limits on the image tile's proportions (width / height). The tile stays wide enough for its
+    /// app-icon rows and narrow enough for several thumbnails to fit the chooser.
+    private static let imageAspectRange: ClosedRange<CGFloat> = 0.9...2.4
     private static let selectionBorderWidth: CGFloat = 5
     private static let selectionGap: CGFloat = 3  // Between the image and the selection border
     private static let borderGap = selectionGap + selectionBorderWidth  // Image inset that holds the border
@@ -34,12 +37,6 @@ final class WinShotThumbnailView: NSView {
     private static let iconRowTopGap: CGFloat = 4     // Between the image tile and the first icon row
     private static let iconRowSpacing: CGFloat = 4    // Between the tiling row and the floating row
     private static let iconRowBottomPad: CGFloat = 4  // Between the floating row and the view bottom
-    private static let thumbnailSize = NSSize(
-        width: imageSize.width + borderGap * 2,
-        // Image tile (image + selection-border gap) above two centered app-icon rows: tiling zones,
-        // then the floating-zone window.
-        height: imageSize.height + borderGap * 2 + iconRowTopGap + iconSize + iconRowSpacing + iconSize + iconRowBottomPad
-    )
     private static let imageCornerRadius: CGFloat = 8
     private static let borderCornerRadius = imageCornerRadius + borderGap  // Concentric with the image
     private static let deleteButtonSize: CGFloat = 20
@@ -50,7 +47,8 @@ final class WinShotThumbnailView: NSView {
     private var mouseDownPoint: NSPoint?
     private var dragStarted = false
 
-    init(snapshot: WinShotSnapshot) {
+    /// - Parameter imageSize: the image tile's size (see `imageSize(forDisplayAspect:)`).
+    init(snapshot: WinShotSnapshot, imageSize: NSSize) {
         self.snapshotId = snapshot.id
 
         // Create container view for the image with rounded corners and clipping
@@ -58,13 +56,13 @@ final class WinShotThumbnailView: NSView {
         imageContainerView.wantsLayer = true
         imageContainerView.layer?.cornerRadius = Self.imageCornerRadius
         imageContainerView.layer?.masksToBounds = true  // Clip image to rounded corners
+        // Where a thumbnail's proportions differ from the tile's, the canvas color fills the rest.
+        imageContainerView.layer?.backgroundColor = WinShotThumbnailComposer.backgroundColor.cgColor
 
-        // Create image layer with aspect-fill behavior
+        // Create image layer showing the whole thumbnail. The tile has the display's proportions, so
+        // a thumbnail of this display fills it; one from a display of another shape is fitted inside.
         imageLayer = CALayer()
-        imageLayer.contentsGravity = .resizeAspectFill  // Aspect-fill: scale to fill, clip overflow
-        if let thumbnail = snapshot.thumbnail {
-            imageLayer.contents = thumbnail.layerContents(forContentsScale: 2.0)
-        }
+        imageLayer.contentsGravity = .resizeAspect
 
         // Create delete button
         deleteButton = NSButton()
@@ -88,10 +86,11 @@ final class WinShotThumbnailView: NSView {
         tilingIconRow = Self.makeIconRow(for: snapshot.tilingOccupantsByZoneOrder)
         floatingIconRow = Self.makeIconRow(for: [snapshot.floatingZoneOccupant].compactMap { $0 })
 
-        super.init(frame: NSRect(origin: .zero, size: Self.thumbnailSize))
+        super.init(frame: NSRect(origin: .zero, size: Self.preferredSize(imageSize: imageSize)))
 
         wantsLayer = true
         layer?.masksToBounds = false  // Allow glow to extend beyond bounds
+        showThumbnail(snapshot.thumbnail)
 
         // Add image layer to container
         imageContainerView.layer?.addSublayer(imageLayer)
@@ -119,7 +118,7 @@ final class WinShotThumbnailView: NSView {
             imageContainerView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.borderGap),
             imageContainerView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.borderGap),
             imageContainerView.topAnchor.constraint(equalTo: topAnchor, constant: Self.borderGap),
-            imageContainerView.heightAnchor.constraint(equalToConstant: Self.imageSize.height),
+            imageContainerView.heightAnchor.constraint(equalToConstant: imageSize.height),
 
             deleteButton.topAnchor.constraint(equalTo: imageContainerView.topAnchor, constant: 4),
             deleteButton.leadingAnchor.constraint(equalTo: imageContainerView.leadingAnchor, constant: 4),
@@ -158,6 +157,11 @@ final class WinShotThumbnailView: NSView {
         selectionBorder.frame = imageContainerView.frame.insetBy(dx: -Self.borderGap, dy: -Self.borderGap)
         // Update image layer to fill the container
         imageLayer.frame = imageContainerView.bounds
+    }
+
+    /// Show the snapshot's thumbnail, now or once it has been (re)drawn; nil leaves the tile blank.
+    func showThumbnail(_ thumbnail: NSImage?) {
+        imageLayer.contents = thumbnail?.layerContents(forContentsScale: 2.0)
     }
 
     /// Builds a centered horizontal row of app icons for the given occupants (may be empty; the row
@@ -246,7 +250,19 @@ final class WinShotThumbnailView: NSView {
         selectionBorder.isHidden = !isSelected
     }
 
-    static var preferredSize: NSSize {
-        thumbnailSize
+    /// The image tile's size for a chooser on a display with the given proportions (width / height):
+    /// the same proportions, so a thumbnail of that display shows whole.
+    static func imageSize(forDisplayAspect aspect: CGFloat) -> NSSize {
+        let clampedAspect = min(max(aspect, imageAspectRange.lowerBound), imageAspectRange.upperBound)
+        return NSSize(width: (imageHeight * clampedAspect).rounded(), height: imageHeight)
+    }
+
+    /// The whole cell's size: the image tile (image + selection-border gap) above two centered
+    /// app-icon rows, tiling zones and then the floating-zone window.
+    static func preferredSize(imageSize: NSSize) -> NSSize {
+        NSSize(
+            width: imageSize.width + borderGap * 2,
+            height: imageSize.height + borderGap * 2 + iconRowTopGap + iconSize + iconRowSpacing + iconSize + iconRowBottomPad
+        )
     }
 }

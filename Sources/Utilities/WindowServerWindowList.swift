@@ -11,7 +11,7 @@ struct WindowServerWindowRow {
     let frame: CGRect
 }
 
-/// Lightweight helpers for querying the WindowServer via `CGWindowListCopyWindowInfo`.
+/// Lightweight helpers for querying the WindowServer's window list.
 enum WindowServerWindowList {
     /// Returns on-screen windows ordered front-to-back with the attributes needed for
     /// z-order/overlap policies (excluding desktop elements), or nil if the list cannot be read.
@@ -110,6 +110,36 @@ enum WindowServerWindowList {
 
         // CGWindow bounds are already in screen/global coordinates with y:0 at top-left.
         return rect
+    }
+
+    /// Returns the WindowServer sizes of the given windows, by CG window number, whether or not
+    /// they are on screen: a minimized window keeps its size (while `frame(for:)` finds only a
+    /// window on screen). A window the server does not know is absent.
+    static func sizes(of cgWindowIds: [Int]) -> [Int: CGSize] {
+        let values = cgWindowIds.map { UnsafeRawPointer(bitPattern: $0) }
+        let windowList: [[String: Any]]? = values.withUnsafeBufferPointer { buffer in
+            // The array holds the window numbers themselves, as pointer-sized values.
+            guard let numbers = CFArrayCreate(
+                kCFAllocatorDefault,
+                UnsafeMutablePointer(mutating: buffer.baseAddress),
+                buffer.count,
+                nil
+            ) else {
+                return nil
+            }
+            return CGWindowListCreateDescriptionFromArray(numbers) as? [[String: Any]]
+        }
+
+        var sizes: [Int: CGSize] = [:]
+        for windowInfo in windowList ?? [] {
+            guard let number = (windowInfo[kCGWindowNumber as String] as? NSNumber)?.intValue,
+                  let boundsDict = windowInfo[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: boundsDict) else {
+                continue
+            }
+            sizes[number] = bounds.size
+        }
+        return sizes
     }
 
     private static func pid(from windowInfo: [String: Any]) -> pid_t? {
