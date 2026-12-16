@@ -6,8 +6,6 @@
 	<string>Zonogy</string>
 	<key>CFBundleExecutable</key>
 	<string>Zonogy</string>
-	<key>CFBundleIconFile</key>
-	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.dsemeas.zonogy</string>
 	<key>CFBundleName</key>

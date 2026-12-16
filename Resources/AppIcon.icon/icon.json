@@ -1,0 +1,265 @@
+{
+  "features" : [
+    "refractivity",
+    "specular-location"
+  ],
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "srgb:0.60000,0.64000,0.69000,1.00000",
+          "srgb:0.99000,1.00000,1.00000,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "solid" : "srgb:0.02000,0.02000,0.04000,1.00000"
+      }
+    },
+    {
+      "appearance" : "tinted",
+      "value" : "automatic"
+    }
+  ],
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "blend-mode" : "screen",
+          "fill" : {
+            "linear-gradient" : [
+              "srgb:1.00000,1.00000,1.00000,1.00000",
+              "srgb:0.95000,0.98000,1.00000,0.00000"
+            ],
+            "orientation" : {
+              "start" : {
+                "x" : 0.06,
+                "y" : 0.38
+              },
+              "stop" : {
+                "x" : 0.29,
+                "y" : 0.45
+              }
+            }
+          },
+          "glass" : true,
+          "image-name" : "Rainbow.svg",
+          "name" : "Glass face",
+          "opacity" : 0.46,
+          "position" : {
+            "scale" : 0.94,
+            "translation-in-points" : [
+              15,
+              -16
+            ]
+          }
+        },
+        {
+          "fill" : "none",
+          "glass" : true,
+          "image-name" : "Rainbow.svg",
+          "name" : "Rainbow",
+          "opacity-specializations" : [
+            {
+              "value" : 0.84
+            },
+            {
+              "appearance" : "dark",
+              "value" : 0.95
+            },
+            {
+              "appearance" : "tinted",
+              "value" : 0.52
+            }
+          ]
+        },
+        {
+          "fill" : {
+            "solid" : "gray:1.00000,1.00000"
+          },
+          "glass" : false,
+          "hidden-specializations" : [
+            {
+              "value" : true
+            },
+            {
+              "appearance" : "tinted",
+              "value" : false
+            }
+          ],
+          "image-name" : "Rainbow.svg",
+          "name" : "Tint backing"
+        }
+      ],
+      "lighting" : "individual",
+      "name" : "Floating tile",
+      "refractivity" : {
+        "depth" : 0.45,
+        "enabled" : true,
+        "strength" : 0.05
+      },
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.95
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.1
+      }
+    },
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "value" : "none"
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "gray:0.10000,1.00000"
+              }
+            }
+          ],
+          "glass" : true,
+          "image-name" : "Controls.svg",
+          "name" : "Traffic lights"
+        }
+      ],
+      "name" : "Window controls",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.45
+      },
+      "specular" : "inside",
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0.5
+      }
+    },
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "value" : {
+                "linear-gradient" : [
+                  "display-p3:0.00000,0.80000,1.00000,1.00000",
+                  "display-p3:0.00000,0.49000,1.00000,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "gray:0.88000,1.00000"
+              }
+            }
+          ],
+          "glass" : true,
+          "image-name" : "Landscape.svg",
+          "name" : "Blue"
+        },
+        {
+          "fill-specializations" : [
+            {
+              "value" : {
+                "linear-gradient" : [
+                  "display-p3:0.22000,0.89000,0.47000,1.00000",
+                  "display-p3:0.00000,0.70000,0.32000,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "gray:0.88000,1.00000"
+              }
+            }
+          ],
+          "glass" : true,
+          "image-name" : "Portrait.svg",
+          "name" : "Green"
+        },
+        {
+          "fill-specializations" : [
+            {
+              "value" : {
+                "linear-gradient" : [
+                  "display-p3:1.00000,0.31000,0.36000,1.00000",
+                  "display-p3:1.00000,0.02000,0.32000,1.00000"
+                ]
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "gray:0.88000,1.00000"
+              }
+            }
+          ],
+          "glass" : true,
+          "image-name" : "Square.svg",
+          "name" : "Pink"
+        }
+      ],
+      "lighting" : "individual",
+      "name" : "Tiled windows",
+      "shadow" : {
+        "kind" : "layer-color",
+        "opacity" : 0.47
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.25
+      }
+    },
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "value" : "system-light"
+            },
+            {
+              "appearance" : "dark",
+              "value" : "system-dark"
+            },
+            {
+              "appearance" : "tinted",
+              "value" : "automatic"
+            }
+          ],
+          "glass" : true,
+          "image-name" : "Tray.svg",
+          "name" : "Empty slot"
+        }
+      ],
+      "name" : "Tray",
+      "opacity-specializations" : [
+        {
+          "appearance" : "tinted",
+          "value" : 0.18
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.85
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0.5
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [
+      "macOS"
+    ]
+  }
+}

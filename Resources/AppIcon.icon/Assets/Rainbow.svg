@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="tile">
+      <path d="M-76 -168H76C143 -168 168 -143 168 -76V76C168 143 143 168 76 168H-76C-143 168 -168 143 -168 76V-76C-168 -143 -143 -168 -76 -168Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(768 244) rotate(14)">
+    <g clip-path="url(#tile)">
+      <!-- Overlap adjacent stripes to keep their edges seamless after rotation. -->
+      <rect x="-168" y="-168" width="336" height="58" fill="#9cce00"/>
+      <rect x="-168" y="-112" width="336" height="58" fill="#ffdf00"/>
+      <rect x="-168" y="-56" width="336" height="58" fill="#ff8700"/>
+      <rect x="-168" y="0" width="336" height="58" fill="#ff1600"/>
+      <rect x="-168" y="56" width="336" height="58" fill="#f2004c"/>
+      <rect x="-168" y="112" width="336" height="58" fill="#00d9ff"/>
+    </g>
+  </g>
+</svg>
