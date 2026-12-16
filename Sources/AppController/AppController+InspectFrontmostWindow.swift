@@ -70,7 +70,7 @@ extension AppController {
         // An application that doesn't answer may answer later.
         func unreadable(_ status: AXError, _ title: String, _ text: String, outline: CGRect? = nil) -> WindowInspectorPanel.Content {
             if status == .cannotComplete {
-                return content("\(name) isn't responding", "Its Accessibility requests time out, so Zonogy can't read its windows.")
+                return content("\(name) isn't responding", "Accessibility requests to \(name) time out, so Zonogy can't read its windows.")
             }
             return content(title, "\(text) (AXError \(status.logName), \(status.rawValue))", outline: outline)
         }
@@ -80,9 +80,9 @@ extension AppController {
             let processName = application.executableURL?.lastPathComponent ?? "unknown"
             return content(
                 cantManage,
-                "Its process, \(processName), has no bundle identifier, so no Exceptions entry can name it. For a process "
-                    + "whose executable is inside an app bundle, such as a Java app's java, add its name to "
-                    + "deriveBundleIdFromPathForProcesses in config.json."
+                "Its process, \(processName), has no bundle identifier, so no Exceptions entry can name it. If its executable "
+                    + "is inside an app bundle, add \(processName) to deriveBundleIdFromPathForProcesses in config.json so "
+                    + "Zonogy reads the identifier from that bundle."
             )
         }
         guard !isXpcOrHelperProcess(application) else {
@@ -159,7 +159,8 @@ extension AppController {
             let checkedOnce = diagnosis.passesEveryCheck ? "" : " Zonogy checks a window when it starts managing it, not when the window changes later."
             return content(
                 "Zonogy manages this \(name) window",
-                "The window\(outlined) is in \(zone).\(checkedOnce) To have Zonogy ignore it, click Edit Exception.",
+                "The window\(outlined) is in \(zone).\(checkedOnce) "
+                    + "Click Edit Exception to open exception settings that apply to this app in Preferences.",
                 details: checks,
                 outline: screenFrame
             )
@@ -183,7 +184,8 @@ extension AppController {
         if diagnosis.fixedEntry != nil {
             return content(
                 "Zonogy doesn't manage this \(name) window",
-                "\(window) fails the checks below.",
+                "\(window) fails the checks below. "
+                    + "Click Add Exception to make the changes listed below and put it in a zone.",
                 details: Self.details(of: diagnosis, withChanges: true),
                 outline: screenFrame,
                 action: WindowInspectorPanel.Action(title: "Add Exception") { [weak self] in
@@ -230,7 +232,7 @@ extension AppController {
         let content = WindowInspectorPanel.Content(
             title: "Zonogy can't read config.json",
             text: "The file that holds the exceptions fails to decode, so Zonogy keeps the exceptions it last read. "
-                + "Fix the file, then try again."
+                + "Fix the file, then choose Inspect Frontmost Window again."
         )
         WindowInspectorPanel.show { content }
     }

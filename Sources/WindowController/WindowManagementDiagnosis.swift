@@ -56,8 +56,8 @@ struct WindowManagementDiagnosis {
         /// The change in the Exceptions editor's terms, then what it lets Zonogy do.
         func sentence(appName: String) -> String {
             let action = switch self {
-            case .unexcludeTitle(let title): "Undo an exclusion: remove “\(title)” from \(name)."
-            default: undoesExclusion ? "Undo an exclusion: turn off \(name)." : "Turn on \(name)."
+            case .unexcludeTitle(let title): "Undoes an exclusion: removes “\(title)” from \(name)"
+            default: undoesExclusion ? "Undoes an exclusion: turns off \(name)" : "Turns on \(name)"
             }
             let effect = switch self {
             case .manageNonStandardWindows: "also manages \(appName) windows with a non-standard role or subrole"
@@ -70,7 +70,7 @@ struct WindowManagementDiagnosis {
             case .allowDisabledZoomButton: "also manages \(appName) windows whose zoom button is disabled"
             case .unexcludeTitle: "also manages \(appName) windows with this title"
             }
-            return "\(action) Zonogy then \(effect)."
+            return "\(action), so Zonogy \(effect)."
         }
 
         /// The exception as the Exceptions editor names it, with the short name its table shows.

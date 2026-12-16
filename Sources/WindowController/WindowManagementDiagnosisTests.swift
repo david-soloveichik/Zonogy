@@ -64,7 +64,7 @@ enum WindowManagementDiagnosisTests {
         check(paletteDiagnosis.changesIntroduction.hasPrefix("Add Exception adds an entry for \(app)"),
                "an app without an entry should get a new one")
         check(Change.ignoreZoomButtonRequirement.sentence(appName: "App")
-               == "Turn on “Ignore zoom button requirement” (zoom). Zonogy then also manages App windows without a zoom button.",
+               == "Turns on “Ignore zoom button requirement” (zoom), so Zonogy also manages App windows without a zoom button.",
                "a change should name its setting as the Exceptions editor does and say what it lets Zonogy do")
 
         // A non-standard role and subrole are two failing checks lifted by one change.
@@ -118,7 +118,7 @@ enum WindowManagementDiagnosisTests {
         check(undone.currentEntryDescription == "\(app) (ignored, noEmpty, activeZoom, excl:2)",
                "the app's entry should be listed with its short names")
         check(Change.allowDisabledZoomButton.sentence(appName: "App")
-               == "Undo an exclusion: turn off “Require active zoom button” (activeZoom). Zonogy then also manages App windows whose zoom button is disabled.",
+               == "Undoes an exclusion: turns off “Require active zoom button” (activeZoom), so Zonogy also manages App windows whose zoom button is disabled.",
                "a change that undoes an exclusion should say so")
 
         let untitled = with { $0.title = "" }
