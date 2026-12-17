@@ -22,8 +22,8 @@ enum TourChapter: String, CaseIterable {
         return index < chapters.count ? chapters[index] : nil
     }
 
-    /// The chapter's pages. Their text names shortcuts by their current bindings, so they are written
-    /// anew each time the chapter opens.
+    /// The chapter's pages. Their text names shortcuts by their current bindings, and some parts show only
+    /// while a permission or setting is missing, so they are written anew each time a page opens.
     func pages() -> [TourPage] {
         switch self {
         case .welcome: return TourPage.welcomeChapter()

@@ -4,12 +4,19 @@ import AppKit
 struct TourPage {
     /// One line of a list. `lead` opens it in bold: what the line is about, or what to press.
     struct Point {
+        /// What the line starts with.
+        enum Mark {
+            case bullet
+            /// A red cross, for something asked for that is not done.
+            case cross
+            /// For a line that asks for something, such as a setting: a green check mark while `isDone` and a red
+            /// cross while not, following it as it changes. A legend above the list says what the two mean.
+            case check(isDone: () -> Bool)
+        }
+
         let lead: String
         let text: String
-        /// For a line that asks for something, such as a setting: whether it is done. The line then starts with a
-        /// green check mark while done and a red cross while not, in place of a bullet, and a legend above the
-        /// list says what the two mean.
-        var isDone: (() -> Bool)? = nil
+        var mark: Mark = .bullet
     }
 
     enum Block {
@@ -25,10 +32,13 @@ struct TourPage {
         /// points at (see TourCalloutsView). `picture` names a file in Resources/Tour, without its extension. A page
         /// shows one picture at most, this or its scene: one web view plays them (see TourSceneView).
         case callouts([Point], picture: String)
-        /// Banners saying whether these permissions are granted, each with a button to its settings.
-        case permissions(PermissionBannersView.Permissions)
+        /// Banners saying whether Accessibility and Screen Recording are granted, each with a button to its settings.
+        case permissions
         /// A checkbox for a setting: `isOn` reads it when the page is shown, and `set` stores a change.
         case toggle(title: String, isOn: () -> Bool, set: (Bool) -> Void)
+        /// A small capsule saying something is amiss, such as a missing permission: `symbol` (an SF Symbol) in
+        /// `color`, then the text. Pages add it only while it applies.
+        case status(String, symbol: String, color: NSColor)
         case button(title: String, action: () -> Void)
     }
 
@@ -51,19 +61,11 @@ struct TourPage {
     /// The private-use characters around marked keys. They are never shown.
     static let keysStart: Character = "\u{E000}", keysEnd: Character = "\u{E001}"
 
-    /// Whether everything the page's lines ask for is done (see Point.isDone).
-    var isEveryPointDone: Bool {
-        blocks.allSatisfy { block in
-            guard case .points(let points) = block else { return true }
-            return points.allSatisfy { $0.isDone?() ?? true }
-        }
-    }
-
     /// Whether the page asks for Accessibility, which the pages after it need.
     var asksForAccessibility: Bool {
         blocks.contains {
-            guard case .permissions(let permissions) = $0 else { return false }
-            return permissions.contains(.accessibility)
+            if case .permissions = $0 { return true }
+            return false
         }
     }
 }

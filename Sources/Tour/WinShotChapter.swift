@@ -22,7 +22,11 @@ extension TourPage {
                     title: "Enable WinShot",
                     isOn: { WinShotPreferencesStore.loadEnabled() },
                     set: { AppController.shared.setWinShotEnabledFromSettings($0) }),
-            ]),
+            ] + (CGPreflightScreenCaptureAccess() ? [] : [
+                // WinShot works without it, but its thumbnails show gray blocks.
+                .status("Thumbnails need Screen Recording permission (see Preferences > General)",
+                        symbol: "exclamationmark.triangle.fill", color: .systemOrange),
+            ])),
             TourPage(title: "Saving snapshots", blocks: [
                 .paragraph("Save the arrangement on the active display with \(save), or with Save Snapshot in the Zonogy menu."),
                 .paragraph("Zonogy can also save automatically (Preferences > Snapshots):"),
@@ -30,8 +34,6 @@ extension TourPage {
                     Point(lead: "Before Clear/Reset Zones or restoring a snapshot:", text: "saves the previous arrangement."),
                     Point(lead: "After every change:", text: "saves the new arrangement."),
                 ]),
-                .permissions(.screenRecording),
-                .paragraph("Without Screen Recording, thumbnails show gray blocks."),
                 .tryIt("With WinShot on, press \(save) to save this arrangement."),
             ]),
             TourPage(title: "Switching snapshots", scene: "winshot-display", blocks: [

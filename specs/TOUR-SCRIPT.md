@@ -20,6 +20,7 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
   - `> Try it: ...` is the tinted "Try it" line. The words "Try it:" are added by the app.
   - `> **Lead** text` is a note, set off in an orange box.
   - `[Button: ...]`, `[Checkbox: ...]` and `[Banners: ...]` are controls. Only a button's or checkbox's title can be edited here.
+  - `[Status: ...]` is a small capsule with an orange warning sign, shown only if what it says is so when the page opens.
   - `#### Zonogy menu` starts a part of the page that reads as a page of its own, under a line across the page. Its title is set like the page's.
   - `[Picture: ...]` followed by `→ **Lead** text` lines is a picture, drawn like the scenes, with the lines beside it. Each line sits level with the place in the picture it points at, with an arrow to it; the picture's script decides those places, in the lines' order. Right under a `####` title, the picture starts level with the title.
   - Lines under `Scene captions` are text drawn inside the animation above the page: `Caption:` lines appear one after another under the picture, `Label:` lines point at parts of it, and `Keycap:` lines are the keycaps drawn under the display for keys the user can change (keys that cannot change, such as the arrows, are not listed). Each is a token: the cap shows the current keys, or the token's words while that shortcut is unset.
@@ -47,13 +48,13 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 
 ## What limits the wording
 
-- **Window height.** The window is as tall as the tour's tallest page, in any chapter: now the Keyboard chapter's Acting on this zone, at 583 points. A page that grows past it makes the window taller for every page. Most pages have room for a few more lines; the Keyboard chapter's last two have almost none. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. Beside the Zonogy menu picture on More to discover, each line sits level with its menu item, so the first should stay within about 5 lines.
+- **Window height.** The window is as tall as the tour's tallest page, in any chapter: now the Keyboard chapter's Acting on this zone, at 583 points. A page that grows past it makes the window taller for every page. Most pages have room for a few more lines; the Keyboard chapter's last two have almost none. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. Permissions is tallest with all five recommended settings not set, at 447 points. Beside the Zonogy menu picture on More to discover, each line sits level with its menu item, so the first should stay within about 5 lines.
 - **Captions** sit on one line under the picture. The longest now is 70 characters; much longer will not fit.
 - **Labels** are placed by hand around the picture. Keep them about as short as they are.
 - **Shared text.** Three things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
   - The banner text is also shown in Preferences > General.
   - "Enable WinShot" is also the checkbox title in Preferences > Snapshots.
-  - The Finish setting up page is also shown in a sheet from Preferences > General (Details… on its Desktop & Dock banner).
+  - The lines of Recommended changes to Desktop & Dock settings are also listed, all five, in the Finish setting up sheet from Preferences > General (see Other text).
 
 ---
 
@@ -66,7 +67,17 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 - **Accessibility** is required. It lets Zonogy move and resize windows and respond to its shortcuts.
 - **Screen Recording** is optional. It is used only for the thumbnails of WinShot snapshots.
 
-Zonogy restarts once Accessibility is granted, and this tour continues.
+Granting a permission restarts Zonogy, and this tour returns to this page.
+
+#### Recommended changes to Desktop & Dock settings
+
+- **Minimize windows using:** Scale Effect. Zonogy minimizes often, and Scale is quicker.
+- **Minimize windows into application icon:** on, so minimized windows do not fill the Dock.
+- **Drag windows to left or right edge of screen to tile:** off. It interferes with dropping windows on a New Zone Bar.
+- **Displays have separate Spaces:** on (the macOS default).
+- **Stage Manager:** off. Zonogy takes its place.
+
+[Button: Open Desktop & Dock Settings…]
 
 ### 2. Zones
 
@@ -133,23 +144,7 @@ A window too big for its zone slides fully into view while you use it.
 
 > Try it: Drag a window onto another zone.
 
-### 7. Finish setting up
-
-These settings in System Settings > Desktop & Dock are recommended.
-
-- **Minimize windows using:** Scale Effect. Zonogy minimizes often, and Scale is quicker.
-- **Minimize windows into application icon:** on, so minimized windows do not fill the Dock.
-- **Drag windows to left or right edge of screen to tile:** off. It interferes with dropping windows on a New Zone Bar.
-- **Displays have separate Spaces:** on (the macOS default).
-- **Stage Manager:** off. Zonogy takes its place.
-
-[Button: Open Desktop & Dock Settings…]
-
-More suggestions, such as remapping Caps Lock, are in the README.
-
-[Button: Open Additional Suggestions…]
-
-### 8. More to discover
+### 7. More to discover
 
 - **Drag a Dock icon, file, link, email, etc.** onto an empty zone or a New Zone Bar to open it there.
 - **Floating Zone Bar (bottom edge):** click it to float the next window above the tiles, or drop a window on it.
@@ -252,6 +247,8 @@ The same window can be part of several snapshots.
 
 [Checkbox: Enable WinShot]
 
+[Status: Thumbnails need Screen Recording permission (see Preferences > General)]
+
 ### 2. Saving snapshots
 
 Save the arrangement on the active display with {save snapshot}, or with Save Snapshot in the Zonogy menu.
@@ -260,10 +257,6 @@ Zonogy can also save automatically (Preferences > Snapshots):
 
 - **Before Clear/Reset Zones or restoring a snapshot:** saves the previous arrangement.
 - **After every change:** saves the new arrangement.
-
-[Banners: Screen Recording]
-
-Without Screen Recording, thumbnails show gray blocks.
 
 > Try it: With WinShot on, press {save snapshot} to save this arrangement.
 
@@ -291,11 +284,22 @@ Hold {chooser hold} and tap {chooser tap} to open the chooser on the active disp
 
 ### Check marks and crosses
 
-- On Finish setting up, each line starts with a green check mark while its setting is already as the line recommends, and a red cross while not, in place of a bullet. The marks follow System Settings as it changes.
-- Legend above the list: ✓ Set, ✗ Not set
+- Recommended changes to Desktop & Dock settings, on Permissions, lists only the settings not yet as recommended when the page opens, and is left out while all are. Each line starts with a red cross in place of a bullet. A setting changed while the page shows stays listed until the page opens again.
+- In the Finish setting up sheet, every line is listed, starting with a green check mark while its setting is as the line recommends and a red cross while not. The marks follow System Settings as it changes.
+- Legend above the sheet's list: ✓ Set, ✗ Not set
+
+### Finish setting up (a sheet from Preferences > General)
+
+- Opened by: Details… on the Desktop & Dock banner
+- Text above the list: These settings in System Settings > Desktop & Dock are recommended.
+- The list: all five lines of Recommended changes to Desktop & Dock settings (see Permissions)
+- Button below the list: Open Desktop & Dock Settings…
+- Text below that: More suggestions, such as remapping Caps Lock, are in the README.
+- Buttons at the end: Open Additional Suggestions…, then Done (closes the sheet)
 
 ### Where the tour is opened from
 
+- By itself: the Welcome chapter on the first launch, and its Permissions page after Zonogy restarts while that page shows (Zonogy restarts itself once Accessibility is granted, and System Settings offers to quit and reopen it once Screen Recording is)
 - Help menu: Zonogy Tour... (reopens the tour at the page last shown)
 - Preferences > Snapshots, button: WinShot Tour… (opens the WinShot Snapshots chapter)
 

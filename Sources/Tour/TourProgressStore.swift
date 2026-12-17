@@ -1,6 +1,5 @@
 /// What the tour remembers between launches: that it has been shown, so its Welcome chapter opens by itself
-/// only once, and the page of that chapter to reopen at after the restart that follows granting Accessibility
-/// from it.
+/// only once, and that it shows its Permissions page, so that a restart reopens it there.
 import Foundation
 
 enum TourProgressStore {
@@ -9,17 +8,11 @@ enum TourProgressStore {
         set { UserDefaults.standard.set(newValue, forKey: UserDefaultsKeys.tourShown) }
     }
 
-    static func saveResumePage(_ page: Int) {
-        UserDefaults.standard.set(page, forKey: UserDefaultsKeys.tourResumePage)
-    }
-
-    /// The page to reopen at if a restart interrupted the tour. Asking clears it.
-    static func takeResumePage() -> Int? {
-        let defaults = UserDefaults.standard
-        guard defaults.object(forKey: UserDefaultsKeys.tourResumePage) != nil else {
-            return nil
-        }
-        defer { defaults.removeObject(forKey: UserDefaultsKeys.tourResumePage) }
-        return defaults.integer(forKey: UserDefaultsKeys.tourResumePage)
+    /// Whether the tour shows its Permissions page. Granting a permission there restarts Zonogy: it restarts
+    /// itself once Accessibility is granted, and System Settings offers to quit and reopen it once Screen
+    /// Recording is.
+    static var reopensAtPermissions: Bool {
+        get { UserDefaults.standard.bool(forKey: UserDefaultsKeys.tourReopensAtPermissions) }
+        set { UserDefaults.standard.set(newValue, forKey: UserDefaultsKeys.tourReopensAtPermissions) }
     }
 }

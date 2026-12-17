@@ -28,7 +28,7 @@ enum UserDefaultsKeys {
 
     // MARK: - Tour
     static let tourShown = "Zonogy.tour.shown"
-    static let tourResumePage = "Zonogy.tour.resumePage"
+    static let tourReopensAtPermissions = "Zonogy.tour.reopensAtPermissions"
 
     // MARK: - Experimental
     static let instantMinimizeEnabled = "Zonogy.experimental.instantMinimizeEnabled"

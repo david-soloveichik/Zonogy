@@ -161,7 +161,7 @@ See [SPECIFICATION-WAKE.md](SPECIFICATION-WAKE.md).
 | Timer | Duration | Mechanism | File | Purpose |
 |-------|----------|-----------|------|---------|
 | **Permission and settings polling** | 1.0s repeating with 0.5s tolerance | `Timer.scheduledTimer` | `PermissionBannersView.swift` | No notification exists for accessibility/screen-recording permission changes, or for the Desktop & Dock settings that the General tab's last banner reports. Polls every 1s while the Preferences General tab or a tour page with permission banners is open to update the UI, with timer tolerance so macOS can coalesce wakeups. |
-| **Settings check-mark polling** | 1.0s repeating with 0.5s tolerance | `Timer.scheduledTimer` | `TourPageView.swift` | No notification exists for Desktop & Dock settings changes. Polls every 1s while the tour's Finish setting up page is shown, in the tour or in its Preferences sheet, so its check marks and crosses follow System Settings. |
+| **Settings check-mark polling** | 1.0s repeating with 0.5s tolerance | `Timer.scheduledTimer` | `TourPageView.swift` | No notification exists for Desktop & Dock settings changes. Polls every 1s while the Finish setting up sheet in Preferences is open, so its check marks and crosses follow System Settings. |
 
 ---
 

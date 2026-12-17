@@ -1,5 +1,5 @@
-/// The tour's Welcome chapter: Zonogy's permissions, zones, the destination, finding and moving windows, the
-/// macOS settings that suit it, more to discover, and the Zonogy menu.
+/// The tour's Welcome chapter: Zonogy's permissions and the recommended macOS settings not set yet, zones, the
+/// destination, finding and moving windows, more to discover, and the Zonogy menu.
 import AppKit
 
 extension TourPage {
@@ -9,13 +9,13 @@ extension TourPage {
 
         return [
             TourPage(title: "Permissions", blocks: [
-                .permissions(.all),
+                .permissions,
                 .points([
                     Point(lead: "Accessibility", text: "is required. It lets Zonogy move and resize windows and respond to its shortcuts."),
                     Point(lead: "Screen Recording", text: "is optional. It is used only for the thumbnails of WinShot snapshots."),
                 ]),
-                .paragraph("Zonogy restarts once Accessibility is granted, and this tour continues."),
-            ]),
+                .paragraph("Granting a permission restarts Zonogy, and this tour returns to this page."),
+            ] + recommendedSettingsNotYetSet()),
             TourPage(title: "Zones", scene: "zones", blocks: [
                 .paragraph("An empty zone shows a placeholder that holds the space for a window. Click a New Zone Bar at the side of the display to add a zone, and × on an empty zone to remove it."),
                 .tryIt("Click a New Zone Bar, then × on the new zone. A bar disappears once no more zones can be added on its side."),
@@ -43,7 +43,6 @@ extension TourPage {
                 .paragraph("A window too big for its zone slides fully into view while you use it."),
                 .tryIt("Drag a window onto another zone."),
             ]),
-            finishSettingUp,
             TourPage(title: "More to discover", blocks: [
                 .points([
                     Point(lead: "Drag a Dock icon, file, link, email, etc.", text: "onto an empty zone or a New Zone Bar to open it there."),

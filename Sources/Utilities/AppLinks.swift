@@ -9,7 +9,7 @@ enum AppLinks {
 
     /// Repository home, opened from the menu bar's Help submenu.
     static let repository = URL(string: "https://github.com/\(repositorySlug)")!
-    /// The README's Additional Suggestions, linked from the tour's Finish setting up page.
+    /// The README's Additional Suggestions, linked from the Finish setting up page (a sheet in Preferences > General).
     static let additionalSuggestions = URL(string: "https://github.com/\(repositorySlug)#additional-suggestions")!
     /// New issue form, for feedback the user is happy to file in public.
     static let feedbackIssue = URL(string: "https://github.com/\(repositorySlug)/issues/new")!

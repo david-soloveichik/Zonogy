@@ -3,7 +3,7 @@
 with the default keys in place of the script's {tokens}. A picture with lines beside it in the app is under them
 here, as large as it is drawn, without the arrows. The scenes and pictures are copied from Resources/Tour to
 docs/images/tour, the scenes with the default keys on their keycaps. The controls (banners, buttons, checkboxes)
-are left out, and so is the page that asks for Accessibility: they only work in the app.
+and status capsules are left out, and so is the page that asks for Accessibility: they only work in the app.
 
 Usage: python3 scripts/build-web-tour.py (scripts/build-tour-animations.sh runs it after the scenes)
 """
@@ -57,7 +57,7 @@ def page(title, body, keys):
             out.append(scene(named[1], keys))
         elif block.startswith("> Try it: "):
             out.append("> **Try it:** " + text(block.removeprefix("> Try it: "), keys))
-        elif not block.startswith(("[Banners:", "[Button:", "[Checkbox:", "---")):
+        elif not block.startswith(("[Banners:", "[Button:", "[Checkbox:", "[Status:", "---")):
             out.append(text(block, keys))
     return "\n\n".join(out)
 

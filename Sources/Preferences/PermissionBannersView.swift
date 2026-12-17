@@ -7,21 +7,11 @@ import AppKit
 import ApplicationServices
 
 final class PermissionBannersView: NSView {
-    struct Permissions: OptionSet {
-        let rawValue: Int
-        static let accessibility = Permissions(rawValue: 1 << 0)
-        static let screenRecording = Permissions(rawValue: 1 << 1)
-        static let all: Permissions = [.accessibility, .screenRecording]
-    }
-
-    /// The permissions these banners show.
-    let permissions: Permissions
-
     /// Called when polling finds that Accessibility went from missing to granted. Zonogy restarts then, so
     /// that everything that needs the permission starts with it.
     var onAccessibilityGranted: (() -> Void)?
 
-    /// Shows the tour's Finish setting up page, for the Desktop & Dock banner's button. The banner shows only
+    /// Shows the Finish setting up page, for the Desktop & Dock banner's button. The banner shows only
     /// once this is set.
     var onShowRecommendedSettings: (() -> Void)? {
         didSet { sync() }
@@ -41,21 +31,16 @@ final class PermissionBannersView: NSView {
     private let reAddHint = NSTextField(labelWithString: "Already on in System Settings? Remove Zonogy with \u{2212} and add it again.")
     private var pollingTimer: Timer?
 
-    init(showing permissions: Permissions = .all) {
-        self.permissions = permissions
+    init() {
         super.init(frame: .zero)
-        let banners = [(Permissions.accessibility, accessibilityBanner), (.screenRecording, screenRecordingBanner)]
-            .filter { permissions.contains($0.0) }
-            .map(\.1)
+        let banners = [accessibilityBanner, screenRecordingBanner]
         // Smaller and lighter than other hints, so it stays out of the way of first-time setup.
         reAddHint.font = NSFont.systemFont(ofSize: 10)
         reAddHint.textColor = .tertiaryLabelColor
         // Stacks drop hidden views: the hint while no permission is missing, and the Desktop & Dock banner outside
         // Preferences. That banner is stacked apart, so its spacing stays the same with or without the hint.
         let permissionStack = Self.makeStack(banners + [reAddHint])
-        if let lastBanner = banners.last {
-            permissionStack.setCustomSpacing(6, after: lastBanner)
-        }
+        permissionStack.setCustomSpacing(6, after: screenRecordingBanner)
         let stack = Self.makeStack([permissionStack, settingsBanner])
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
@@ -121,12 +106,11 @@ final class PermissionBannersView: NSView {
         screenRecordingBanner.show(
             isOK: hasScreenRecording,
             text: "Screen Recording permission \(hasScreenRecording ? "granted" : "not granted") (for WinShot Snapshots)")
-        reAddHint.isHidden = !(permissions.contains(.accessibility) && !hasAccessibility
-            || permissions.contains(.screenRecording) && !hasScreenRecording)
+        reAddHint.isHidden = hasAccessibility && hasScreenRecording
 
         settingsBanner.isHidden = onShowRecommendedSettings == nil
         if !settingsBanner.isHidden {
-            let isSetUp = TourPage.finishSettingUp.isEveryPointDone
+            let isSetUp = TourPage.isEveryRecommendedSettingSet
             settingsBanner.show(
                 isOK: isSetUp,
                 text: isSetUp

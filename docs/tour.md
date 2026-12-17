@@ -56,18 +56,6 @@ A window too big for its zone slides fully into view while you use it.
 
 > **Try it:** Drag a window onto another zone.
 
-### Finish setting up
-
-These settings in System Settings > Desktop & Dock are recommended.
-
-- **Minimize windows using:** Scale Effect. Zonogy minimizes often, and Scale is quicker.
-- **Minimize windows into application icon:** on, so minimized windows do not fill the Dock.
-- **Drag windows to left or right edge of screen to tile:** off. It interferes with dropping windows on a New Zone Bar.
-- **Displays have separate Spaces:** on (the macOS default).
-- **Stage Manager:** off. Zonogy takes its place.
-
-More suggestions, such as remapping Caps Lock, are in the README.
-
 ### More to discover
 
 - **Drag a Dock icon, file, link, email, etc.** onto an empty zone or a New Zone Bar to open it there.
@@ -154,8 +142,6 @@ Zonogy can also save automatically (Preferences > Snapshots):
 
 - **Before Clear/Reset Zones or restoring a snapshot:** saves the previous arrangement.
 - **After every change:** saves the new arrangement.
-
-Without Screen Recording, thumbnails show gray blocks.
 
 > **Try it:** With WinShot on, press `⌃⌘/` to save this arrangement.
 

@@ -1,8 +1,9 @@
 /// The window that shows the tour: a strip of its chapters along the top, and the chosen chapter's pages, read
 /// front to back with Back and Continue, which goes on into the next chapter. The Welcome chapter opens by
-/// itself on the first launch, and again after the restart that follows granting Accessibility from its
-/// Permissions page; after that, the menu bar's Help menu reopens the tour where it was left. The window floats,
-/// above Zonogy's own panels too, so the user can try things on the windows beside it.
+/// itself on the first launch, and on its Permissions page after a restart while that page showed; otherwise
+/// the menu bar's Help menu reopens the tour where it was left. Once Accessibility is granted, the window floats
+/// except on the Permissions page, above Zonogy's own panels too, so the user can try things on the windows
+/// beside it.
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
@@ -100,11 +101,11 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
 
     // MARK: - Showing
 
-    /// Opens the Welcome chapter if this launch calls for it: the first launch, or the restart that
-    /// follows granting Accessibility from the tour. Returns whether it opened.
+    /// Opens the Welcome chapter if this launch calls for it: on its Permissions page if a restart interrupted
+    /// it there, or at the start on the first launch. Returns whether it opened.
     static func showAtLaunchIfNeeded() -> Bool {
-        if let page = TourProgressStore.takeResumePage() {
-            shared.show(.welcome, at: page)
+        if TourProgressStore.reopensAtPermissions {
+            shared.show(.welcome, at: TourChapter.welcome.pages().firstIndex(where: \.asksForAccessibility) ?? 0)
             return true
         }
         guard !TourProgressStore.hasBeenShown else {
@@ -122,10 +123,7 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
     func show(_ chapter: TourChapter, at page: Int = 0) {
         TourProgressStore.hasBeenShown = true
         guard let window else { return }
-        // Until Accessibility is granted the tour does not float: it would cover System Settings, where it is
-        // granted.
         isTrusted = AXIsProcessTrusted()
-        window.level = isTrusted ? Self.floatingLevel : .normal
 
         if !window.isVisible {
             // While open, the window keeps one size, that of the tour's tallest page, so its buttons stay
@@ -137,14 +135,17 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
         }
 
         self.chapter = chapter
-        pages = chapter.pages()
-        showPage(max(0, min(page, pages.count - 1)))
+        showPage(page)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }
 
-    private func showPage(_ index: Int) {
+    /// Shows a page of the chapter, written anew, so that what it says of the shortcuts, permissions and
+    /// settings is current each time it opens.
+    private func showPage(_ page: Int) {
         removePage()
+        pages = chapter.pages()
+        let index = max(0, min(page, pages.count - 1))
         pageIndex = index
 
         let view = TourPageView(page: pages[index])
@@ -157,12 +158,14 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
         pageView = view
         // Keys go to the window, and so to `keyDown` below, not to a control on the page.
         window?.makeFirstResponder(nil)
+        // The tour floats, except on the page asking for permissions and until Accessibility is granted: it would
+        // cover System Settings, where they are granted.
+        window?.level = isTrusted && view.permissionBanners == nil ? Self.floatingLevel : .normal
 
-        // Granting Accessibility restarts Zonogy. The Welcome chapter then reopens on the page after this one.
-        view.permissionBanners?.onAccessibilityGranted = { [chapter] in
-            if chapter == .welcome {
-                TourProgressStore.saveResumePage(index + 1)
-            }
+        // Granting a permission can restart Zonogy (see `TourProgressStore.reopensAtPermissions`). The tour then
+        // reopens on this page, where the other permission can be granted too.
+        TourProgressStore.reopensAtPermissions = view.permissionBanners != nil
+        view.permissionBanners?.onAccessibilityGranted = {
             AppController.shared.restartAfterAccessibilityGranted()
         }
         view.startPolling()
@@ -229,6 +232,13 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
     }
 
     // MARK: - NSWindowDelegate
+
+    /// Closing the tour keeps a restart from reopening it. Quitting Zonogy closes the window without asking
+    /// this, so the restarts that granting permissions brings still reopen it.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        TourProgressStore.reopensAtPermissions = false
+        return true
+    }
 
     /// A closed tour keeps nothing running: no polling, no scene.
     func windowWillClose(_ notification: Notification) {

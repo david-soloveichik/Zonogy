@@ -1,5 +1,6 @@
 /// One page of a tour chapter, laid out top to bottom: its scene, its title, then its text and controls. While it
-/// polls, what it shows of macOS stays up to date: its permission banners, and the marks of its lines.
+/// polls, what it shows of macOS stays up to date: its permission banners, and the check marks of its lines (see
+/// TourPage.Point.Mark.check).
 import AppKit
 
 final class TourPageView: NSView {
@@ -17,7 +18,7 @@ final class TourPageView: NSView {
     private let width: CGFloat
     private var buttonActions: [() -> Void] = []
     private var toggleSetters: [(Bool) -> Void] = []
-    /// The lines marked done or not (see TourPage.Point.isDone), with their labels.
+    /// The lines whose mark follows whether they are done (see TourPage.Point.Mark.check), with their labels.
     private var checkedPoints: [(point: TourPage.Point, label: NSTextField)] = []
     private var pollingTimer: Timer?
 
@@ -73,7 +74,7 @@ final class TourPageView: NSView {
             heading = isHeading ? view : nil
             stack.addArrangedSubview(view)
             switch block {
-            case .button, .toggle, .heading:
+            case .button, .toggle, .status, .heading:
                 break  // These keep their own width.
             case .paragraph, .points, .tryIt, .note, .callouts, .permissions:
                 view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
@@ -112,7 +113,7 @@ final class TourPageView: NSView {
     private func updateCheckMarks() {
         for (point, label) in checkedPoints {
             let line = Self.line(for: point)
-            // Only the bullet changes, so the plain text tells whether the line's mark did.
+            // Only the mark changes, so the plain text tells whether it did.
             if label.stringValue != line.string {
                 label.attributedStringValue = line
             }
@@ -126,17 +127,19 @@ final class TourPageView: NSView {
         case .paragraph(let text):
             return Self.makeLabel(Self.styled(text, font: Self.bodyFont), width: width)
         case .points(let points):
+            var isChecked = false
             let list = NSStackView(views: points.map { point in
                 let label = Self.makeLabel(Self.line(for: point), width: width)
-                if point.isDone != nil {
+                if case .check = point.mark {
                     checkedPoints.append((point, label))
+                    isChecked = true
                 }
                 return label
             })
             list.orientation = .vertical
             list.alignment = .leading
             list.spacing = 6
-            if points.contains(where: { $0.isDone != nil }) {
+            if isChecked {
                 let legend = Self.makeLabel(Self.legend, width: width)
                 list.insertArrangedSubview(legend, at: 0)
                 list.setCustomSpacing(10, after: legend)
@@ -150,8 +153,8 @@ final class TourPageView: NSView {
             return Self.titleLabel(text)
         case .callouts(let lines, let picture):
             return TourCalloutsView(lines: lines, picture: picture, width: width)
-        case .permissions(let permissions):
-            let banners = PermissionBannersView(showing: permissions)
+        case .permissions:
+            let banners = PermissionBannersView()
             permissionBanners = banners
             return banners
         case .toggle(let title, let isOn, let set):
@@ -160,6 +163,10 @@ final class TourPageView: NSView {
             checkbox.tag = toggleSetters.count
             toggleSetters.append(set)
             return checkbox
+        case .status(let text, let symbol, let color):
+            let badge = PreferenceStatusBadge()
+            badge.update(title: text, symbol: symbol, color: color)
+            return badge
         case .button(let title, let action):
             let button = NSButton(title: title, target: self, action: #selector(buttonPressed(_:)))
             button.bezelStyle = .rounded
@@ -176,14 +183,19 @@ final class TourPageView: NSView {
         return label
     }
 
-    /// A bulleted line: the lead in bold, then the text, wrapping in line with the lead. A line that asks for something
-    /// (see TourPage.Point.isDone) has a mark in place of its bullet, telling whether it is done.
+    /// A line of a list: its mark (see TourPage.Point.Mark), then the lead in bold and the text, wrapping in line with
+    /// the lead.
     private static func line(for point: TourPage.Point) -> NSAttributedString {
         let paragraph = NSMutableParagraphStyle()
         paragraph.headIndent = pointIndent
         paragraph.tabStops = [NSTextTab(textAlignment: .left, location: pointIndent)]
-        let line = NSMutableAttributedString(attributedString: point.isDone.map { mark(isDone: $0(), font: markFont) }
-            ?? NSAttributedString(string: "•", attributes: [.font: bodyFont]))
+        let start: NSAttributedString
+        switch point.mark {
+        case .bullet: start = NSAttributedString(string: "•", attributes: [.font: bodyFont])
+        case .cross: start = mark(isDone: false, font: markFont)
+        case .check(let isDone): start = mark(isDone: isDone(), font: markFont)
+        }
+        let line = NSMutableAttributedString(attributedString: start)
         line.append(NSAttributedString(string: "\t", attributes: [.font: bodyFont]))
         line.append(leadIn(point.lead, to: point.text))
         line.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: line.length))
@@ -197,7 +209,7 @@ final class TourPageView: NSView {
         ])
     }
 
-    /// Above a list whose lines are marked: what the two marks mean.
+    /// Above a list whose lines have check marks (see TourPage.Point.Mark.check): what the two marks mean.
     private static let legend: NSAttributedString = {
         let legend = NSMutableAttributedString()
         for (isDone, meaning) in [(true, " Set     "), (false, " Not set")] {

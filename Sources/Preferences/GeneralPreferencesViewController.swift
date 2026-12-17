@@ -28,8 +28,7 @@ final class GeneralPreferencesViewController: NSViewController {
         permissionBanners.onAccessibilityGranted = {
             AppController.shared.restartAfterAccessibilityGranted()
         }
-        // Below them, whether the Desktop & Dock settings that the tour recommends are set, with the tour's page
-        // about them.
+        // Below them, whether the recommended Desktop & Dock settings are set, with the page that lists them all.
         permissionBanners.onShowRecommendedSettings = { [weak self] in
             self?.presentAsSheet(TourPageSheetViewController(page: .finishSettingUp))
         }
