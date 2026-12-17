@@ -8,6 +8,10 @@
   ],
   "bundleExceptions": [
     {
+      "bundleIdentifier": "com.adobe.AfterEffects.application",
+      "manageNonStandardWindows": true
+    },
+    {
       "bundleIdentifier": "com.adobe.PremierePro*",
       "manageNonStandardWindows": true
     },
@@ -79,10 +83,6 @@
       "bundleIdentifier": "com.microsoft.autoupdate2",
       "hasMainWindow": true,
       "ignoreHeightRequirement": true,
-      "snapToZoneOnSelfResize": true
-    },
-    {
-      "bundleIdentifier": "com.openai.codex",
       "snapToZoneOnSelfResize": true
     },
     {
