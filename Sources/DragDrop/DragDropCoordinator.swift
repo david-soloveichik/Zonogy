@@ -4,6 +4,9 @@ import Cocoa
 
 struct DragSession {
     let windowId: Int?  // nil for non-running app drags
+    /// The zone the window is in as of the latest update: mid-drag, a zone removal can renumber
+    /// it, and a clear or a window arriving there can take the window out of it (the drag then
+    /// continues sourceless, so its drop places or swaps like a tear-out drag).
     var originZoneKey: ZoneKey?
     let originScreenId: CGDirectDisplayID?
     let originFrame: CGRect
@@ -239,9 +242,8 @@ class DragDropCoordinator {
     /// Ends a cursor-driven drag session by resolving the drop target and tearing down overlays.
     /// Returns the resolved drop target; the caller is responsible for performing the actual placement.
     func endCursorDrivenDragSession(cursorPointAX: CGPoint? = nil) -> CursorDrivenDropTarget {
-        if let cursorPointAX {
-            cursorPointOverrideAX = cursorPointAX
-        }
+        // The final update resolves the destination at the release, so the drop reads the hover.
+        updateCursorDrivenDragSession(cursorPointAX: cursorPointAX)
         guard let session = dragSession, session.isCursorDriven else {
             tearDownDragSession()
             return .cancelled
@@ -249,26 +251,11 @@ class DragDropCoordinator {
 
         dragOverlayManager.tearDown()
 
-        guard let cursorPoint = currentCursorAccessibilityPoint() else {
-            Logger.error("Cursor-driven drag aborted: unable to resolve cursor position")
-            dragSession = nil
-            cursorPointOverrideAX = nil
-            delegate?.updateAddZoneIndicatorHighlight(pill: nil)
-            delegate?.updateFloatingIndicatorHighlight(screenId: nil)
-            return .cancelled
-        }
-
         let target: CursorDrivenDropTarget
         switch EdgePillDragPolicy.dropDecision(
-            hoveredAddZonePill: session.hoveredAddZonePill ?? resolveAddZoneDropTarget(cursorPoint: cursorPoint),
-            hoveredFloatingScreenId: session.hoveredFloatingScreenId ?? resolveFloatingDropTarget(
-                cursorPoint: cursorPoint,
-                floatingWindowFrames: session.floatingWindowFrames
-            ),
-            hoveredZoneKey: session.hoveredZoneKey ?? filteredCursorDrivenZoneTarget(
-                resolveDropTarget(for: cursorSyntheticFrame(), cursorPoint: cursorPoint),
-                policy: session.zoneDropPolicy
-            )
+            hoveredAddZonePill: session.hoveredAddZonePill,
+            hoveredFloatingScreenId: session.hoveredFloatingScreenId,
+            hoveredZoneKey: session.hoveredZoneKey
         ) {
         case .addZone(let pill):
             target = .addZone(pill)
@@ -328,6 +315,7 @@ class DragDropCoordinator {
             )
         }
 
+        // The final update resolves the destination at the release, so the drop reads the hover.
         recordDragUpdate(windowId: windowId, frame: finalFrame)
 
         guard let session = dragSession, session.windowId == windowId else {
@@ -348,28 +336,11 @@ class DragDropCoordinator {
         var displacedPreferredScreen: CGDirectDisplayID?
         var displacedDisposition: DisplacedWindowDisposition = .reassign
         var didResolveDrop = false
-        guard let cursorPoint = currentCursorAccessibilityPoint() else {
-            Logger.error("Drag drop aborted: unable to resolve cursor position")
-            handleDropCancellation(session: session)
-            dragSession = nil
-            delegate.updateAddZoneIndicatorHighlight(pill: nil)
-            delegate.updateFloatingIndicatorHighlight(screenId: nil)
-            return EndDragSessionResult(
-                displacedWindow: nil,
-                preferredScreenId: session.originScreenId,
-                displacedDisposition: .reassign,
-                originatedFromFloating: session.originatedFromFloating,
-                didResolveDrop: false
-            )
-        }
 
         switch EdgePillDragPolicy.dropDecision(
-            hoveredAddZonePill: session.hoveredAddZonePill ?? resolveAddZoneDropTarget(cursorPoint: cursorPoint),
-            hoveredFloatingScreenId: session.hoveredFloatingScreenId ?? resolveFloatingDropTarget(
-                cursorPoint: cursorPoint,
-                floatingWindowFrames: session.floatingWindowFrames
-            ),
-            hoveredZoneKey: session.hoveredZoneKey ?? resolveDropTarget(for: finalFrame, cursorPoint: cursorPoint)
+            hoveredAddZonePill: session.hoveredAddZonePill,
+            hoveredFloatingScreenId: session.hoveredFloatingScreenId,
+            hoveredZoneKey: session.hoveredZoneKey
         ) {
         case .addZone(let pill):
             if let result = performDropIntoNewZone(session: session, pill: pill) {
@@ -390,13 +361,7 @@ class DragDropCoordinator {
                 handleDropCancellation(session: session)
             }
         case .zone(let targetKey):
-            // gesture-modifier floating drags skip empty zones as drop targets
-            if session.originatedFromFloating,
-               let context = delegate.screenContexts[targetKey.screenId],
-               let zone = context.zoneController.zone(at: targetKey.index),
-               zone.isEmpty {
-                handleDropCancellation(session: session)
-            } else if let result = performDrop(session: session, targetKey: targetKey) {
+            if let result = performDrop(session: session, targetKey: targetKey) {
                 displacedWindow = result.displacedWindow
                 displacedPreferredScreen = result.preferredScreenId
                 displacedDisposition = result.displacedDisposition
@@ -427,12 +392,6 @@ class DragDropCoordinator {
         cursorPointOverrideAX = nil
         delegate?.updateAddZoneIndicatorHighlight(pill: nil)
         delegate?.updateFloatingIndicatorHighlight(screenId: nil)
-    }
-
-    /// The dragged window left its origin zone mid-drag (its display was cleared under it): the
-    /// drag continues sourceless, so its drop places or swaps like a tear-out drag.
-    func detachDragFromOriginZone() {
-        dragSession?.originZoneKey = nil
     }
 
     /// Zones changed mid-drag (the display under the cursor was cleared or reset, which also
@@ -570,6 +529,11 @@ class DragDropCoordinator {
             return
         }
         session.latestFrame = frame
+        if let origin = session.originZoneKey {
+            session.originZoneKey = windowId
+                .flatMap { delegate?.zoneController(for: origin.screenId)?.zoneForWindow(windowId: $0) }
+                .map { ZoneKey(screenId: origin.screenId, index: $0.index) }
+        }
         session.floatingWindowFrames = delegate?.floatingWindowDropAreas() ?? [:]
         let cursorPoint = currentCursorAccessibilityPoint()
         let addZonePill = resolveAddZoneDropTarget(cursorPoint: cursorPoint)

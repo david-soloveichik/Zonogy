@@ -77,10 +77,13 @@ extension AppController {
             return
         }
         if shouldSuppressManualMoveHandling(windowId: windowId, event: "move-end") {
-            // The drop goes unhandled while displays stabilize, but a floating drag must still
-            // end: nothing else clears its handler (the suppression ends only tiled drags).
+            // The drop goes unhandled while displays stabilize, but the drag must still end:
+            // nothing else clears a floating drag's handler (the suppression ends only tiled
+            // drags) or resumes ActiveFit for a tiled one.
             if floatingDragHandler.draggingWindowId == windowId {
                 abortFloatingDrag(windowId: windowId, reason: "manual-move-suppression")
+            } else {
+                activeFitResumeAfterDrag(windowId: windowId)
             }
             return
         }

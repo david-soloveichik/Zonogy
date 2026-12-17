@@ -169,7 +169,6 @@ extension AppController {
            zoneKey(forManagedWindow: managed)?.screenId == screenId {
             screenContexts[screenId]?.zoneController.removeWindow(windowId: windowId)
             clearManagedWindowZone(managed)
-            dragDropCoordinator.detachDragFromOriginZone()
             Logger.debug("Clear/reset zones: dragged window \(windowId) left its zone and stays in hand")
         }
         // A tiled drag turned floating by the gesture modifiers restores its origin zone and the

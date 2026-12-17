@@ -28,6 +28,9 @@ final class CursorDrivenRowDragController<Payload> {
     private var flagsLocalMonitor: Any?
     private var escapeEventTap: EventTapController?
     private var newWindowAffordance: NewWindowAffordance?
+    /// The cursor position of the latest update: a source that drives the drag itself (Dock-icon
+    /// drags) swallows the mouse events `currentCursorAXProvider` follows.
+    private var lastCursorPointAX: CGPoint?
 
     init(
         logPrefix: String,
@@ -66,6 +69,7 @@ final class CursorDrivenRowDragController<Payload> {
 
         activePayload = payload
         self.newWindowAffordance = newWindowAffordance
+        lastCursorPointAX = nil
 
         let isOption = newWindowAffordance != nil && NSEvent.modifierFlags.contains(.option)
         dragPreview.show(
@@ -75,11 +79,7 @@ final class CursorDrivenRowDragController<Payload> {
             showsNewWindowAffordance: isOption
         )
         onDidBeginDrag(payload)
-
-        if newWindowAffordance != nil {
-            installFlagsMonitors()
-        }
-
+        installFlagsMonitors()
         installEscapeInterceptor()
 
         guard driveViaMouseMonitors else {
@@ -100,7 +100,8 @@ final class CursorDrivenRowDragController<Payload> {
     func updateDrag(cursorPointAX: CGPoint? = nil, cursorPointCocoa: CGPoint? = nil) {
         guard activePayload != nil else { return }
         dragPreview.updatePosition(at: cursorPointCocoa ?? NSEvent.mouseLocation)
-        onDidUpdateDrag(cursorPointAX ?? currentCursorAXProvider())
+        lastCursorPointAX = cursorPointAX ?? currentCursorAXProvider()
+        onDidUpdateDrag(lastCursorPointAX)
     }
 
     func endDrag(cursorPointAX: CGPoint? = nil) {
@@ -162,6 +163,10 @@ final class CursorDrivenRowDragController<Payload> {
     }
 
     private func handleFlagsChanged(_ event: NSEvent) {
+        guard activePayload != nil else { return }
+        // Modifiers can change which destinations accept the drop (Control-Command lets a file
+        // replace a zone's window), so the highlight follows them without waiting for a move.
+        onDidUpdateDrag(lastCursorPointAX ?? currentCursorAXProvider())
         guard let affordance = newWindowAffordance else { return }
         let isOption = event.modifierFlags.contains(.option)
         dragPreview.update(

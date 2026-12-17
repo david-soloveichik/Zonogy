@@ -35,14 +35,7 @@ enum ExternalDropParser {
         if types.contains(.fileURL) || types.contains(.URL) {
             return true
         }
-
-        if types.contains(.string),
-           let stringValue = pasteboard.string(forType: .string),
-           parseLaunchableURL(from: stringValue) != nil {
-            return true
-        }
-
-        return false
+        return types.contains(.string) && !textURLs(in: pasteboard).isEmpty
     }
 
     static func canAccept(_ draggingInfo: NSDraggingInfo) -> Bool {
@@ -50,20 +43,11 @@ enum ExternalDropParser {
     }
 
     static func payload(from pasteboard: NSPasteboard) -> ExternalDropPayload? {
-        var discovered: [URL] = []
-
-        if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [
+        let urls = (pasteboard.readObjects(forClasses: [NSURL.self], options: [
             .urlReadingFileURLsOnly: false
-        ]) as? [URL] {
-            discovered.append(contentsOf: urls)
-        }
+        ]) as? [URL]) ?? []
 
-        if let stringValue = pasteboard.string(forType: .string),
-           let parsed = parseLaunchableURL(from: stringValue) {
-            discovered.append(parsed)
-        }
-
-        let unique = uniqueNormalized(discovered)
+        let unique = uniqueNormalized(urls + textURLs(in: pasteboard))
         guard !unique.isEmpty else {
             return nil
         }
@@ -74,6 +58,17 @@ enum ExternalDropParser {
 
     static func payload(from draggingInfo: NSDraggingInfo) -> ExternalDropPayload? {
         payload(from: draggingInfo.draggingPasteboard)
+    }
+
+    /// The launchable URLs that items without a URL carry as text, read item by item: the
+    /// pasteboard's own text joins every item's, so several links would parse as one bogus URL.
+    private static func textURLs(in pasteboard: NSPasteboard) -> [URL] {
+        (pasteboard.pasteboardItems ?? []).compactMap { item in
+            guard item.availableType(from: [.fileURL, .URL]) == nil else {
+                return nil
+            }
+            return item.string(forType: .string).flatMap { parseLaunchableURL(from: $0) }
+        }
     }
 
     private static func parseURL(from rawValue: String) -> URL? {

@@ -341,7 +341,7 @@ Holding Control-Command during an external drag over an **occupied** tiling zone
 
 Holding Shift during an external drag makes placeholders let the drag pass through to whatever is beneath them. This allows, for example, moving a desktop icon to a spot covered by a placeholder, where the drop would otherwise open the file in that zone.
 
-**Files:** When a file is dropped on a placeholder window, immediately target that placeholder's zone and pass the file to the system default application (Launch Services "open"). Dropping on an add-zone indicator first creates the new zone on that indicator's side, targets the lowest-index empty tiling zone on that display, and then opens the file the same way. Dropping on a floating zone indicator targets that floating zone and opens the file the same way.
+**Files:** When a file is dropped on a placeholder window, immediately target that placeholder's zone and pass the file to the system default application (Launch Services "open"). Dropping on an add-zone indicator first creates the new zone on that indicator's side and targets it, then opens the file the same way. Dropping on a floating zone indicator targets that floating zone and opens the file the same way.
 
 **URLs:** Accept pasteboard URLs (including custom schemes such as `message:`) on placeholder windows and the add-zone and floating zone indicators. Targeting behavior mirrors the file path above. After targeting, open the URL with its default handler unless it is an HTTP(S) link.
 
