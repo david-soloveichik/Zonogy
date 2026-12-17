@@ -11,7 +11,7 @@ extension TourPage {
             TourPage(title: "Permissions", blocks: [
                 .permissions,
                 .points([
-                    Point(lead: "Accessibility", text: "is required. It lets Zonogy move and resize windows and respond to its shortcuts."),
+                    Point(lead: AccessibilityPermission.name, text: "is required. It lets Zonogy move and resize windows and respond to its shortcuts."),
                     Point(lead: "Screen Recording", text: "is optional. It is used only for the thumbnails of WinShot snapshots."),
                 ]),
                 .paragraph("Granting a permission restarts Zonogy, and this tour returns to this page."),

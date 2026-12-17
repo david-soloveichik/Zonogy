@@ -74,6 +74,12 @@ extension AppController {
             }
             return content(title, "\(text) (AXError \(status.logName), \(status.rawValue))", outline: outline)
         }
+        // Access to only some apps (possible from macOS 27.3) could read this window, yet Zonogy manages none then.
+        guard AccessibilityPermission.isGranted else {
+            return content(
+                "Zonogy needs \(AccessibilityPermission.name) permission",
+                "Zonogy manages no windows without it. See Preferences > General.")
+        }
 
         let cantManage = "Zonogy can't manage this \(name) window"
         guard let bundleId = bundleIdentifier else {

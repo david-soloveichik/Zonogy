@@ -126,13 +126,13 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 ## Installation
 
 1. Download `Zonogy-<version>.dmg` from the [latest release](https://github.com/david-soloveichik/Zonogy/releases/latest), open it, and drag Zonogy into Applications. The app is signed and notarized.
-2. On first launch, Zonogy opens a tour that walks you through granting Accessibility (necessary) and Screen Recording Permissions (optional for WinShot snapshots), then introduces the main features. Reopen it any time from Help > Zonogy Tour... in the menu bar menu. If System Settings shows a permission on but Zonogy still asks for it, remove Zonogy from that list with − and add it again.
+2. On first launch, Zonogy opens a tour that walks you through granting Accessibility (necessary; called *System & App Protection Override* in macOS 27.3 and later) and Screen Recording Permissions (optional for WinShot snapshots), then introduces the main features. In macOS 27.3 and later, when System Settings asks, click *Override System Protections*: Zonogy arranges the windows of all your apps, so *Choose Apps* is not enough. Reopen the tour any time from Help > Zonogy Tour... in the menu bar menu. If System Settings shows a permission on but Zonogy still asks for it, remove Zonogy from that list with − and add it again.
 3. Zonogy checks for new versions daily (unless turned off).
 
 ## Requirements
 
 - **macOS** — Sequoia (15) or later; tested on Sequoia 15.7.3+, Tahoe 26.3+, and Golden Gate 27.0
-- **Accessibility Permissions** — required for window management (moving, resizing, and reading window properties via the Accessibility API) and for global keyboard/mouse event monitoring (CmdTab's Cmd-Tab override, shortcuts, and clicking a zone to set the destination)
+- **Accessibility Permissions** (called *System & App Protection Override* in macOS 27.3 and later) — required for window management (moving, resizing, and reading window properties via the Accessibility API) and for global keyboard/mouse event monitoring (CmdTab's Cmd-Tab override, shortcuts, and clicking a zone to set the destination)
 - **Screen Recording Permissions** — only needed for the WinShot snapshot feature, which captures screenshot thumbnails for the snapshot chooser.
 - **Automation Permissions** — needed to open web links in a new browser window when URLs are dropped onto zones. macOS will prompt you to grant Automation access for each browser individually. This applies to Safari, Chrome, and Edge (which use AppleScript). Firefox uses direct process launching instead and does not require this permission.
 

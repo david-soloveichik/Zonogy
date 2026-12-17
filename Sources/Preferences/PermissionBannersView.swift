@@ -1,8 +1,10 @@
 /// The Accessibility and Screen Recording permission banners, shown in Preferences (General tab) and in the
 /// tour. Each says whether its permission is granted and opens its System Settings pane; while one is
-/// missing, a hint below covers System Settings showing it on anyway. Preferences adds a banner below them
-/// saying whether the Desktop & Dock settings that the tour recommends are set. macOS posts no notification
-/// when a permission or a setting changes, so the banners poll while their owner has them on screen.
+/// missing, a hint below covers System Settings showing it on anyway. From macOS 27.3, while Accessibility is
+/// missing, another line says which button to click when System Settings asks how much Zonogy may control.
+/// Preferences adds a banner below them saying whether the Desktop & Dock settings that the tour recommends
+/// are set. macOS posts no notification when a permission or a setting changes, so the banners poll while
+/// their owner has them on screen.
 import AppKit
 import ApplicationServices
 
@@ -19,7 +21,7 @@ final class PermissionBannersView: NSView {
 
     /// Whether Accessibility was granted when last looked at, first when the first banners are made. Shared
     /// by every set of banners, so a grant is noticed whichever of them polls next, even one made after it.
-    private static var lastKnownAccessibilityState = AXIsProcessTrusted()
+    private static var lastKnownAccessibilityState = AccessibilityPermission.isGranted
 
     private let accessibilityBanner = Banner(privacyPane: "Privacy_Accessibility")
     private let screenRecordingBanner = Banner(privacyPane: "Privacy_ScreenCapture")
@@ -29,18 +31,23 @@ final class PermissionBannersView: NSView {
     /// macOS can keep showing a permission as on after Zonogy is replaced (seen when installing a new
     /// version), yet not apply it until Zonogy is removed from the list and added again.
     private let reAddHint = NSTextField(labelWithString: "Already on in System Settings? Remove Zonogy with \u{2212} and add it again.")
+    /// Shown while Accessibility is missing, from macOS 27.3 (see AccessibilityPermission.isRenamed).
+    private let overrideHint = NSTextField(wrappingLabelWithString: "When System Settings asks, click Override System Protections. Zonogy arranges the windows of all your apps, so Choose Apps is not enough.")
     private var pollingTimer: Timer?
 
     init() {
         super.init(frame: .zero)
         let banners = [accessibilityBanner, screenRecordingBanner]
+        overrideHint.font = NSFont.systemFont(ofSize: 12)
+        overrideHint.textColor = .secondaryLabelColor
         // Smaller and lighter than other hints, so it stays out of the way of first-time setup.
         reAddHint.font = NSFont.systemFont(ofSize: 10)
         reAddHint.textColor = .tertiaryLabelColor
-        // Stacks drop hidden views: the hint while no permission is missing, and the Desktop & Dock banner outside
-        // Preferences. That banner is stacked apart, so its spacing stays the same with or without the hint.
-        let permissionStack = Self.makeStack(banners + [reAddHint])
+        // Stacks drop hidden views: the hints while not needed, and the Desktop & Dock banner outside
+        // Preferences. That banner is stacked apart, so its spacing stays the same with or without the hints.
+        let permissionStack = Self.makeStack(banners + [overrideHint, reAddHint])
         permissionStack.setCustomSpacing(6, after: screenRecordingBanner)
+        permissionStack.setCustomSpacing(6, after: overrideHint)
         let stack = Self.makeStack([permissionStack, settingsBanner])
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
@@ -49,7 +56,7 @@ final class PermissionBannersView: NSView {
             stack.bottomAnchor.constraint(equalTo: bottomAnchor),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
-        ] + (banners + [settingsBanner]).map { $0.widthAnchor.constraint(equalTo: stack.widthAnchor) })
+        ] + (banners + [overrideHint, settingsBanner]).map { $0.widthAnchor.constraint(equalTo: stack.widthAnchor) })
         _ = Self.lastKnownAccessibilityState  // Looked at now, so a grant from here on is noticed.
         sync()
     }
@@ -85,7 +92,7 @@ final class PermissionBannersView: NSView {
     }
 
     private func poll() {
-        let hasAccessibility = AXIsProcessTrusted()
+        let hasAccessibility = AccessibilityPermission.isGranted
         let wasGranted = hasAccessibility && !Self.lastKnownAccessibilityState
         Self.lastKnownAccessibilityState = hasAccessibility
         if wasGranted {
@@ -96,16 +103,15 @@ final class PermissionBannersView: NSView {
     }
 
     private func sync() {
-        let hasAccessibility = AXIsProcessTrusted()
+        let hasAccessibility = AccessibilityPermission.isGranted
         accessibilityBanner.show(
             isOK: hasAccessibility,
-            text: hasAccessibility
-                ? "Accessibility permission granted"
-                : "Accessibility permission required")
+            text: "\(AccessibilityPermission.name) permission \(hasAccessibility ? "granted" : "required")")
         let hasScreenRecording = CGPreflightScreenCaptureAccess()
         screenRecordingBanner.show(
             isOK: hasScreenRecording,
             text: "Screen Recording permission \(hasScreenRecording ? "granted" : "not granted") (for WinShot Snapshots)")
+        overrideHint.isHidden = hasAccessibility || !AccessibilityPermission.isRenamed
         reAddHint.isHidden = hasAccessibility && hasScreenRecording
 
         settingsBanner.isHidden = onShowRecommendedSettings == nil

@@ -117,7 +117,7 @@ final class DockAXNotificationMonitor {
     /// installation would be inert; reporting failure (which can be transient while the Dock
     /// rebuilds its hierarchy) keeps the existing observer instead of swapping in a dud.
     private func buildInstallation() -> Installation? {
-        guard AXIsProcessTrusted() else {
+        guard AccessibilityPermission.isGranted else {
             Logger.debug("DockAXNotificationMonitor: missing Accessibility permission; cannot observe Dock notifications")
             return nil
         }

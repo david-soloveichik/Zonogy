@@ -34,7 +34,7 @@ let appController = AppController.shared
 // The tour's Welcome chapter, which covers granting permissions, opens on the first launch, and on its Permissions
 // page after a restart while that page showed. Otherwise, if Accessibility is not granted, show Preferences
 // (General tab).
-if !TourWindowController.showAtLaunchIfNeeded(), !AXIsProcessTrusted() {
+if !TourWindowController.showAtLaunchIfNeeded(), !AccessibilityPermission.isGranted {
     Logger.debug("Accessibility permission not granted - showing Preferences")
     PreferencesWindowController.shared.showWindow()
 }

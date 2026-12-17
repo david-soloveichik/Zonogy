@@ -6,12 +6,12 @@ import ApplicationServices
 extension WindowController {
     /// Ensure accessibility permissions are granted.
     internal func ensureAccessibilityPermissions() -> Bool {
-        if AXIsProcessTrusted() {
+        if AccessibilityPermission.isGranted {
             return true
         }
         if !accessibilityPermissionWarningShown {
             accessibilityPermissionWarningShown = true
-            Logger.debug("Zonogy requires Accessibility access. Enable it in System Settings > Privacy & Security > Accessibility.")
+            Logger.debug("Zonogy requires \(AccessibilityPermission.name) access. Enable it in System Settings > Privacy & Security > \(AccessibilityPermission.name).")
         }
         return false
     }

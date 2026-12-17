@@ -123,7 +123,7 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
     func show(_ chapter: TourChapter, at page: Int = 0) {
         TourProgressStore.hasBeenShown = true
         guard let window else { return }
-        isTrusted = AXIsProcessTrusted()
+        isTrusted = AccessibilityPermission.isGranted
 
         if !window.isVisible {
             // While open, the window keeps one size, that of the tour's tallest page, so its buttons stay

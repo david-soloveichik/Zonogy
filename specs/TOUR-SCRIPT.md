@@ -48,11 +48,11 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 
 ## What limits the wording
 
-- **Window height.** The window is as tall as the tour's tallest page, in any chapter: now the Keyboard chapter's Acting on this zone, at 583 points. A page that grows past it makes the window taller for every page. Most pages have room for a few more lines; the Keyboard chapter's last two have almost none. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. Permissions is tallest with all five recommended settings not set, at 447 points. Beside the Zonogy menu picture on More to discover, each line sits level with its menu item, so the first should stay within about 5 lines.
+- **Window height.** The window is as tall as the tour's tallest page, in any chapter: now the Keyboard chapter's Acting on this zone, at 583 points. A page that grows past it makes the window taller for every page. Most pages have room for a few more lines; the Keyboard chapter's last two have almost none. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. Permissions is tallest with neither permission granted and all five recommended settings not set, at 487 points on macOS 27.3 and later. Beside the Zonogy menu picture on More to discover, each line sits level with its menu item, so the first should stay within about 5 lines.
 - **Captions** sit on one line under the picture. The longest now is 70 characters; much longer will not fit.
 - **Labels** are placed by hand around the picture. Keep them about as short as they are.
 - **Shared text.** Three things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
-  - The banner text is also shown in Preferences > General.
+  - The banners and the lines below them are also shown in Preferences > General.
   - "Enable WinShot" is also the checkbox title in Preferences > Snapshots.
   - The lines of Recommended changes to Desktop & Dock settings are also listed, all five, in the Finish setting up sheet from Preferences > General (see Other text).
 
@@ -310,7 +310,9 @@ Hold {chooser hold} and tap {chooser tap} to open the chooser on the active disp
 - Screen Recording, granted: Screen Recording permission granted (for WinShot Snapshots)
 - Screen Recording, missing: Screen Recording permission not granted (for WinShot Snapshots)
 - Button on each: Open Settings…
+- Line below the banners, on macOS 27.3 and later while Accessibility is missing: When System Settings asks, click Override System Protections. Zonogy arranges the windows of all your apps, so Choose Apps is not enough.
 - Small gray line below the banners, while one is missing: Already on in System Settings? Remove Zonogy with − and add it again.
+- On macOS 27.3 and later, the Accessibility banner and the first bullet of Permissions say System & App Protection Override in place of Accessibility, the name System Settings gives it there.
 
 ### Scene descriptions (read by VoiceOver, never shown)
 

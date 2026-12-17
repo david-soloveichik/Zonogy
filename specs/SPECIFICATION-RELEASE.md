@@ -15,7 +15,7 @@ For local development, `./scripts/build.sh` replaces the project's `Zonogy.app` 
 
 ## One-Time Prerequisites
 
-- Xcode 27 or later. Both local and release builds use it to compile the Liquid Glass app icon.
+- Xcode 27.3 or later. Both local and release builds use it to compile the Liquid Glass app icon, and need its macOS 27.3 SDK for the Accessibility permission check.
 - A "Developer ID Application" certificate installed in the login keychain.
 - Notarization credentials stored under a keychain profile (default name `zonogy-notary`) via `xcrun notarytool store-credentials`.
 - Sparkle's EdDSA update-signing key in the login keychain. Running `.build/artifacts/sparkle/Sparkle/bin/generate_keys` (present after any `swift build`) creates it and prints the public key, which goes in `SUPublicEDKey` in `Resources/Info.plist`. Back up the private key with `generate_keys -x <file>`; installed copies accept only updates signed with it.

@@ -59,7 +59,10 @@ extension AppController {
     /// capture policy (`shouldManage`) or the focused window failing window-level management
     /// criteria. A focused window or window ID that cannot be read yet stays unresolved.
     internal func classifyFocusedWindow() -> FocusedWindowClassification {
-        guard let frontmostApp = NSWorkspace.shared.frontmostApplication else {
+        // Zonogy manages no window without the permission, nor with it for only some apps (possible from
+        // macOS 27.3), so then nothing here is worth asking applications.
+        guard AccessibilityPermission.isGranted,
+              let frontmostApp = NSWorkspace.shared.frontmostApplication else {
             return .managedUnknown
         }
 
