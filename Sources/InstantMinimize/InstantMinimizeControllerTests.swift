@@ -57,20 +57,21 @@ enum InstantMinimizeControllerTests {
             check(!preference.load(), "\(preference.key) must persist disabling")
         }
         do {
-            let suite = "Zonogy.InstantMinimizeActivationTests.\(UUID().uuidString)"
-            let defaults = UserDefaults(suiteName: suite)!
-            defer { defaults.removePersistentDomain(forName: suite) }
+            // A throwaway key: the real one may hold a live patch's record, and a throwaway suite leaves an
+            // empty plist in ~/Library/Preferences even after its domain is removed.
+            let key = "Zonogy.selfTest.instantMinimizeActivation.\(UUID().uuidString)"
+            defer { UserDefaults.standard.removeObject(forKey: key) }
             let activation = InstantMinimizeActivation(
                 dock: .init(pid: 100, launchedAt: Date(timeIntervalSince1970: 1_791_548_400.123456)),
                 verifiedAt: 4_200.12345
             )
-            check(InstantMinimizeActivationStore.load(defaults: defaults) == nil,
+            check(InstantMinimizeActivationStore.load(key: key) == nil,
                   "an absent activation record must not claim a patch")
-            InstantMinimizeActivationStore.save(activation, defaults: defaults)
-            check(InstantMinimizeActivationStore.load(defaults: defaults) == activation,
+            InstantMinimizeActivationStore.save(activation, key: key)
+            check(InstantMinimizeActivationStore.load(key: key) == activation,
                   "activation persistence must preserve the exact Dock identity and verification time")
-            InstantMinimizeActivationStore.save(nil, defaults: defaults)
-            check(InstantMinimizeActivationStore.load(defaults: defaults) == nil,
+            InstantMinimizeActivationStore.save(nil, key: key)
+            check(InstantMinimizeActivationStore.load(key: key) == nil,
                   "clearing activation must remove the saved record")
         }
         do {

@@ -7,16 +7,16 @@ struct InstantMinimizeActivation: Codable, Equatable {
 }
 
 enum InstantMinimizeActivationStore {
-    static func load(defaults: UserDefaults = .standard) -> InstantMinimizeActivation? {
-        guard let data = defaults.data(forKey: UserDefaultsKeys.instantMinimizeActivation) else { return nil }
+    static func load(key: String = UserDefaultsKeys.instantMinimizeActivation) -> InstantMinimizeActivation? {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
         return try? PropertyListDecoder().decode(InstantMinimizeActivation.self, from: data)
     }
 
-    static func save(_ activation: InstantMinimizeActivation?, defaults: UserDefaults = .standard) {
+    static func save(_ activation: InstantMinimizeActivation?, key: String = UserDefaultsKeys.instantMinimizeActivation) {
         if let activation, let data = try? PropertyListEncoder().encode(activation) {
-            defaults.set(data, forKey: UserDefaultsKeys.instantMinimizeActivation)
+            UserDefaults.standard.set(data, forKey: key)
         } else {
-            defaults.removeObject(forKey: UserDefaultsKeys.instantMinimizeActivation)
+            UserDefaults.standard.removeObject(forKey: key)
         }
     }
 }
