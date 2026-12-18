@@ -1,5 +1,5 @@
-/// The tour's WinShot Snapshots chapter: what a snapshot is, how snapshots are saved, and the chooser that
-/// switches between them.
+/// The tour's WinShot chapter: what a snapshot is, how snapshots are saved, and the chooser that switches between
+/// them.
 import AppKit
 
 extension TourPage {

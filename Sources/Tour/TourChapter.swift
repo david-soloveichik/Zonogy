@@ -7,11 +7,12 @@ enum TourChapter: String, CaseIterable {
     case keyboard
     case winShot
 
+    /// The chapter's name in the strip, which also names its Preferences button (see TourChapterButton).
     var title: String {
         switch self {
         case .welcome: return "Welcome"
         case .keyboard: return "Keyboard"
-        case .winShot: return "WinShot Snapshots"
+        case .winShot: return "WinShot"
         }
     }
 

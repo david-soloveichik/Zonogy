@@ -25,12 +25,23 @@ final class KeyboardShortcutsViewController: NSViewController, NSTableViewDataSo
     override func loadView() {
         let containerView = NSView(frame: NSRect(x: 0, y: 0, width: 580, height: 400))
 
-        setupGestureCards(in: containerView)
+        let titleLabel = NSTextField(labelWithString: "Shortcuts and Gestures")
+        titleLabel.font = NSFont.systemFont(ofSize: 16, weight: .semibold)
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        containerView.addSubview(titleLabel)
+        NSLayoutConstraint.activate([
+            titleLabel.topAnchor.constraint(equalTo: containerView.topAnchor, constant: 20),
+            titleLabel.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 20),
+        ])
+        TourChapterButton(chapter: .keyboard).place(besideTitle: titleLabel, in: containerView)
+
+        setupGestureCards(in: containerView, below: titleLabel)
         setupTableView(in: containerView)
         setupResetButton(in: containerView)
 
         self.view = containerView
-        self.preferredContentSize = NSSize(width: 580, height: 590)
+        // As tall as the Exceptions and Launcher tabs; the table scrolls.
+        self.preferredContentSize = NSSize(width: 580, height: 525)
     }
 
     private func setupTableView(in container: NSView) {
@@ -92,7 +103,7 @@ final class KeyboardShortcutsViewController: NSViewController, NSTableViewDataSo
     /// the two gestures with no row in the table, and each card shows the modifiers it holds, so
     /// the settings the table can't express are still visible at a glance. Zone Navigation's card
     /// also marks a shortcut sitting on one of its chords, naming the shortcut and the chord.
-    private func setupGestureCards(in container: NSView) {
+    private func setupGestureCards(in container: NSView, below title: NSView) {
         zoneNavigationCard = GestureEditorCardView(
             symbolName: "keyboard",
             title: "Zone Navigation",
@@ -117,7 +128,7 @@ final class KeyboardShortcutsViewController: NSViewController, NSTableViewDataSo
         container.addSubview(gestureCards)
 
         NSLayoutConstraint.activate([
-            gestureCards.topAnchor.constraint(equalTo: container.topAnchor, constant: 20),
+            gestureCards.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 18),
             gestureCards.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
             gestureCards.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
         ])

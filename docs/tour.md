@@ -4,7 +4,7 @@
 
 The tour Zonogy opens on first launch. Keys shown are the default shortcuts, which you can change in Preferences > Shortcuts.
 
-[Welcome](#welcome) · [Keyboard](#keyboard) · [WinShot Snapshots](#winshot-snapshots)
+[Welcome](#welcome) · [Keyboard](#keyboard) · [WinShot](#winshot)
 
 ## Welcome
 
@@ -124,7 +124,7 @@ While still holding `⌃⌘`, these keys act on the circle's zone (`esc` cancels
 
 > **Try it:** Hold `⌃⌘`, step to another zone, and press `↩`.
 
-## WinShot Snapshots
+## WinShot
 
 ### WinShot snapshots
 

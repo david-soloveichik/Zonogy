@@ -1,9 +1,9 @@
 /// The window that shows the tour: a strip of its chapters along the top, and the chosen chapter's pages, read
 /// front to back with Back and Continue, which goes on into the next chapter. The Welcome chapter opens by
 /// itself on the first launch, and on its Permissions page after a restart while that page showed; otherwise
-/// the menu bar's Help menu reopens the tour where it was left. Once Accessibility is granted, the window floats
-/// except on the Permissions page, above Zonogy's own panels too, so the user can try things on the windows
-/// beside it.
+/// the menu bar's Help menu reopens the tour where it was left, and a button on some Preferences panes opens the
+/// chapter about the pane (see TourChapterButton). Once Accessibility is granted, the window floats except on the
+/// Permissions page, above Zonogy's own panels too, so the user can try things on the windows beside it.
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox

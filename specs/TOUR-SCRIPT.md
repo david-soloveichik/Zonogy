@@ -51,10 +51,11 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 - **Window height.** The window is as tall as the tour's tallest page, in any chapter: now the Keyboard chapter's Acting on this zone, at 583 points. A page that grows past it makes the window taller for every page. Most pages have room for a few more lines; the Keyboard chapter's last two have almost none. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. Permissions is tallest with neither permission granted and all five recommended settings not set, at 487 points on macOS 27.3 and later. Beside the Zonogy menu picture on More to discover, each line sits level with its menu item, so the first should stay within about 5 lines.
 - **Captions** sit on one line under the picture. The longest now is 70 characters; much longer will not fit.
 - **Labels** are placed by hand around the picture. Keep them about as short as they are.
-- **Shared text.** Three things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
+- **Shared text.** Four things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
   - The banners and the lines below them are also shown in Preferences > General.
   - "Enable WinShot" is also the checkbox title in Preferences > Snapshots.
   - The lines of Recommended changes to Desktop & Dock settings are also listed, all five, in the Finish setting up sheet from Preferences > General (see Other text).
+  - The names of the Keyboard and WinShot chapters also name the Preferences buttons that open them (see Other text).
 
 ---
 
@@ -232,7 +233,7 @@ While still holding {navigation keys}, these keys act on the circle's zone (`esc
 
 ---
 
-## Chapter: WinShot Snapshots
+## Chapter: WinShot
 
 ### 1. WinShot snapshots
 
@@ -301,7 +302,8 @@ Hold {chooser hold} and tap {chooser tap} to open the chooser on the active disp
 
 - By itself: the Welcome chapter on the first launch, and its Permissions page after Zonogy restarts while that page shows (Zonogy restarts itself once Accessibility is granted, and System Settings offers to quit and reopen it once Screen Recording is)
 - Help menu: Zonogy Tour... (reopens the tour at the page last shown)
-- Preferences > Snapshots, button: WinShot Tour… (opens the WinShot Snapshots chapter)
+- Preferences > Shortcuts, button: Keyboard Tour… (opens the Keyboard chapter)
+- Preferences > Snapshots, button: WinShot Tour… (opens the WinShot chapter)
 
 ### Permission banners (shared with Preferences > General)
 
