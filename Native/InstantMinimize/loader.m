@@ -66,7 +66,7 @@ static int report_result(const InjectionContext *context) {
         case REMOTE_VERIFIED:
             // Fail closed if the terminal flag and payload status disagree.
             if (context->patch_status != INSTANTMINI_SUCCESS) break;
-            fprintf(stderr, "Payload loaded and all required patches verified\n");
+            fprintf(stderr, "Payload loaded and verified\n");
             return 0;
         case REMOTE_PTHREAD_FAILED:
             fprintf(stderr, "error: pthread creation failed: %s (%d)\n",

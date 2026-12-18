@@ -28,13 +28,19 @@ struct WinShotRestorePlan {
     /// The window a restore brings to the front: the one that was active at capture if the restore
     /// includes it. Otherwise the floating window (it sits above the tiled layout), or else the most
     /// recently used of the restored tiled windows, so a restore always ends with a window focused.
+    /// While tiled windows can cover the floating window (`floatingFirst`), a restored floating window
+    /// comes first: a tiled window activated over it could bury it.
     /// - Parameter windowIdsByRecency: window ids, most recently used first.
     static func activeWindowId(
         recorded: Int?,
         restoredTiledWindowIds: [Int],
         restoredFloatingWindowId: Int?,
+        floatingFirst: Bool,
         windowIdsByRecency: [Int]
     ) -> Int? {
+        if floatingFirst, let restoredFloatingWindowId {
+            return restoredFloatingWindowId
+        }
         if let recorded, recorded == restoredFloatingWindowId || restoredTiledWindowIds.contains(recorded) {
             return recorded
         }

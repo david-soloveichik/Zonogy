@@ -114,6 +114,11 @@ extension AppController: WindowControllerDelegate, ValidationRetryManagerDelegat
         handleDestroyedWindows([windowId], reason: "delegate-will-close", retarget: true)
     }
 
+    func windowDidReplaceNativeTabBacking(windowId: Int) {
+        // The tab now shown is a different window: it joins the tiling layer at once.
+        reconcileTilingLayer()
+    }
+
     func windowController(
         _ controller: WindowController,
         didCollapseNativeTabSourceWindow sourceWindowId: Int,

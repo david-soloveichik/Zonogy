@@ -6,14 +6,14 @@ import os
 import lldb
 
 
-# Keep these status values in sync with src/status.h.
-VERIFY_SYMBOL = "instantmini_verify_v1"
+# Keep the symbol and these status values in sync with status.h.
+VERIFY_SYMBOL = "instantmini_verify_v2"
 STATUS_MESSAGES = {
-    1: "patching has not completed",
-    2: "required patches are missing",
-    3: "patching failed",
+    1: "the payload has not finished loading",
+    3: "changing Dock's code failed",
     4: "a patched instruction or method changed",
     5: "unsupported Dock build or architecture",
+    6: "the command server did not start",
 }
 
 
@@ -83,7 +83,7 @@ def inject(debugger, command, exe_ctx, result, internal_dict):
         # A failed command makes LLDB batch mode exit nonzero.
         result.SetError("; ".join(errors))
     else:
-        result.AppendMessage("Payload loaded and all required patches verified")
+        result.AppendMessage("Payload loaded and verified")
         result.SetStatus(lldb.eReturnStatusSuccessFinishResult)
 
 

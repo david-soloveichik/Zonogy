@@ -1,7 +1,9 @@
-// instantmini payload - removes Dock minimize/unminimize animations in-process
+// instantmini payload - turns Dock's minimize/unminimize animations off and on in-process
 //
-// Injected into Dock via LLDB or the Mach loader. Patches ARM64 instructions to
-// zero minimize/unminimize duration values while preserving Dock's control flow.
+// Injected into Dock via LLDB or the Mach loader. Loading finds the ARM64 instructions that set
+// minimize/unminimize durations, and the methods that go with them, and installs only a guard on
+// the lifetime of Dock's minimize/restore Space. Zonogy then zeroes those durations, or puts them
+// back, through its command server (dock_commands.m), preserving Dock's control flow either way.
 
 #import <Cocoa/Cocoa.h>
 #import <mach/mach.h>
@@ -78,20 +80,27 @@ static const int g_pattern_count = sizeof(g_patterns) / sizeof(g_patterns[0]);
 #pragma mark - Global State
 // ============================================================================
 
+// An instruction that sets a duration: the word Dock has there, and the one that zeroes the duration.
 typedef struct {
     uint64_t addr;
-    uint32_t expected;
-} PatchRecord;
+    uint32_t original;
+    uint32_t patched;
+} PatchSite;
 
-static PatchRecord g_patches[64];
-static int g_patched_count = 0;
+// Everything below is guarded by g_patch_lock.
+static pthread_mutex_t g_patch_lock = PTHREAD_MUTEX_INITIALIZER;
+static PatchSite g_sites[64];
+static int g_site_count = 0;
 static Method g_effect_dur_method = NULL;
+static IMP g_orig_effect_dur = NULL;
 typedef void (*PrepareMinMaxIMP)(id, SEL, uint32_t, double);
 static PrepareMinMaxIMP g_orig_prepare_min_max = NULL;
 static Method g_prepare_min_max_method = NULL;
-static pthread_mutex_t g_patch_lock = PTHREAD_MUTEX_INITIALIZER;
-static BOOL g_patch_attempted = NO;
-static InstantminiStatus g_patch_status = INSTANTMINI_NOT_READY;
+// Success once every site and method is found. A failed change stays a failure: it may have left
+// the change half made, which only a Dock restart undoes.
+static InstantminiStatus g_status = INSTANTMINI_NOT_READY;
+// Whether the zero durations are in place.
+static BOOL g_instant = NO;
 
 // ============================================================================
 #pragma mark - Logging
@@ -117,10 +126,9 @@ static void log_line(const char *fmt, ...) {
 // MOVI d_, #0: OR with the destination register number (bits 0-4).
 #define ARM64_MOVI_D_ZERO 0x2f00e400u
 
-// MOVI d-register encoding: destination register is in bits 0-4.
-static uint32_t get_patch_instruction(uint64_t patch_addr) {
-    uint32_t orig = *(volatile uint32_t *)patch_addr;
-    return ARM64_MOVI_D_ZERO | (orig & 0x1f);
+// Zeroes the d-register that the original instruction sets (bits 0-4 in both encodings).
+static uint32_t zero_duration_instruction(uint32_t original) {
+    return ARM64_MOVI_D_ZERO | (original & 0x1f);
 }
 
 // ============================================================================
@@ -227,28 +235,6 @@ static inline uint64_t page_start(uint64_t addr) {
     return addr & ~(uint64_t)(vm_page_size - 1);
 }
 
-// Make memory page writable for patching
-static BOOL make_writable(uint64_t addr) {
-    kern_return_t kr = vm_protect(mach_task_self(), page_start(addr), vm_page_size, 0,
-                                  VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY);
-    if (kr != KERN_SUCCESS) {
-        log_line("vm_protect RW failed @0x%llx: %d", (unsigned long long)addr, kr);
-        return NO;
-    }
-    return YES;
-}
-
-// Restore memory page to executable
-static BOOL make_executable(uint64_t addr) {
-    kern_return_t kr = vm_protect(mach_task_self(), page_start(addr), vm_page_size, 0,
-                                  VM_PROT_READ | VM_PROT_EXECUTE);
-    if (kr != KERN_SUCCESS) {
-        log_line("vm_protect RX failed @0x%llx: %d", (unsigned long long)addr, kr);
-        return NO;
-    }
-    return YES;
-}
-
 // Write instruction and invalidate its instruction cache.
 static void write_instruction(uint64_t addr, uint32_t instruction) {
     *(volatile uint32_t *)addr = instruction;
@@ -256,77 +242,53 @@ static void write_instruction(uint64_t addr, uint32_t instruction) {
 }
 
 // ============================================================================
-#pragma mark - Patching Engine
+#pragma mark - Finding the Sites
 // ============================================================================
 
-// Apply patches for a single pattern specification
-static int apply_pattern(PatternSpec *spec, uint64_t text_start, uint64_t text_size,
-                         BOOL *failed) {
-    uint8_t pattern_bytes[128];
-    uint8_t pattern_mask[128];
-    size_t pattern_len = parse_pattern(spec->pattern, pattern_bytes, pattern_mask, sizeof(pattern_bytes));
-    if (pattern_len == 0) {
-        log_line("[%s] invalid empty pattern", spec->name);
-        *failed = YES;
-        return 0;
+// Finds every site of every pattern without changing anything. Unsupported Dock builds must not
+// get a mixture of changed and unchanged effect paths merely because a match is absent, so one
+// pattern short of its required sites rejects them all.
+static BOOL find_sites(uint64_t text_start, uint64_t text_size) {
+    g_site_count = 0;
+    for (int i = 0; i < g_pattern_count; i++) {
+        PatternSpec *spec = &g_patterns[i];
+        uint8_t bytes[128], mask[128];
+        size_t length = parse_pattern(spec->pattern, bytes, mask, sizeof(bytes));
+        if (!length) {
+            log_line("[%s] invalid empty pattern", spec->name);
+            return NO;
+        }
+        int count = 0;
+        size_t offset = 0, match;
+        while ((match = find_pattern((const uint8_t *)(uintptr_t)text_start, (size_t)text_size,
+                                      bytes, mask, length, offset)) != SIZE_MAX) {
+            uint64_t address = text_start + match + spec->patch_offset;
+            if (spec->patch_offset < 0 || (address & 3) || text_size < sizeof(uint32_t) ||
+                match + (size_t)spec->patch_offset > text_size - sizeof(uint32_t)) {
+                log_line("[%s] invalid patch address", spec->name);
+                return NO;
+            }
+            if (g_site_count >= (int)(sizeof(g_sites) / sizeof(g_sites[0]))) {
+                log_line("Patch site capacity exceeded");
+                return NO;
+            }
+            uint32_t original = *(volatile uint32_t *)address;
+            uint32_t patched = zero_duration_instruction(original);
+            if (patched == original) {
+                log_line("[%s] instruction already zeroes its duration: 0x%08x", spec->name, original);
+                return NO;
+            }
+            g_sites[g_site_count++] = (PatchSite){address, original, patched};
+            count++;
+            offset = match + 1;
+        }
+        if (count < spec->min_matches) {
+            log_line("Unsupported Dock: [%s] has %d sites; needs %d", spec->name, count, spec->min_matches);
+            return NO;
+        }
+        log_line("[%s] %d site(s) found", spec->name, count);
     }
-
-    int patched = 0;
-    size_t search_offset = 0;
-
-    while (1) {
-        size_t match = find_pattern((const uint8_t *)(uintptr_t)text_start, (size_t)text_size,
-                                    pattern_bytes, pattern_mask, pattern_len, search_offset);
-        if (match == SIZE_MAX) break;
-
-        uint64_t patch_addr = text_start + match + spec->patch_offset;
-        if (spec->patch_offset < 0 || (patch_addr & 3) != 0 ||
-            text_size < sizeof(uint32_t) ||
-            match + (size_t)spec->patch_offset > text_size - sizeof(uint32_t)) {
-            log_line("[%s] invalid patch address", spec->name);
-            *failed = YES;
-            break;
-        }
-        if (g_patched_count >= (int)(sizeof(g_patches) / sizeof(g_patches[0]))) {
-            log_line("Patch record capacity exceeded");
-            *failed = YES;
-            break;
-        }
-        uint32_t before = *(volatile uint32_t *)patch_addr;
-        uint32_t expected = get_patch_instruction(patch_addr);
-        if (expected == before) {
-            log_line("[%s] instruction was not replaced: 0x%08x", spec->name, before);
-            *failed = YES;
-            break;
-        }
-
-        if (!make_writable(patch_addr)) {
-            *failed = YES;
-            break;
-        }
-
-        write_instruction(patch_addr, expected);
-        if (!make_executable(patch_addr)) {
-            *failed = YES;
-            break;
-        }
-
-        uint32_t after = *(volatile uint32_t *)patch_addr;
-        if (after != expected) {
-            log_line("[%s] readback failed: expected 0x%08x, found 0x%08x",
-                     spec->name, expected, after);
-            *failed = YES;
-            break;
-        }
-        log_line("Patched [%s] @0x%llx: 0x%08x -> 0x%08x",
-                 spec->name, (unsigned long long)patch_addr, before, after);
-
-        g_patches[g_patched_count++] = (PatchRecord){patch_addr, expected};
-        patched++;
-
-        search_offset = match + 1;
-    }
-    return patched;
+    return YES;
 }
 
 static float effect_dur_zero(id self, SEL _cmd) {
@@ -344,23 +306,33 @@ static void prepare_window_for_min_max(id self, SEL _cmd, uint32_t wid, double d
     g_orig_prepare_min_max(self, _cmd, wid, fmax(duration, MIN_MAX_SPACE_MIN_LIFETIME));
 }
 
-static BOOL patch_prepare_min_max(void) {
-    Method m = class_getInstanceMethod(objc_getClass("Spaces"),
-                                      sel_registerName("prepareWindowForMinMax:duration:"));
-    if (!m) {
-        log_line("Missing -[Spaces prepareWindowForMinMax:duration:]");
-        return NO;
-    }
-    if (method_getNumberOfArguments(m) != 4) {
-        log_line("Unexpected argument count for -[Spaces prepareWindowForMinMax:duration:]");
-        return NO;
-    }
+// Finds -[DockBar effectDur], which feeds the min/max paths that don't go to the app icon, and
+// -[Spaces prepareWindowForMinMax:duration:], keeping their implementations to put back.
+// Overriding the methods avoids build-specific bytes.
+static BOOL find_methods(void) {
     char return_type[16] = {0};
+    Method effect = class_getInstanceMethod(objc_getClass("DockBar"), sel_registerName("effectDur"));
+    if (!effect || method_getNumberOfArguments(effect) != 2) {
+        log_line("Missing or unexpected -[DockBar effectDur]");
+        return NO;
+    }
+    method_getReturnType(effect, return_type, sizeof(return_type));
+    if (strcmp(return_type, @encode(float)) != 0) {
+        log_line("Unsupported -[DockBar effectDur] return type: %s", return_type);
+        return NO;
+    }
+
+    Method prepare = class_getInstanceMethod(objc_getClass("Spaces"),
+                                             sel_registerName("prepareWindowForMinMax:duration:"));
+    if (!prepare || method_getNumberOfArguments(prepare) != 4) {
+        log_line("Missing or unexpected -[Spaces prepareWindowForMinMax:duration:]");
+        return NO;
+    }
     char window_type[16] = {0};
     char duration_type[16] = {0};
-    method_getReturnType(m, return_type, sizeof(return_type));
-    method_getArgumentType(m, 2, window_type, sizeof(window_type));
-    method_getArgumentType(m, 3, duration_type, sizeof(duration_type));
+    method_getReturnType(prepare, return_type, sizeof(return_type));
+    method_getArgumentType(prepare, 2, window_type, sizeof(window_type));
+    method_getArgumentType(prepare, 3, duration_type, sizeof(duration_type));
     if (strcmp(return_type, @encode(void)) != 0 ||
         strcmp(window_type, @encode(uint32_t)) != 0 ||
         strcmp(duration_type, @encode(double)) != 0) {
@@ -369,202 +341,174 @@ static BOOL patch_prepare_min_max(void) {
         return NO;
     }
 
-    IMP original = method_getImplementation(m);
-    if (!original || original == (IMP)prepare_window_for_min_max) {
-        log_line("Cannot capture the original prepareWindowForMinMax implementation");
+    IMP effect_original = method_getImplementation(effect);
+    IMP prepare_original = method_getImplementation(prepare);
+    if (!effect_original || effect_original == (IMP)effect_dur_zero ||
+        !prepare_original || prepare_original == (IMP)prepare_window_for_min_max) {
+        log_line("Cannot capture Dock's own method implementations");
         return NO;
     }
-    // Publish the original before installing the wrapper, which may run immediately.
-    g_orig_prepare_min_max = (PrepareMinMaxIMP)original;
-    method_setImplementation(m, (IMP)prepare_window_for_min_max);
-    if (method_getImplementation(m) != (IMP)prepare_window_for_min_max) {
-        log_line("Failed to verify -[Spaces prepareWindowForMinMax:duration:] override");
-        return NO;
-    }
-    g_prepare_min_max_method = m;
-    log_line("[min-max-space] swizzled -[Spaces prepareWindowForMinMax:duration:]: minimum %.2f seconds",
-             MIN_MAX_SPACE_MIN_LIFETIME);
+    g_effect_dur_method = effect;
+    g_orig_effect_dur = effect_original;
+    g_prepare_min_max_method = prepare;
+    g_orig_prepare_min_max = (PrepareMinMaxIMP)prepare_original;
     return YES;
 }
 
-// -[DockBar effectDur] feeds the non-to-app min/max paths; swizzling avoids build-specific bytes
-static BOOL patch_effect_dur(void) {
-    Method m = class_getInstanceMethod(objc_getClass("DockBar"), sel_registerName("effectDur"));
-    if (!m) {
-        log_line("Missing -[DockBar effectDur]");
-        return NO;
-    }
-    method_setImplementation(m, (IMP)effect_dur_zero);
-    if (method_getImplementation(m) != (IMP)effect_dur_zero) {
-        log_line("Failed to verify -[DockBar effectDur] override");
-        return NO;
-    }
-    g_effect_dur_method = m;
-    return YES;
-}
-
-// Apply minimize/unminimize patterns and the shared duration override.
-// Validate every pattern before changing anything. Unsupported Dock builds must not
-// leave a mixture of patched and unpatched effect paths merely because a match is absent.
-static BOOL preflight_patterns(uint64_t text_start, uint64_t text_size) {
-    int total = 0;
-    for (int i = 0; i < g_pattern_count; i++) {
-        PatternSpec *spec = &g_patterns[i];
-        uint8_t bytes[128], mask[128];
-        size_t length = parse_pattern(spec->pattern, bytes, mask, sizeof(bytes));
-        if (!length) return NO;
-        int count = 0;
-        size_t offset = 0, match;
-        while ((match = find_pattern((const uint8_t *)(uintptr_t)text_start, (size_t)text_size,
-                                      bytes, mask, length, offset)) != SIZE_MAX) {
-            uint64_t address = text_start + match + spec->patch_offset;
-            if (spec->patch_offset < 0 || (address & 3) || text_size < sizeof(uint32_t) ||
-                match + (size_t)spec->patch_offset > text_size - sizeof(uint32_t)) return NO;
-            count++;
-            offset = match + 1;
-        }
-        if (count < spec->min_matches) {
-            log_line("Unsupported Dock: [%s] has %d sites; needs %d", spec->name, count, spec->min_matches);
-            return NO;
-        }
-        total += count;
-    }
-    Method effect = class_getInstanceMethod(objc_getClass("DockBar"), sel_registerName("effectDur"));
-    char return_type[16] = {0};
-    if (!effect || method_getNumberOfArguments(effect) != 2) return NO;
-    method_getReturnType(effect, return_type, sizeof(return_type));
-    return strcmp(return_type, @encode(float)) == 0 && total <= (int)(sizeof(g_patches) / sizeof(g_patches[0]));
-}
-
-static InstantminiStatus patch_dock_text(uint64_t text_start, uint64_t text_size) {
-    BOOL failed = NO;
-    int complete_patterns = 0;
-
-    NSOperatingSystemVersion os = [[NSProcessInfo processInfo] operatingSystemVersion];
-    log_line("macOS version: %ld", (long)os.majorVersion);
-    if (os.majorVersion != 27 || !preflight_patterns(text_start, text_size)) {
-        log_line("Dock preflight failed; no patches applied");
+// Caller holds g_patch_lock. The Space lifetime guard goes in now and stays: it changes nothing
+// while Dock's own durations apply, and taking it out later could cut short the Space of a
+// minimize that already took a zero duration.
+static InstantminiStatus prepare_locked(uint64_t text_start, uint64_t text_size) {
+    if (!find_sites(text_start, text_size) || !find_methods()) {
+        log_line("Dock preflight failed; nothing will change");
         return INSTANTMINI_UNSUPPORTED;
     }
-
-    // Install the preparation guard before any animation durations become zero.
-    BOOL min_max_space_ok = patch_prepare_min_max();
-    if (!min_max_space_ok) {
-        log_line("Required min/max Space lifetime override unavailable; duration patches not applied");
-        return INSTANTMINI_INCOMPLETE;
-    }
-
-    for (int i = 0; i < g_pattern_count; i++) {
-        PatternSpec *spec = &g_patterns[i];
-
-        int count = apply_pattern(spec, text_start, text_size, &failed);
-        log_line("[%s] %d verified site(s), at least %d required",
-                 spec->name, count, spec->min_matches);
-        if (count >= spec->min_matches) {
-            complete_patterns++;
-        } else {
-            log_line("[%s] incomplete", spec->name);
-        }
-        if (failed) break;
-    }
-
-    BOOL effect_dur_ok = !failed && patch_effect_dur();
-    if (effect_dur_ok) {
-        log_line("[effectDur-zero] swizzled -[DockBar effectDur]");
-    }
-
-    log_line("Verified: patterns=%d/%d, instructions=%d, effectDur=%s, minMaxSpace=%s",
-             complete_patterns, g_pattern_count, g_patched_count,
-             effect_dur_ok ? "yes" : "no", min_max_space_ok ? "yes" : "no");
-    if (failed) return INSTANTMINI_PATCH_FAILED;
-    if (complete_patterns != g_pattern_count || !effect_dur_ok) return INSTANTMINI_INCOMPLETE;
+    method_setImplementation(g_prepare_min_max_method, (IMP)prepare_window_for_min_max);
+    log_line("Ready: %d duration sites and both methods found; Space lifetime guard installed", g_site_count);
     return INSTANTMINI_SUCCESS;
 }
 
-// Caller holds g_patch_lock. Recheck retained sites without reapplying patches.
-static InstantminiStatus verify_patches(void) {
-    if (!g_patch_attempted) return INSTANTMINI_NOT_READY;
-    if (g_patch_status != INSTANTMINI_SUCCESS) return g_patch_status;
+// ============================================================================
+#pragma mark - Changing the Durations
+// ============================================================================
 
-    for (int i = 0; i < g_patched_count; i++) {
-        PatchRecord patch = g_patches[i];
-        uint32_t actual = *(volatile uint32_t *)patch.addr;
-        if (actual != patch.expected) {
+// Caller holds g_patch_lock. Checks that every site and method holds what the current state puts there.
+static InstantminiStatus verify_locked(void) {
+    if (g_status != INSTANTMINI_SUCCESS) return g_status;
+    for (int i = 0; i < g_site_count; i++) {
+        PatchSite site = g_sites[i];
+        uint32_t expected = g_instant ? site.patched : site.original;
+        uint32_t actual = *(volatile uint32_t *)site.addr;
+        if (actual != expected) {
             log_line("Verification failed @0x%llx: expected 0x%08x, found 0x%08x",
-                     (unsigned long long)patch.addr, patch.expected, actual);
+                     (unsigned long long)site.addr, expected, actual);
             return INSTANTMINI_VERIFY_FAILED;
         }
     }
-    if (!g_effect_dur_method ||
-        method_getImplementation(g_effect_dur_method) != (IMP)effect_dur_zero) {
-        log_line("Verification failed: -[DockBar effectDur] override changed");
-        return INSTANTMINI_VERIFY_FAILED;
-    }
-    if (!g_prepare_min_max_method || !g_orig_prepare_min_max ||
+    IMP effect = g_instant ? (IMP)effect_dur_zero : g_orig_effect_dur;
+    if (method_getImplementation(g_effect_dur_method) != effect ||
         method_getImplementation(g_prepare_min_max_method) != (IMP)prepare_window_for_min_max) {
-        log_line("Verification failed: -[Spaces prepareWindowForMinMax:duration:] override changed");
+        log_line("Verification failed: a Dock method implementation changed");
         return INSTANTMINI_VERIFY_FAILED;
     }
     return INSTANTMINI_SUCCESS;
+}
+
+// Writes every site's word for the given state. A page is writable but not executable while it
+// changes, so Dock's threads, as listed when the write starts, stay suspended until every site is
+// written and its page is executable again, for the microseconds that takes. (A thread that ends
+// meanwhile cannot be suspended, and needs not be.) Nothing in between may take a lock that a
+// suspended thread could hold, so there is no logging or allocation there.
+static BOOL write_sites(BOOL on) {
+    thread_act_array_t threads = NULL;
+    mach_msg_type_number_t count = 0;
+    if (task_threads(mach_task_self(), &threads, &count) != KERN_SUCCESS) {
+        log_line("Cannot list Dock's threads");
+        return NO;
+    }
+    thread_t self = mach_thread_self();
+    BOOL suspended[count];
+    for (mach_msg_type_number_t i = 0; i < count; i++) {
+        suspended[i] = threads[i] != self && thread_suspend(threads[i]) == KERN_SUCCESS;
+    }
+    kern_return_t failure = KERN_SUCCESS;
+    uint64_t failed_addr = 0;
+    for (int i = 0; i < g_site_count && failure == KERN_SUCCESS; i++) {
+        PatchSite site = g_sites[i];
+        failure = vm_protect(mach_task_self(), page_start(site.addr), vm_page_size, 0,
+                             VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY);
+        if (failure == KERN_SUCCESS) {
+            write_instruction(site.addr, on ? site.patched : site.original);
+            failure = vm_protect(mach_task_self(), page_start(site.addr), vm_page_size, 0,
+                                 VM_PROT_READ | VM_PROT_EXECUTE);
+        }
+        failed_addr = site.addr;
+    }
+    for (mach_msg_type_number_t i = 0; i < count; i++) {
+        if (suspended[i]) thread_resume(threads[i]);
+        mach_port_deallocate(mach_task_self(), threads[i]);
+    }
+    mach_port_deallocate(mach_task_self(), self);
+    vm_deallocate(mach_task_self(), (vm_address_t)threads, count * sizeof(threads[0]));
+    if (failure != KERN_SUCCESS) {
+        log_line("vm_protect failed @0x%llx: %d", (unsigned long long)failed_addr, failure);
+        return NO;
+    }
+    return YES;
+}
+
+// Caller holds g_patch_lock. Zeroes the durations (on) or puts Dock's own back (off), after checking
+// that nothing else changed them. A failure stays: the change may be half made, or something else
+// changed Dock's code, and only a Dock restart sets either right.
+static InstantminiStatus set_instant_locked(BOOL on) {
+    InstantminiStatus status = verify_locked();
+    if (status == INSTANTMINI_SUCCESS && on != g_instant) {
+        if (!on) method_setImplementation(g_effect_dur_method, g_orig_effect_dur);
+        if (write_sites(on)) {
+            if (on) method_setImplementation(g_effect_dur_method, (IMP)effect_dur_zero);
+            g_instant = on;
+            status = verify_locked();
+        } else {
+            status = INSTANTMINI_PATCH_FAILED;
+        }
+        log_line("Animations %s at %d sites: %s", on ? "turned off" : "restored", g_site_count,
+                 instantmini_status_message(status));
+    }
+    if (status != INSTANTMINI_SUCCESS) g_status = status;
+    return status;
 }
 
 // ============================================================================
 #pragma mark - Public API
 // ============================================================================
 
+// Called by the command server (dock_commands.m) for Zonogy's "instant" command.
+int instantmini_set_instant(int on) {
+    pthread_mutex_lock(&g_patch_lock);
+    InstantminiStatus status = set_instant_locked(on != 0);
+    pthread_mutex_unlock(&g_patch_lock);
+    return status;
+}
+
+// The loader's verification: every site and method was found and holds what the current state puts
+// there, and the command server runs, since Zonogy makes every change through it.
 __attribute__((visibility("default")))
-int instantmini_patch(void) {
-#if !defined(__arm64__)
-    return INSTANTMINI_UNSUPPORTED;
-#else
+int instantmini_verify_v2(void) {
+    pthread_mutex_lock(&g_patch_lock);
+    InstantminiStatus status = verify_locked();
+    pthread_mutex_unlock(&g_patch_lock);
+    if (status == INSTANTMINI_SUCCESS && !dock_commands_serving()) status = INSTANTMINI_NO_COMMANDS;
+    log_line("Verification result: %s (status=%d)", instantmini_status_message(status), status);
+    return status;
+}
+
+#ifndef INSTANTMINIMIZE_TEST
+// Loading only finds the sites; Zonogy turns the change on and off.
+__attribute__((constructor))
+static void payload_init(void) {
+    log_line("Payload loaded into Dock (pid=%d)", getpid());
+#if defined(__arm64__)
     @autoreleasepool {
         pthread_mutex_lock(&g_patch_lock);
-        if (g_patch_attempted) {
-            InstantminiStatus status = verify_patches();
-            pthread_mutex_unlock(&g_patch_lock);
-            return status;
-        }
-        g_patch_attempted = YES;
-        log_line("instantmini_patch started (minimize/unminimize)");
-
         uint64_t text_start = 0, text_size = 0;
-        if (!find_dock_text(&text_start, &text_size)) {
+        NSOperatingSystemVersion os = [[NSProcessInfo processInfo] operatingSystemVersion];
+        if (os.majorVersion != 27) {
+            log_line("Unsupported macOS version: %ld", (long)os.majorVersion);
+            g_status = INSTANTMINI_UNSUPPORTED;
+        } else if (!find_dock_text(&text_start, &text_size)) {
             log_line("Failed to locate Dock __TEXT segment");
-            g_patch_status = INSTANTMINI_PATCH_FAILED;
+            g_status = INSTANTMINI_UNSUPPORTED;
         } else {
             log_line("Dock __TEXT: 0x%llx - 0x%llx (%llu bytes)",
                      (unsigned long long)text_start,
                      (unsigned long long)(text_start + text_size),
                      (unsigned long long)text_size);
-            g_patch_status = patch_dock_text(text_start, text_size);
+            g_status = prepare_locked(text_start, text_size);
         }
-        InstantminiStatus status = verify_patches();
-        log_line("Patch result: %s (status=%d)", instantmini_status_message(status), status);
         pthread_mutex_unlock(&g_patch_lock);
-        return status;
     }
-#endif
-}
-
-__attribute__((visibility("default")))
-int instantmini_verify_v1(void) {
-#if !defined(__arm64__)
-    return INSTANTMINI_UNSUPPORTED;
 #else
-    @autoreleasepool {
-        pthread_mutex_lock(&g_patch_lock);
-        InstantminiStatus status = verify_patches();
-        log_line("Verification result: %s (status=%d)", instantmini_status_message(status), status);
-        pthread_mutex_unlock(&g_patch_lock);
-        return status;
-    }
+    g_status = INSTANTMINI_UNSUPPORTED;
 #endif
-}
-
-#ifndef INSTANTMINIMIZE_TEST
-__attribute__((constructor))
-static void payload_init(void) {
-    log_line("Payload loaded into Dock (pid=%d)", getpid());
-    instantmini_patch();
 }
 #endif

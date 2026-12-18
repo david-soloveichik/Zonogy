@@ -206,6 +206,9 @@ extension AppController: FloatingDragHandlerHost {
             // The conversion's sync recorded this zone as empty; without this, its next
             // genuine emptying would not register as newly empty for promotion.
             noteZoneReoccupiedOutsideSync(originKey)
+            // No indicator refresh follows while the drag goes on, so the window goes back to the
+            // tiled windows' layer here.
+            reconcileTilingLayer()
             return originKey
         }
         if let screenId = context.originZoneKey?.screenId ?? context.originScreenId {

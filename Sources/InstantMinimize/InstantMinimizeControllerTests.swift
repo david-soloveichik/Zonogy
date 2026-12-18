@@ -1,4 +1,4 @@
-/// Guardrails for instant minimize preferences, crash recovery, cancellation, and Dock cleanup.
+/// Guardrails for the Dock patch's preferences, animation setting, crash recovery, cancellation, and Dock cleanup.
 import Foundation
 
 enum InstantMinimizeControllerTests {
@@ -9,6 +9,9 @@ enum InstantMinimizeControllerTests {
         var time: TimeInterval = 100
         var restartError: String?
         var restarts: [InstantMinimizeDock] = []
+        var patchAnswers = true
+        var animationOutcome = DockCommandSocket.Outcome.applied
+        var animationCommands: [Bool] = []
         var injections: [(dock: InstantMinimizeDock, authorized: Bool, reply: (InstantMinimizeResult) -> Void)] = []
         var exits: [() -> Void] = []
         var scheduled: [() -> Void] = []
@@ -26,6 +29,11 @@ enum InstantMinimizeControllerTests {
                     return { self.cancellations += 1 }
                 },
                 restart: { dock in self.restarts.append(dock); return self.restartError },
+                patchAnswers: { self.patchAnswers },
+                setAnimationsDisabled: { disabled in
+                    self.animationCommands.append(disabled)
+                    return self.animationOutcome
+                },
                 schedule: { _, callback in self.scheduled.append(callback); return {} },
                 now: { self.time }
             )
@@ -36,11 +44,16 @@ enum InstantMinimizeControllerTests {
         let active = InstantMinimizeResult(status: .active, needsDockRestart: true, message: "verified")
         let denied = InstantMinimizeResult(status: .permissionDenied, needsDockRestart: false, message: "Access denied")
 
-        let preferences: [(key: String, load: () -> Bool, save: (Bool) -> Void)] = [
-            (UserDefaultsKeys.instantMinimizeEnabled, ExperimentalPreferencesStore.loadInstantMinimizeEnabled,
-             ExperimentalPreferencesStore.saveInstantMinimizeEnabled),
-            (UserDefaultsKeys.instantMinimizeKeepAfterQuit, ExperimentalPreferencesStore.loadInstantMinimizeKeepAfterQuit,
-             ExperimentalPreferencesStore.saveInstantMinimizeKeepAfterQuit),
+        // Disabling animations defaults to on: Patch Dock did only that before it had sub-options.
+        let preferences: [(key: String, defaultValue: Bool, load: () -> Bool, save: (Bool) -> Void)] = [
+            (UserDefaultsKeys.dockPatchEnabled, false, ExperimentalPreferencesStore.loadDockPatchEnabled,
+             ExperimentalPreferencesStore.saveDockPatchEnabled),
+            (UserDefaultsKeys.animationsDisabled, true, ExperimentalPreferencesStore.loadAnimationsDisabled,
+             ExperimentalPreferencesStore.saveAnimationsDisabled),
+            (UserDefaultsKeys.floatingOnTopEnabled, false, ExperimentalPreferencesStore.loadFloatingOnTopEnabled,
+             ExperimentalPreferencesStore.saveFloatingOnTopEnabled),
+            (UserDefaultsKeys.keepDockPatchAfterQuit, false, ExperimentalPreferencesStore.loadKeepDockPatchAfterQuit,
+             ExperimentalPreferencesStore.saveKeepDockPatchAfterQuit),
         ]
         for preference in preferences {
             let defaults = UserDefaults.standard
@@ -50,11 +63,11 @@ enum InstantMinimizeControllerTests {
                 else { defaults.removeObject(forKey: preference.key) }
             }
             defaults.removeObject(forKey: preference.key)
-            check(!preference.load(), "\(preference.key) must default to off")
-            preference.save(true)
-            check(preference.load(), "\(preference.key) must persist enabling")
-            preference.save(false)
-            check(!preference.load(), "\(preference.key) must persist disabling")
+            check(preference.load() == preference.defaultValue, "\(preference.key) must default to \(preference.defaultValue)")
+            preference.save(!preference.defaultValue)
+            check(preference.load() != preference.defaultValue, "\(preference.key) must persist a change")
+            preference.save(preference.defaultValue)
+            check(preference.load() == preference.defaultValue, "\(preference.key) must persist a change back")
         }
         do {
             // A throwaway key: the real one may hold a live patch's record, and a throwaway suite leaves an
@@ -146,6 +159,63 @@ enum InstantMinimizeControllerTests {
             relaunched.start(enabled: true)
             check(relaunched.isActive == keep && system.injections.count == (keep ? 1 : 2),
                   "a kept patch must resume on relaunch without patching Dock again")
+        }
+        do {
+            let system = System()
+            let controller = InstantMinimizeController(environment: system.environment)
+            controller.setAnimationsDisabled(false)
+            controller.setEnabled(true)
+            check(system.animationCommands.isEmpty, "a patch that is not active yet must not be sent the animation setting")
+            system.injections[0].reply(active)
+            check(system.animationCommands == [false] && controller.isActive && controller.takesCommands
+                  && !controller.hasError && system.restarts.isEmpty,
+                  "activation must apply the animation setting")
+            controller.setAnimationsDisabled(true)
+            controller.setAnimationsDisabled(true)
+            check(system.animationCommands == [false, true],
+                  "an active patch must follow each change of the animation setting once")
+        }
+        for outcome in [DockCommandSocket.Outcome.notSent, .unconfirmed, .rejected] {
+            for duringActivation in [true, false] {
+                let system = System()
+                let controller = InstantMinimizeController(environment: system.environment)
+                controller.setEnabled(true)
+                if duringActivation {
+                    system.animationOutcome = outcome
+                    system.injections[0].reply(active)
+                } else {
+                    system.injections[0].reply(active)
+                    system.animationOutcome = outcome
+                    controller.setAnimationsDisabled(false)
+                }
+                check(controller.hasError && !controller.isActive && system.restarts == [system.dock!]
+                      && system.activation == nil,
+                      "a patch Zonogy loaded must confirm each animation change, or Dock restarts and attempts stop")
+            }
+        }
+        do {
+            let system = System()
+            system.activation = .init(dock: system.dock!, verifiedAt: system.time)
+            let controller = InstantMinimizeController(environment: system.environment)
+            controller.setAnimationsDisabled(false)
+            controller.start(enabled: true)
+            check(controller.isActive && system.animationCommands == [false] && system.injections.isEmpty,
+                  "a resumed patch must follow the animation setting without patching Dock again")
+            system.animationOutcome = .notSent
+            controller.setAnimationsDisabled(true)
+            check(controller.hasError && system.restarts == [system.dock!],
+                  "a resumed patch that answered must confirm each change")
+        }
+        do {
+            let system = System()
+            system.activation = .init(dock: system.dock!, verifiedAt: system.time)
+            system.patchAnswers = false
+            let controller = InstantMinimizeController(environment: system.environment)
+            controller.start(enabled: true)
+            controller.setAnimationsDisabled(false)
+            check(controller.isActive && !controller.takesCommands && !controller.hasError && system.restarts.isEmpty
+                  && system.animationCommands.isEmpty,
+                  "a resumed patch from an earlier version, which takes no commands, must be left as it is")
         }
         do {
             let system = System()

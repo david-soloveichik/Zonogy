@@ -19,7 +19,7 @@ enum AppLinks {
     /// System Settings' Desktop & Dock pane, where the tour's recommended settings are.
     static let desktopAndDockSettings = URL(string: "x-apple.systempreferences:com.apple.Desktop-Settings.extension")!
 
-    /// SIP setup shared by yabai's scripting addition and Zonogy's instant minimize feature.
+    /// SIP setup shared by yabai's scripting addition and Zonogy's Dock patch.
     static let yabaiSIPInstructions = URL(string: "https://github.com/asmvik/yabai/wiki/Disabling-System-Integrity-Protection")!
 
     /// Hands a link to whichever app the user has chosen for it (browser, email client, ...).

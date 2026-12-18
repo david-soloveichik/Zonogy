@@ -31,8 +31,11 @@ enum UserDefaultsKeys {
     static let tourReopensAtPermissions = "Zonogy.tour.reopensAtPermissions"
 
     // MARK: - Experimental
-    static let instantMinimizeEnabled = "Zonogy.experimental.instantMinimizeEnabled"
-    static let instantMinimizeKeepAfterQuit = "Zonogy.experimental.instantMinimizeKeepAfterQuit"
+    // "Patch Dock" and its quit option keep the keys from when the patch only disabled animations.
+    static let dockPatchEnabled = "Zonogy.experimental.instantMinimizeEnabled"
+    static let keepDockPatchAfterQuit = "Zonogy.experimental.instantMinimizeKeepAfterQuit"
+    static let animationsDisabled = "Zonogy.experimental.animationsDisabled"
+    static let floatingOnTopEnabled = "Zonogy.experimental.floatingOnTopEnabled"
     static let instantMinimizeActivation = "Zonogy.experimental.instantMinimizeActivation"
 
     // MARK: - Debug

@@ -133,10 +133,9 @@ extension AppController {
             return frame == .zero ? nil : frame
         }()
 
-        // Determine active window ID.
-        // When a floating zone occupant exists, always mark it as the active window so that
-        // restoration brings it to the front (floating zone floats above the tiled layout).
-        let activeWindowId = floatingOccupant?.windowId ?? resolveActiveWindowId(on: screenId)
+        // The window active now. Whether a restore focuses it or the floating window depends on
+        // whether tiled windows can cover the floating window then (see `WinShotRestorePlan`).
+        let activeWindowId = resolveActiveWindowId(on: screenId)
 
         let snapshot = winShotManager.createSnapshot(
             screenId: screenId,

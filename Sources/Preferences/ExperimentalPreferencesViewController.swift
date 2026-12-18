@@ -2,35 +2,48 @@
 import AppKit
 
 final class ExperimentalPreferencesViewController: NSViewController {
-    private var instantMinimizeCheckbox: NSButton?
+    private var patchDockCheckbox: NSButton?
+    private var animationsCheckbox: NSButton?
+    private var floatingOnTopCheckbox: NSButton?
     private var keepAfterQuitCheckbox: NSButton?
-    private var instantMinimizeStatus: PreferenceStatusBadge?
-    private var instantMinimizeStatusDetail: NSTextField?
+    private var notAnswering: NSTextField?
+    private var patchStatus: PreferenceStatusBadge?
+    private var patchStatusDetail: NSTextField?
 
     override func loadView() {
         let container = NSView(frame: NSRect(x: 0, y: 0, width: 580, height: 540))
         let title = NSTextField(labelWithString: "Experimental Settings")
         title.font = .systemFont(ofSize: 16, weight: .semibold)
 
-        let checkbox = NSButton(checkboxWithTitle: "Disable minimize and restore animations system-wide",
-                                target: self, action: #selector(instantMinimizeToggled(_:)))
-        instantMinimizeCheckbox = checkbox
-        let description = makeHint("Turning animations back on restarts Dock.")
-        let keepAfterQuit = NSButton(checkboxWithTitle: "Keep animations disabled after quitting (until Dock restarts)",
+        let checkbox = NSButton(checkboxWithTitle: "Patch Dock", target: self, action: #selector(patchDockToggled(_:)))
+        patchDockCheckbox = checkbox
+        let description = makeHint("Turning this off restarts Dock.")
+        let animations = NSButton(checkboxWithTitle: "Disable minimize and restore animations system-wide",
+                                  target: self, action: #selector(animationsToggled(_:)))
+        animationsCheckbox = animations
+        let floatingOnTop = NSButton(checkboxWithTitle: "Keep floating windows above tiled windows",
+                                     target: self, action: #selector(floatingOnTopToggled(_:)))
+        floatingOnTopCheckbox = floatingOnTop
+        let keepAfterQuit = NSButton(checkboxWithTitle: "Keep Dock patched after quitting (until Dock restarts)",
                                      target: self, action: #selector(keepAfterQuitToggled(_:)))
         keepAfterQuitCheckbox = keepAfterQuit
+        let notAnswering = makeHint("Dock's patch is not answering, usually because an earlier version of Zonogy "
+            + "loaded it. Turn Patch Dock off and on to load the new one.")
+        notAnswering.textColor = .labelColor
+        self.notAnswering = notAnswering
         let status = PreferenceStatusBadge()
-        instantMinimizeStatus = status
+        patchStatus = status
         let statusDetail = makeHint("")
-        instantMinimizeStatusDetail = statusDetail
-        let controls = NSStackView(views: [description, keepAfterQuit, status, statusDetail])
+        patchStatusDetail = statusDetail
+        let controls = NSStackView(views: [description, animations, floatingOnTop, keepAfterQuit, notAnswering, status, statusDetail])
         controls.orientation = .vertical
         controls.alignment = .leading
         controls.spacing = 8
         controls.edgeInsets.left = 20
         controls.setCustomSpacing(12, after: keepAfterQuit)
+        controls.setCustomSpacing(12, after: notAnswering)
 
-        // A section of their own, so the requirements read as covering the sub-option too.
+        // A section of their own, so the requirements read as covering the sub-options too.
         let requirementsTitle = NSTextField(labelWithString: "Requirements")
         requirementsTitle.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         let requirements = makeHint("")
@@ -58,7 +71,7 @@ final class ExperimentalPreferencesViewController: NSViewController {
         page.setCustomSpacing(8, after: requirementsTitle)
         page.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(page)
-        for label in [description, statusDetail, requirements] {
+        for label in [description, notAnswering, statusDetail, requirements] {
             label.trailingAnchor.constraint(equalTo: page.trailingAnchor).isActive = true
         }
         NSLayoutConstraint.activate([
@@ -85,13 +98,23 @@ final class ExperimentalPreferencesViewController: NSViewController {
         return label
     }
 
-    @objc private func instantMinimizeToggled(_ sender: NSButton) {
-        AppController.shared.setInstantMinimizeEnabledFromSettings(sender.state == .on)
+    @objc private func patchDockToggled(_ sender: NSButton) {
+        AppController.shared.setDockPatchEnabledFromSettings(sender.state == .on)
+        syncControls()
+    }
+
+    @objc private func animationsToggled(_ sender: NSButton) {
+        AppController.shared.setAnimationsDisabledFromSettings(sender.state == .on)
+        syncControls()
+    }
+
+    @objc private func floatingOnTopToggled(_ sender: NSButton) {
+        AppController.shared.setFloatingOnTopEnabledFromSettings(sender.state == .on)
         syncControls()
     }
 
     @objc private func keepAfterQuitToggled(_ sender: NSButton) {
-        AppController.shared.setInstantMinimizeKeepAfterQuitFromSettings(sender.state == .on)
+        AppController.shared.setKeepDockPatchAfterQuitFromSettings(sender.state == .on)
     }
 
     @objc private func openSIPInstructions() {
@@ -100,21 +123,26 @@ final class ExperimentalPreferencesViewController: NSViewController {
 
     @objc private func syncControls() {
         let controller = AppController.shared.instantMinimizeController
-        instantMinimizeCheckbox?.state = controller.isEnabled ? .on : .off
-        keepAfterQuitCheckbox?.state = ExperimentalPreferencesStore.loadInstantMinimizeKeepAfterQuit() ? .on : .off
-        keepAfterQuitCheckbox?.isEnabled = controller.isEnabled
-        if controller.hasError {
-            instantMinimizeStatus?.update(title: "Needs attention", symbol: "exclamationmark.triangle.fill", color: .systemRed)
-        } else if controller.isActive {
-            instantMinimizeStatus?.update(title: "Active", symbol: "checkmark.circle.fill", color: .systemGreen)
-        } else if controller.isEnabled {
-            instantMinimizeStatus?.update(title: "Enabling", symbol: "hourglass", color: .controlAccentColor)
-        } else {
-            instantMinimizeStatus?.update(title: "Off", symbol: "circle", color: .secondaryLabelColor)
+        patchDockCheckbox?.state = controller.isEnabled ? .on : .off
+        animationsCheckbox?.state = ExperimentalPreferencesStore.loadAnimationsDisabled() ? .on : .off
+        floatingOnTopCheckbox?.state = ExperimentalPreferencesStore.loadFloatingOnTopEnabled() ? .on : .off
+        keepAfterQuitCheckbox?.state = ExperimentalPreferencesStore.loadKeepDockPatchAfterQuit() ? .on : .off
+        for option in [animationsCheckbox, floatingOnTopCheckbox, keepAfterQuitCheckbox] {
+            option?.isEnabled = controller.isEnabled
         }
-        instantMinimizeStatusDetail?.stringValue = controller.status
-        instantMinimizeStatusDetail?.isHidden = !controller.hasError && (!controller.isEnabled || controller.isActive)
-        instantMinimizeStatusDetail?.textColor = controller.hasError ? .labelColor : .secondaryLabelColor
+        notAnswering?.isHidden = !controller.isActive || controller.takesCommands
+        if controller.hasError {
+            patchStatus?.update(title: "Needs attention", symbol: "exclamationmark.triangle.fill", color: .systemRed)
+        } else if controller.isActive {
+            patchStatus?.update(title: "Active", symbol: "checkmark.circle.fill", color: .systemGreen)
+        } else if controller.isEnabled {
+            patchStatus?.update(title: "Enabling", symbol: "hourglass", color: .controlAccentColor)
+        } else {
+            patchStatus?.update(title: "Off", symbol: "circle", color: .secondaryLabelColor)
+        }
+        patchStatusDetail?.stringValue = controller.status
+        patchStatusDetail?.isHidden = !controller.hasError && (!controller.isEnabled || controller.isActive)
+        patchStatusDetail?.textColor = controller.hasError ? .labelColor : .secondaryLabelColor
         // The status detail comes and goes with the feature's state.
         fitPreferredContentSizeToContent()
     }

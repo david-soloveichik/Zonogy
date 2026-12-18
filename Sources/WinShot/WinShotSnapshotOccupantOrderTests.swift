@@ -64,15 +64,22 @@ enum WinShotSnapshotOccupantOrderTests {
               "a larger layout should preserve the saved zone count and remove an unsaved floating occupant")
 
         // A restore focuses the window that was active at capture when it restores that window.
-        func active(recorded: Int?, tiled: [Int], floating: Int?, recency: [Int] = [30, 20, 10, 99]) -> Int? {
+        func active(recorded: Int?, tiled: [Int], floating: Int?, floatingFirst: Bool = false,
+                    recency: [Int] = [30, 20, 10, 99]) -> Int? {
             WinShotRestorePlan.activeWindowId(
                 recorded: recorded,
                 restoredTiledWindowIds: tiled,
                 restoredFloatingWindowId: floating,
+                floatingFirst: floatingFirst,
                 windowIdsByRecency: recency
             )
         }
         check(active(recorded: 10, tiled: [10, 20], floating: 99) == 10, "the recorded tiled window is focused")
+        // While tiled windows can cover the floating window, a restored floating window comes first.
+        check(active(recorded: 10, tiled: [10, 20], floating: 99, floatingFirst: true) == 99,
+              "a floating window tiles can cover is focused instead of the recorded tiled window")
+        check(active(recorded: 10, tiled: [10, 20], floating: nil, floatingFirst: true) == 10,
+              "without a floating window, the recorded tiled window is focused")
         check(active(recorded: 99, tiled: [10, 20], floating: 99) == 99, "the recorded floating window is focused")
         // With none recorded, or one the restore leaves out (closed, or in full screen), the floating
         // window is focused, or else the most recently used restored tiled window.

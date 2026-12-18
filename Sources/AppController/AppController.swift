@@ -13,6 +13,14 @@ class AppController: NSObject,
     FullScreenTrackerDelegate, ExternalZoneDropInterceptorHost
 {
     internal let instantMinimizeController = InstantMinimizeController()
+    /// Window numbers lowered for "Keep floating windows above tiled windows" (see AppController+TilingLayer).
+    internal var tilingLayerLoweredWindowIds = Set<Int>()
+    /// Window numbers whose lowering or restoring Dock got but did not confirm, so at either level.
+    internal var tilingLayerUnconfirmedWindowIds = Set<Int>()
+    /// Whether the next pass also returns every other managed window to the normal sub-level.
+    internal var tilingLayerNeedsNormalization = true
+    /// While set, indicator refreshes leave the tiling layer alone (a WinShot restore in progress).
+    internal var isTilingLayerDeferred = false
     enum SuppressedEvent: String {
         case miniaturized
         case deminiaturized
@@ -605,6 +613,8 @@ class AppController: NSObject,
     }
 
     @objc private func handleApplicationWillTerminate() {
+        // Before the Dock patch may go away with its command server.
+        shutdownTilingLayer()
         shutdownInstantMinimize()
         LogFile.drain()
     }

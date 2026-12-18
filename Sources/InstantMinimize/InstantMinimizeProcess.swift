@@ -61,6 +61,8 @@ extension InstantMinimizeController.Environment {
             },
             inject: InstantMinimizeProcess.run,
             restart: { $0.restart() },
+            patchAnswers: { DockCommandSocket.isAvailable },
+            setAnimationsDisabled: DockCommandSocket.setAnimationsDisabled,
             schedule: { delay, callback in
                 let item = DispatchWorkItem(block: callback)
                 DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
@@ -86,16 +88,16 @@ private enum InstantMinimizeProcess {
 
     static func prerequisiteFailure() -> String? {
         #if !arch(arm64)
-        return "Instant minimize requires an Apple Silicon Mac."
+        return "Patching Dock requires an Apple Silicon Mac."
         #else
         guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 27 else {
-            return "Instant minimize currently supports macOS 27 only."
+            return "Patching Dock currently supports macOS 27 only."
         }
         for name in [helperName, "loader", "payload.dylib", "lldb_inject.py"] {
             let path = directory.appendingPathComponent(name).path
             guard FileManager.default.isReadableFile(atPath: path),
                   ![helperName, "loader"].contains(name) || FileManager.default.isExecutableFile(atPath: path) else {
-                return "This build does not contain the instant minimize tools."
+                return "This build does not contain the Dock patch tools."
             }
         }
         return nil

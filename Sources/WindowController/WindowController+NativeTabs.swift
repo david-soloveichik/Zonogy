@@ -480,5 +480,6 @@ extension WindowController {
         // Refresh the cached frame from the new backing so a later tab-close rebind matches where
         // the window actually sits, even before the next move/resize notification arrives.
         recordCachedFrame(for: managed)
+        delegate?.windowDidReplaceNativeTabBacking(windowId: managed.windowId)
     }
 }

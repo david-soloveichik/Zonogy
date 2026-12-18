@@ -144,7 +144,7 @@ See [SPECIFICATION-WAKE.md](SPECIFICATION-WAKE.md).
 
 ---
 
-## Instant Minimize (Experimental)
+## Patching Dock (Experimental)
 
 | Timer | Duration | Mechanism | File | Purpose |
 |-------|----------|-----------|------|---------|
@@ -153,6 +153,8 @@ See [SPECIFICATION-WAKE.md](SPECIFICATION-WAKE.md).
 | **Native injection verification** | 20ms, up to 10s | Bounded `usleep` loop | `Native/InstantMinimize/loader.m` | Waits for the remote worker's verified result, rather than treating thread creation as success. |
 | **Debugger expression deadline** | 10s per expression, 1s per-thread timeout | LLDB expression options | `Native/InstantMinimize/lldb_inject.py` | Bounds payload loading and verification when the native loader's boot argument is absent. |
 | **Immediate Dock exit guard** | 5s after activation | Elapsed-time check on process exit | `InstantMinimizeController.swift` | An exit during injection or within five seconds of activation stops further attempts, preventing repeated patch-induced crashes. Resuming a surviving patch after a Zonogy crash preserves the original activation time. |
+| **Dock command timeout** | 200ms per send and per reply | Socket `SO_SNDTIMEO`/`SO_RCVTIMEO` | `DockCommandSocket.swift` | Bounds how long Zonogy's main thread waits on Dock's command server. For "Keep floating windows above tiled windows", a pass stops at the first command without a definite answer (so it waits once at most) and sends it again on the next; a window whose lowering went unconfirmed is restored later like a lowered one. The last pass, when the option, the patch, or Zonogy stops, goes on past unanswered commands. An animation change without a definite answer restarts Dock, like a failed activation. |
+| **Dock command server timeouts** | 1s per read or write; 100ms back-off | Socket timeouts; `usleep` after a failed `accept` | `Native/InstantMinimize/dock_commands.m` | A client that never sends, or stops reading, cannot stall Dock's single server thread; a persistent accept error cannot spin it. |
 
 ---
 

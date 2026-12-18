@@ -82,7 +82,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 - **UnderCovers mode** — reveal the desktop and unmanaged windows.
 - **Keyboard Zone Navigation** — the geometric arrangement of zones makes navigation of zones and windows unambiguous via keyboard.
 - **Restores straight into zones** — macOS has no API to place a window before it unminimizes, so with most window managers a restored window first appears in its old spot and then jumps into place. Zonogy instead moves the window into the destination zone before it appears whenever you reopen it through Zonogy (the Launcher, CmdTab, or a Dock click, which DockMenus intercepts) or from its app's notification banner or alert.
-- **Instant minimize (experimental)** — disable minimize and restore animations across all apps. Enable in Preferences > Experimental. Requires Apple Silicon, macOS 27, and partially disabled SIP.
+- **Patch Dock (experimental)** — disable minimize and restore animations across all apps, and keep floating windows above tiled windows. Enable in Preferences > Experimental. Requires Apple Silicon, macOS 27, and partially disabled SIP.
 
 ## Mouse Controls
 

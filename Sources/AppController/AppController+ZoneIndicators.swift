@@ -106,6 +106,8 @@ extension AppController {
     }
 
     internal func refreshIndicators() {
+        // Every change of zone occupancy ends here, so the tiling layer follows it too.
+        reconcileTilingLayer()
         refreshZoneIndicators()
         placeholderCoordinator.setTargetedZone(targetedZoneKey)
         // The Launcher anchors to the targeted zone while open, so that zone's placeholder

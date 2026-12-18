@@ -65,7 +65,7 @@ extension AppController {
     /// unplaced until then. Otherwise recovery could put a displaced window back over its
     /// replacement, undo a WinShot restore, place a hidden application's window where it can't be
     /// seen, or place a window that's leaving full screen after a display disconnects.
-    private func isAwaitingMinimization(_ window: ManagedWindow) -> Bool {
+    internal func isAwaitingMinimization(_ window: ManagedWindow) -> Bool {
         deferredMinimizationCoordinator.isPending(windowId: window.windowId)
             || pendingMinimizeVerifications[window.windowId] != nil
             || windowsAwaitingRestoreMinimize.contains(window.windowId)

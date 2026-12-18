@@ -14,6 +14,13 @@ extension AppController {
 
         let snapshot = storedSnapshot.retargeted(to: screenId, layoutBounds: context.zoneController.layoutBounds)
         beginWinShotRestore(storedSnapshot, on: screenId)
+        // Tiled windows leave and rejoin zones below: the tiling layer catches up once, at the end,
+        // rather than returning them to the normal layer and lowering them again in between.
+        isTilingLayerDeferred = true
+        defer {
+            isTilingLayerDeferred = false
+            reconcileTilingLayer()
+        }
 
         // Step 1: Identify the display's current tiled and floating windows.
         // Step 2: Keep the snapshot assignments that fit the current layout.
@@ -23,6 +30,10 @@ extension AppController {
             maxZoneCount: context.zoneController.layoutStyle.maxZoneCount,
             currentWindowIds: currentWindowIdsForRestore(on: screenId)
         )
+        // Recovery can run before activation, for example right after a full-screen exit: keep it
+        // from placing the windows to minimize back into the restored layout. Marked before any zone
+        // changes, which can refresh the tiling layer: a removed tile stays lowered until minimized.
+        windowsAwaitingRestoreMinimize.formUnion(plan.removedWindowIds)
 
         // Step 4: Restore the zone configuration.
         restoreZoneConfiguration(snapshot: snapshot, zoneCount: plan.zoneCount, context: context)
@@ -37,6 +48,7 @@ extension AppController {
             recorded: snapshot.activeWindowId,
             restoredTiledWindowIds: windows.tiled.map { $0.window.windowId },
             restoredFloatingWindowId: windows.floating?.window.windowId,
+            floatingFirst: !keepsTiledWindowsBelow,
             windowIdsByRecency: windowController.allWindowsOrderedByRecency().map(\.windowId)
         )
 
@@ -55,26 +67,26 @@ extension AppController {
         for windowId in removedWindowIds {
             removeWindowFromAllZones(windowId: windowId, reason: "winshot-restore", retarget: false)
         }
-        // Recovery can run before activation, for example right after a full-screen exit.
-        // Keep it from placing these windows back into the restored layout.
-        windowsAwaitingRestoreMinimize.formUnion(removedWindowIds)
 
         // Step 10: Sync and refresh now that tiled occupancy is final.
         syncWindowsToZones()
         refreshIndicators()
 
-        // Step 11: FLOATING ZONE ASSIGNMENT - Assign and position the floating window.
+        // Step 11: FLOATING ZONE ASSIGNMENT - Assign and position the floating window, without
+        // activating it: Step 12 activates the active window, which it may be. Activating it here
+        // too would make minimization wait for an extra raise. It is protected only when it is the
+        // one to focus, so that protection does not take focus from a tiled one.
         if let (floating, frame) = windows.floating {
-            // If this is the active window, Step 12 activates it. Activating it here too
-            // would make minimization wait for an extra raise.
             assignWindowToFloatingZone(
                 floating,
                 on: screenId,
                 placement: frame.map { .frame($0) } ?? .standard,
-                activate: floating.windowId != activeWindowId,
+                activate: false,
                 reason: "winshot-restore"
             )
-            scheduleFloatingZoneProtection(windowId: floating.windowId)
+            if floating.windowId == activeWindowId {
+                scheduleFloatingZoneProtection(windowId: floating.windowId)
+            }
         }
 
         snapshot.logDebugDetails(context: "restoring")
@@ -303,6 +315,8 @@ extension AppController {
         // Assignment can trigger ActiveFit. Wait for the layout to settle before revealing.
         scheduleActiveFitSuppression(windowIds: tiled.map { $0.window.windowId })
         for item in tiled {
+            // A window displaced just before the restore may still have its minimization queued.
+            cancelPendingMinimization(windowId: item.window.windowId)
             context.zoneController.assignWindow(windowId: item.window.windowId, toZoneIndex: item.zoneIndex)
             setManagedWindow(item.window, screenId: context.descriptor.displayId, zoneIndex: item.zoneIndex)
         }

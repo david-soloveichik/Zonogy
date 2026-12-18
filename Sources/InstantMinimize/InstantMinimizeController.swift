@@ -1,4 +1,6 @@
-/// Owns the optional Dock patch's lifecycle, crash recovery, verification, and quit cleanup.
+/// Owns the optional Dock patch's lifecycle, crash recovery, verification, and quit cleanup, and keeps its
+/// animation change in line with the setting. The patch is "Patch Dock" in Preferences; it is named after
+/// its first feature, instant minimize.
 import Foundation
 
 final class InstantMinimizeController {
@@ -12,15 +14,22 @@ final class InstantMinimizeController {
         var watchExit: (InstantMinimizeDock, @escaping () -> Void) -> Cancel
         var inject: (InstantMinimizeDock, Bool, @escaping (InstantMinimizeResult) -> Void) -> Cancel
         var restart: (InstantMinimizeDock) -> String?
+        var patchAnswers: () -> Bool
+        var setAnimationsDisabled: (Bool) -> DockCommandSocket.Outcome
         var schedule: (TimeInterval, @escaping () -> Void) -> Cancel
         var now: () -> TimeInterval
     }
 
     private let environment: Environment
     private(set) var isEnabled = false
+    /// The "Disable minimize and restore animations system-wide" setting, which an active patch follows.
+    private(set) var animationsDisabled = true
     private(set) var status = "Off."
     private(set) var hasError = false
     var isActive: Bool { activatedAt != nil }
+    /// Whether the active patch takes this version's commands: always one this Zonogy loaded, and a
+    /// resumed one if it answered then. One kept from an earlier version may not.
+    var takesCommands: Bool { isActive && patchTakesCommands }
     var onChange: (() -> Void)?
 
     private var generation = 0
@@ -28,6 +37,7 @@ final class InstantMinimizeController {
     private var needsCleanup = false
     private var isInjecting = false
     private var activatedAt: TimeInterval?
+    private var patchTakesCommands = false
     private var cancelExit: Cancel?
     private var cancelInjection: Cancel?
     private var cancelRetry: Cancel?
@@ -44,7 +54,9 @@ final class InstantMinimizeController {
             watchDock(activation.dock)
             needsCleanup = true
             activatedAt = activation.verifiedAt
-            Logger.debug("InstantMinimize: resumed the previously verified Dock patch")
+            patchTakesCommands = environment.patchAnswers()
+            Logger.debug("InstantMinimize: resumed the previously verified Dock patch (takes commands: \(patchTakesCommands))")
+            guard applyAnimationSetting() else { return }
             update("Active.")
             return
         }
@@ -57,7 +69,7 @@ final class InstantMinimizeController {
         isEnabled = enabled
         stopWork()
         if let error = restoreDock() {
-            update("Could not restore animations: \(error)", error: true)
+            update("Could not restart Dock: \(error)", error: true)
             return
         }
         guard enabled else {
@@ -69,6 +81,14 @@ final class InstantMinimizeController {
             return
         }
         findDock(attemptsRemaining: 8)
+    }
+
+    func setAnimationsDisabled(_ disabled: Bool) {
+        guard disabled != animationsDisabled else { return }
+        animationsDisabled = disabled
+        if isActive {
+            applyAnimationSetting()
+        }
     }
 
     /// Synchronous cancellation and SIGTERM delivery; no async work is left to run after quitting.
@@ -133,6 +153,8 @@ final class InstantMinimizeController {
                 self.environment.saveActivation(.init(dock: candidate, verifiedAt: verifiedAt))
                 self.needsCleanup = true
                 self.activatedAt = verifiedAt
+                self.patchTakesCommands = true
+                guard self.applyAnimationSetting() else { return }
                 self.update("Active.")
             case .permissionDenied where !authorized:
                 self.inject(candidate, authorized: true)
@@ -140,6 +162,22 @@ final class InstantMinimizeController {
                 self.fail(result.failureDescription)
             }
         }
+    }
+
+    /// A patch that takes no commands is one kept from an earlier version: it stays as it is, and
+    /// Preferences says it does not answer. Otherwise a change Dock did not confirm may be half made,
+    /// or the setting was not applied, so Dock restarts, as for a failed activation.
+    @discardableResult
+    private func applyAnimationSetting() -> Bool {
+        guard patchTakesCommands else {
+            Logger.debug("InstantMinimize: the resumed Dock patch takes no commands")
+            return true
+        }
+        guard environment.setAnimationsDisabled(animationsDisabled) == .applied else {
+            fail("Dock did not confirm the change to its animations.")
+            return false
+        }
+        return true
     }
 
     private func dockExited() {

@@ -630,6 +630,8 @@ protocol WindowControllerDelegate: AnyObject {
     /// Called after a placed native-tab source window is removed because its backing was adopted
     /// by another placed same-process managed window.
     func windowController(_ controller: WindowController, didCollapseNativeTabSourceWindow sourceWindowId: Int, into destinationWindowId: Int)
+    /// Called after a managed window takes over another native tab's window (its CGWindowID changes).
+    func windowDidReplaceNativeTabBacking(windowId: Int)
     func windowDidResize(windowId: Int)
     func windowElementDidCreate(element: AXUIElement, pid: pid_t)
     func windowElementDidMove(element: AXUIElement, pid: pid_t)
