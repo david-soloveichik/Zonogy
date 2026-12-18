@@ -34,6 +34,7 @@ protocol FloatingZoneCoordinatorHost: AnyObject {
     func addZone(on screenId: CGDirectDisplayID, side: ZoneSide?, forDrop: Bool) -> Zone?
     func addZoneIndicatorHitAreas() -> [AddZonePillKey: CGRect]
     func refreshIndicators()
+    func requestSync()
     func updateFloatingIndicatorHighlight(screenId: CGDirectDisplayID?)
     func activeScreenId() -> CGDirectDisplayID
     func detectScreenId(for window: ManagedWindow) -> CGDirectDisplayID?
@@ -437,6 +438,9 @@ final class FloatingZoneCoordinator {
                     disposition: .reassign
                 )
             }
+            // Zone creation synced before the window arrived. Sync again, as other drops do, so the
+            // new tile joins the tiled windows' layer and counts as occupied.
+            host.requestSync()
             return
         }
 

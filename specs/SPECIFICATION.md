@@ -275,6 +275,8 @@ When a new tiling zone is created on a display, promote the floating-zone occupa
 
 If an empty-zone placeholder is activated and that tiling zone's frame overlaps the floating-zone occupant (on the same display), promote the floating window into that tiling zone.
 
+With "Keep floating zone windows always on top" on, none of these promotions happen. The user can still move the floating window into a tiling zone, for example by dragging it into an empty zone or onto an add-zone indicator.
+
 ### Resizing Zones
 
 #### Resizing Empty or Occupied Zones (via zone resize bars)
@@ -505,6 +507,8 @@ For more about the patch, including what happens when Dock restarts or does not 
 With "Keep floating zone windows always on top" on, the window in each floating zone stays above tiled windows. macOS stacks windows by layer first (normal windows, floating panels, menus, and so on), and then by sub-layer within each layer. Zonogy keeps tiled windows in the normal layer but moves them to a lower sub-layer, as [yabai](https://github.com/asmvik/yabai) does for its tiled windows. The floating window is therefore no longer minimized for being covered (see **Automatic minimization of floating zone occupant**). (Note: raising the floating window to a higher layer instead would work less well: its own sheets would open behind it.)
 
 Windows that Zonogy doesn't manage, such as dialogs, stay above tiled windows. A tiled window's sheets share its lower sub-layer, so a floating window that overlaps them covers them.
+
+The floating window also no longer moves into a tiling zone because it overlaps one (see **Promotion to tiling zone**).
 
 Turning the sub-option off, or quitting Zonogy, returns tiled windows to the normal sub-layer.
 
