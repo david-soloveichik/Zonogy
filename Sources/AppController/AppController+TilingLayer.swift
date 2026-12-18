@@ -1,6 +1,6 @@
-/// Keeps tiled windows and placeholders in a lower window sub-level while "Keep floating windows above
-/// tiled windows" is on, so that floating windows stay above tiled windows whatever brings those
-/// forward (see **Floating windows above tiled windows** in SPECIFICATION.md). Only Dock may change
+/// Keeps tiled windows and placeholders in a lower window sub-level while "Keep floating zone windows
+/// always on top" is on, so that floating windows stay above tiled windows whatever brings those
+/// forward (see **Floating zone windows always on top** in SPECIFICATION.md). Only Dock may change
 /// another application's sub-level, so the Dock patch's command server makes the changes.
 import Foundation
 

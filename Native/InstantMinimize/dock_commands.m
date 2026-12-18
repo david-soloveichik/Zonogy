@@ -1,6 +1,6 @@
 // Serves Zonogy's commands from inside Dock. Dock's window-server connection is the only one allowed to
 // change another application's window sub-level, which keeps floating windows above tiled windows (see
-// "Floating windows above tiled windows" in SPECIFICATION.md); the animation change (payload.m) is
+// "Floating zone windows always on top" in SPECIFICATION.md); the animation change (payload.m) is
 // turned on and off here too.
 //
 // A Unix socket in the user's temporary folder, owner-only; one command per connection, one line each:

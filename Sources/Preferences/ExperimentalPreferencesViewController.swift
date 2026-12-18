@@ -17,11 +17,11 @@ final class ExperimentalPreferencesViewController: NSViewController {
 
         let checkbox = NSButton(checkboxWithTitle: "Patch Dock", target: self, action: #selector(patchDockToggled(_:)))
         patchDockCheckbox = checkbox
-        let description = makeHint("Turning this off restarts Dock.")
+        let description = makeHint("Turning this off restarts Dock, which unminimizes all windows.")
         let animations = NSButton(checkboxWithTitle: "Disable minimize and restore animations system-wide",
                                   target: self, action: #selector(animationsToggled(_:)))
         animationsCheckbox = animations
-        let floatingOnTop = NSButton(checkboxWithTitle: "Keep floating windows above tiled windows",
+        let floatingOnTop = NSButton(checkboxWithTitle: "Keep floating zone windows always on top",
                                      target: self, action: #selector(floatingOnTopToggled(_:)))
         floatingOnTopCheckbox = floatingOnTop
         let keepAfterQuit = NSButton(checkboxWithTitle: "Keep Dock patched after quitting (until Dock restarts)",

@@ -1,4 +1,4 @@
-/// Which windows may sit in the lower window sub-level for "Keep floating windows above tiled windows",
+/// Which windows may sit in the lower window sub-level for "Keep floating zone windows always on top",
 /// as far as Dock's answers tell, and so which commands a pass sends (AppController+TilingLayer sends
 /// them). Pure bookkeeping, so its transitions can be tested.
 struct TilingLayerLedger {

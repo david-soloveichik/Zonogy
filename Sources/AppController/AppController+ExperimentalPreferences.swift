@@ -37,7 +37,7 @@ extension AppController {
 
     internal func setFloatingOnTopEnabledFromSettings(_ enabled: Bool) {
         ExperimentalPreferencesStore.saveFloatingOnTopEnabled(enabled)
-        Logger.debug("Experimental: keep floating windows above tiled windows=\(enabled)")
+        Logger.debug("Experimental: keep floating zone windows always on top=\(enabled)")
         if enabled {
             reconcileTilingLayer()
         } else {

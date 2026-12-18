@@ -13,7 +13,7 @@ class AppController: NSObject,
     FullScreenTrackerDelegate, ExternalZoneDropInterceptorHost
 {
     internal let instantMinimizeController = InstantMinimizeController()
-    /// Which windows may be lowered for "Keep floating windows above tiled windows" (see AppController+TilingLayer).
+    /// Which windows may be lowered for "Keep floating zone windows always on top" (see AppController+TilingLayer).
     internal var tilingLayerLedger = TilingLayerLedger()
     /// While set, indicator refreshes leave the tiling layer alone (a WinShot restore in progress).
     internal var isTilingLayerDeferred = false

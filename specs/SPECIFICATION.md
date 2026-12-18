@@ -263,7 +263,7 @@ Placing another window into the floating zone minimizes the previous occupant, e
 
 #### Automatic minimization of floating zone occupant
 
-The floating zone occupant is minimized when it becomes *occluded* by an occupied tiling zone (on the same display). (With **Floating windows above tiled windows** on, tiled windows don't occlude it.) For this rule, test overlap against the tiling zone's frame, not the tiling window's current frame. This means temporary tiling-window geometry changes outside the zone frame (for example, ActiveFit reveal mode) do not increase the floating window's measured occlusion. Ignore tiny overlaps (e.g., window shadows) when computing occlusion.
+The floating zone occupant is minimized when it becomes *occluded* by an occupied tiling zone (on the same display). (With "Keep floating zone windows always on top" on, tiled windows don't occlude it.) For this rule, test overlap against the tiling zone's frame, not the tiling window's current frame. This means temporary tiling-window geometry changes outside the zone frame (for example, ActiveFit reveal mode) do not increase the floating window's measured occlusion. Ignore tiny overlaps (e.g., window shadows) when computing occlusion.
 
 Defer this minimization while a mouse gesture is in progress: clicking a tiled window to drag it brings that window to the front, and the floating window must stay available as a drop destination for that drag.
 
@@ -489,17 +489,24 @@ Zonogy updates itself with Sparkle, the widely used update framework for Mac app
 
 ## Patching Dock (Experimental feature)
 
-Zonogy can patch the Dock process to disable minimize and restore animations across all applications, and to keep floating windows above tiled windows. The "Patch Dock" toggle in the "Experimental" Preferences tab controls the patch, and its sub-options "Disable minimize and restore animations system-wide" (on by default) and "Keep floating windows above tiled windows" (off by default) control its two uses. Each sub-option takes effect, and stops, without restarting Dock. The patch requires a compatible Apple Silicon macOS 27 configuration with System Integrity Protection (SIP) partially disabled, using the same setup as yabai. The tab links to [yabai’s SIP instructions](https://github.com/asmvik/yabai/wiki/Disabling-System-Integrity-Protection). Administrator approval is required to turn the patch on. The preferences are remembered between launches.
+Patching Dock requires partially disabling System Integrity Protection (SIP), with the same setup as yabai, on a compatible Apple Silicon Mac running macOS 27. The "Experimental" Preferences tab links to [yabai’s SIP instructions](https://github.com/asmvik/yabai/wiki/Disabling-System-Integrity-Protection).
 
-Turning the toggle off restarts the current user's Dock to remove the patch, as does quitting Zonogy unless the "Keep Dock patched after quitting (until Dock restarts)" sub-option (off by default) is on. Relaunching to install an update keeps an active patch whatever that sub-option says: the relaunched Zonogy resumes it, and a Dock restart would unminimize every window. Dock restarts during use reapply the patch. (If a failed activation may have changed Dock, or Dock doesn't confirm a change to its animations, Zonogy restarts Dock to prevent incomplete patching; automatic attempts stop after a failure to avoid a restart loop.) Toggle the patch off and on to retry.
+By patching the Dock process, Zonogy offers two features, each a sub-option of "Patch Dock" in the "Experimental" Preferences tab:
 
-Quitting with that sub-option on, like a Zonogy crash, leaves the patch in place, with animations as they were, until Dock next restarts. On relaunch, Zonogy recognizes a previous patch if the same Dock process is still running, and restores the enabled checkbox and "Active" status without patching Dock again. A patch kept from an earlier version may not answer Zonogy's requests; the tab says so until the patch is turned off and on.
+- "Disable minimize and restore animations system-wide": windows minimize and restore instantly in every application.
+- "Keep floating zone windows always on top": a tiled window stays below the floating window, even when clicked (see **Floating zone windows always on top**).
 
-### Floating windows above tiled windows
+Patching is off by default. Turning on "Patch Dock" asks for administrator approval and then loads the patch into Dock. Currently, only a Dock restart removes the patch, so turning "Patch Dock" off restarts Dock. Quitting Zonogy restarts the Dock and removes the patch, unless "Keep Dock patched after quitting (until Dock restarts)" is on. (Quitting to install an update always keeps the patch, because a Dock restart would unminimize every window.)
 
-The "Keep floating windows above tiled windows" sub-option uses the Dock patch to make each floating zone a true floating window: Zonogy keeps every window in a tiling zone, and every placeholder, in a lower stacking layer (a window sub-level) than other windows. A tiled window then stays below the floating window whatever brings it forward, a click included, so the floating window isn't minimized for being covered (see **Automatic minimization of floating zone occupant**). (An application that raises its own window's level can still put it above.) Windows that Zonogy doesn't manage, such as dialogs, also stay above tiled windows, while a tiled window's sheets stay with it, under a floating window that overlaps them. Placeholders share the tiled windows' layer so that a tiled window extending into an empty zone (ActiveFit, Sticky Resize) still covers that zone's placeholder.
+For more about the patch, including what happens when Dock restarts or does not respond as expected, see its [README](../Native/InstantMinimize/README.md).
 
-Only Dock may change another application's stacking layer, so the patch makes each change at Zonogy's request. The sub-option works only while the patch is active. Turning the sub-option or the patch off, or quitting Zonogy, returns the windows to the normal layer. After a crash, the next launch with the sub-option on returns every other managed window to the normal layer.
+### Floating zone windows always on top
+
+With "Keep floating zone windows always on top" on, the window in each floating zone stays above tiled windows. macOS stacks windows by layer first (normal windows, floating panels, menus, and so on), and then by sub-layer within each layer. Zonogy keeps tiled windows in the normal layer but moves them to a lower sub-layer, as [yabai](https://github.com/asmvik/yabai) does for its tiled windows. The floating window is therefore no longer minimized for being covered (see **Automatic minimization of floating zone occupant**). (Note: raising the floating window to a higher layer instead would work less well: its own sheets would open behind it.)
+
+Windows that Zonogy doesn't manage, such as dialogs, stay above tiled windows. A tiled window's sheets share its lower sub-layer, so a floating window that overlaps them covers them.
+
+Turning the sub-option off, or quitting Zonogy, returns tiled windows to the normal sub-layer.
 
 ## Developer Tools
 
