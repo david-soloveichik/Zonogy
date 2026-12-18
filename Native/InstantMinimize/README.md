@@ -25,16 +25,26 @@ Diagnostics appear in the macOS unified log under `com.dsemeas.zonogy`. Payload 
 
 ## How the patch works
 
-Loading `payload.dylib` finds the instructions and methods that set animation durations in Dock's memory, and keeps what Dock has there; it changes only the Space lifetime below. Zonogy then turns the change below on and off through the payload's command server; turning it off puts Dock's own instructions and methods back. Dock's other threads are suspended while an instruction changes, since its page is briefly not executable.
+The payload runs inside Dock and does two things for Zonogy: it turns minimize and restore animations off, and it keeps floating windows above tiled windows. Both have to happen inside Dock: animation durations are part of Dock's own code, and only Dock may change how another application's windows stack. Zonogy asks for each change (on/off) through the payload's command server (see **Commands** below).
 
-Dock uses different animation paths depending on “Minimize windows into application icon”:
+### Turning animations off and on
+
+The payload turns animations off by setting their durations to zero, and back on by restoring Dock's original code. Dock uses different animation paths depending on “Minimize windows into application icon”:
 
 - **Enabled:** The payload finds the ARM64 instructions that select the Genie, Scale, and Suck effect durations and replaces them with instructions that set the duration to zero. It patches both minimize and restore.
 - **Disabled:** The payload overrides `-[DockBar effectDur]` to return zero, covering windows that minimize into separate Dock thumbnails.
 
+Each change is made on a copy of the affected code page, which then replaces the original in one step, so Dock keeps running normally throughout.
+
 From load, the payload also wraps `-[Spaces prepareWindowForMinMax:duration:]`, keeping Dock’s temporary minimize/restore Space alive for at least 0.25 seconds. Without this minimum, quitting an application with a minimized window and relaunching it can leave that window inaccessible: macOS treats it as being in another (hidden) Space. The minimum changes nothing while Dock's own durations apply, so the wrapper stays in even while animations run.
 
-`dock_commands.m`, linked into the same payload, serves Zonogy's commands over a socket in the user's temporary folder: its ping reply carries a version, so that Zonogy can tell it from a server kept from an earlier version; it turns the change above on and off; and from inside Dock it can change another application's window sub-level, which keeps floating windows above tiled windows (see **Floating windows above tiled windows** in SPECIFICATION.md). The payload's verification requires the server, since Zonogy makes every change through it. Any process running as the same user can send these commands; they are limited to turning the animation change on and off and to moving a window between the normal and the lower layer.
+### Keeping floating windows above tiled windows
+
+Within its window level, each window has a sub-level, and windows in a lower sub-level always stay below the others. Zonogy has the payload put every tiled window and every placeholder in a lower sub-level (-20, set with `SLSSetWindowSubLevel` on Dock's own window-server connection). A tiled window then stays below the floating window whatever brings it forward, a click included. When the option or the patch goes off, or Zonogy quits, Zonogy has the payload return those windows to the normal sub-level. See **Floating windows above tiled windows** in SPECIFICATION.md.
+
+### Commands
+
+`dock_commands.m`, linked into the same payload, serves Zonogy's commands over a socket in the user's temporary folder. Its ping reply carries a version, so that Zonogy can tell it from a server kept from an earlier version. The payload's verification requires the server, since Zonogy makes every change through it. Any process running as the same user can send these commands. They are limited to turning animations off and on, and to moving a window between the normal and the lower sub-level.
 
 ## Development checks
 

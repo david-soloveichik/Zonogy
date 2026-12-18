@@ -4,9 +4,12 @@
 // minimize/unminimize durations, and the methods that go with them, and installs only a guard on
 // the lifetime of Dock's minimize/restore Space. Zonogy then zeroes those durations, or puts them
 // back, through its command server (dock_commands.m), preserving Dock's control flow either way.
+//
+// Built by scripts/build-instant-minimize.sh, not by swift build (see README.md in this folder).
 
 #import <Cocoa/Cocoa.h>
 #import <mach/mach.h>
+#import <mach/mach_vm.h>
 #import <mach-o/dyld.h>
 #import <mach-o/loader.h>
 #import <objc/runtime.h>
@@ -235,12 +238,6 @@ static inline uint64_t page_start(uint64_t addr) {
     return addr & ~(uint64_t)(vm_page_size - 1);
 }
 
-// Write instruction and invalidate its instruction cache.
-static void write_instruction(uint64_t addr, uint32_t instruction) {
-    *(volatile uint32_t *)addr = instruction;
-    sys_icache_invalidate((void *)(uintptr_t)addr, sizeof(uint32_t));
-}
-
 // ============================================================================
 #pragma mark - Finding the Sites
 // ============================================================================
@@ -394,45 +391,50 @@ static InstantminiStatus verify_locked(void) {
     return INSTANTMINI_SUCCESS;
 }
 
-// Writes every site's word for the given state. A page is writable but not executable while it
-// changes, so Dock's threads, as listed when the write starts, stay suspended until every site is
-// written and its page is executable again, for the microseconds that takes. (A thread that ends
-// meanwhile cannot be suspended, and needs not be.) Nothing in between may take a lock that a
-// suspended thread could hold, so there is no logging or allocation there.
-static BOOL write_sites(BOOL on) {
-    thread_act_array_t threads = NULL;
-    mach_msg_type_number_t count = 0;
-    if (task_threads(mach_task_self(), &threads, &count) != KERN_SUCCESS) {
-        log_line("Cannot list Dock's threads");
-        return NO;
-    }
-    thread_t self = mach_thread_self();
-    BOOL suspended[count];
-    for (mach_msg_type_number_t i = 0; i < count; i++) {
-        suspended[i] = threads[i] != self && thread_suspend(threads[i]) == KERN_SUCCESS;
-    }
-    kern_return_t failure = KERN_SUCCESS;
-    uint64_t failed_addr = 0;
-    for (int i = 0; i < g_site_count && failure == KERN_SUCCESS; i++) {
-        PatchSite site = g_sites[i];
-        failure = vm_protect(mach_task_self(), page_start(site.addr), vm_page_size, 0,
-                             VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY);
-        if (failure == KERN_SUCCESS) {
-            write_instruction(site.addr, on ? site.patched : site.original);
-            failure = vm_protect(mach_task_self(), page_start(site.addr), vm_page_size, 0,
-                                 VM_PROT_READ | VM_PROT_EXECUTE);
+// Builds a changed copy of one code page aside and swaps it in. The copy starts as a private alias
+// of the page, and is made writable, changed, and made executable again while nothing runs it; it is
+// then mapped over the page in one step. Dock's threads see either the old page or the new one, both
+// executable, so none has to stop. A failure before the swap leaves the page as it was, and the
+// kernel keeps the old mapping if the swap itself fails.
+static kern_return_t swap_page(uint64_t page, BOOL on) {
+    mach_port_t task = mach_task_self();
+    mach_vm_address_t alias = 0;
+    vm_prot_t current = VM_PROT_NONE, maximum = VM_PROT_NONE;
+    kern_return_t kr = mach_vm_remap(task, &alias, vm_page_size, 0, VM_FLAGS_ANYWHERE, task, page, TRUE,
+                                     &current, &maximum, VM_INHERIT_NONE);
+    if (kr != KERN_SUCCESS) return kr;
+    kr = mach_vm_protect(task, alias, vm_page_size, FALSE, VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY);
+    if (kr == KERN_SUCCESS) {
+        for (int i = 0; i < g_site_count; i++) {
+            PatchSite site = g_sites[i];
+            if (page_start(site.addr) == page) {
+                *(volatile uint32_t *)(uintptr_t)(alias + (site.addr - page)) = on ? site.patched : site.original;
+            }
         }
-        failed_addr = site.addr;
+        kr = mach_vm_protect(task, alias, vm_page_size, FALSE, VM_PROT_READ | VM_PROT_EXECUTE);
     }
-    for (mach_msg_type_number_t i = 0; i < count; i++) {
-        if (suspended[i]) thread_resume(threads[i]);
-        mach_port_deallocate(mach_task_self(), threads[i]);
+    if (kr == KERN_SUCCESS) {
+        mach_vm_address_t target = page;
+        kr = mach_vm_remap(task, &target, vm_page_size, 0, VM_FLAGS_FIXED | VM_FLAGS_OVERWRITE, task, alias,
+                           FALSE, &current, &maximum, VM_INHERIT_COPY);
+        if (kr == KERN_SUCCESS) sys_icache_invalidate((void *)(uintptr_t)page, vm_page_size);
     }
-    mach_port_deallocate(mach_task_self(), self);
-    vm_deallocate(mach_task_self(), (vm_address_t)threads, count * sizeof(threads[0]));
-    if (failure != KERN_SUCCESS) {
-        log_line("vm_protect failed @0x%llx: %d", (unsigned long long)failed_addr, failure);
-        return NO;
+    mach_vm_deallocate(task, alias, vm_page_size);
+    return kr;
+}
+
+// Writes every site's word for the given state, swapping in each code page that holds sites once.
+static BOOL write_sites(BOOL on) {
+    for (int i = 0; i < g_site_count; i++) {
+        uint64_t page = page_start(g_sites[i].addr);
+        BOOL swapped = NO;
+        for (int j = 0; j < i && !swapped; j++) swapped = page_start(g_sites[j].addr) == page;
+        if (swapped) continue;
+        kern_return_t kr = swap_page(page, on);
+        if (kr != KERN_SUCCESS) {
+            log_line("Swapping in the changed page @0x%llx failed: %d", (unsigned long long)page, kr);
+            return NO;
+        }
     }
     return YES;
 }

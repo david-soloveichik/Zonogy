@@ -24,20 +24,7 @@ enum DockCommandSocket {
         case rejected
     }
 
-    #if DEBUG
-    /// Lets a development build use a test server already loaded into Dock.
-    private static let testServerPath = ProcessInfo.processInfo.environment["ZONOGY_DOCK_SOCKET"]
-    #else
-    private static let testServerPath: String? = nil
-    #endif
-
-    /// Whether commands go to a test server rather than the Dock patch's.
-    static var usesTestServer: Bool { testServerPath != nil }
-
     private static let path: String = {
-        if let testServerPath {
-            return testServerPath
-        }
         var directory = [CChar](repeating: 0, count: Int(PATH_MAX))
         guard confstr(_CS_DARWIN_USER_TEMP_DIR, &directory, directory.count) > 0 else {
             return ""
@@ -70,8 +57,7 @@ enum DockCommandSocket {
             return .unconfirmed
         case .reply(let text):
             // "ok <error>": 0 is success.
-            let error = text.split(whereSeparator: { $0 == " " || $0 == "=" }).last.flatMap { Int32($0) }
-            return text.hasPrefix("ok") && error == 0 ? .applied : .rejected
+            return text == "ok 0" ? .applied : .rejected
         }
     }
 

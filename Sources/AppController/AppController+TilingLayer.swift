@@ -12,8 +12,7 @@ extension AppController {
     /// Whether tiled windows stay below floating windows now: the option is on, and the Dock patch is
     /// active and takes this version's commands.
     internal var keepsTiledWindowsBelow: Bool {
-        isFloatingOnTopEnabledInSettings
-            && (instantMinimizeController.takesCommands || DockCommandSocket.usesTestServer)
+        isFloatingOnTopEnabledInSettings && instantMinimizeController.takesCommands
     }
 
     /// Lowers the tiled windows and placeholders not lowered yet, and restores windows that left the
@@ -32,61 +31,51 @@ extension AppController {
 
     /// A newly loaded Dock patch may know nothing of earlier changes: lower everything again.
     internal func tilingLayerDockPatchActivated() {
-        tilingLayerLoweredWindowIds.removeAll()
-        tilingLayerUnconfirmedWindowIds.removeAll()
-        tilingLayerNeedsNormalization = true
+        tilingLayerLedger.reset()
         reconcileTilingLayer()
     }
 
     private func applyTilingLayer(enabled: Bool, finalPass: Bool = false) {
-        let lowered = enabled ? tilingLayerWindowNumbers() : []
-        var restore = tilingLayerLoweredWindowIds.union(tilingLayerUnconfirmedWindowIds).subtracting(lowered)
+        let wanted = enabled ? tilingLayerWindowNumbers() : []
         // Once per activation, every other managed window returns to the normal sub-level: a crash or
         // an earlier session may have left some lowered.
-        let normalize = enabled && tilingLayerNeedsNormalization
-        if normalize {
-            restore.formUnion(windowController.allWindows.map(\.backing.cgWindowId))
-            restore.subtract(lowered)
-        }
-        let lower = lowered.subtracting(tilingLayerLoweredWindowIds)
-        guard !restore.isEmpty || !lower.isEmpty else { return }
-
-        // A command without a definite answer stops an ordinary pass (one wait at most), and the next
-        // pass sends it again. A window whose lowering or restoring went unconfirmed may be at either
-        // level: it is restored like a lowered one, and lowered again while it should be. The final
-        // pass goes on past an unconfirmed command, since no pass follows it. A rejected command means
-        // the window has gone.
+        let normalize = enabled && tilingLayerLedger.needsNormalization
+        let (restore, lower) = tilingLayerLedger.commands(
+            lowering: wanted,
+            normalizing: normalize ? Set(windowController.allWindows.map(\.backing.cgWindowId)) : nil
+        )
+        // An ordinary pass stops at the first command without a definite answer, and the next pass sends
+        // it again (see `TilingLayerLedger`). The final pass goes on to every window, since no pass
+        // follows it.
+        var restored = 0
         for number in restore {
-            switch DockCommandSocket.setSubLevel(0, ofWindow: number) {
-            case .notSent:
-                return
-            case .unconfirmed:
-                tilingLayerLoweredWindowIds.remove(number)
-                tilingLayerUnconfirmedWindowIds.insert(number)
-                if !finalPass { return }
-            case .applied, .rejected:
-                tilingLayerLoweredWindowIds.remove(number)
-                tilingLayerUnconfirmedWindowIds.remove(number)
-            }
+            let outcome = DockCommandSocket.setSubLevel(0, ofWindow: number)
+            restored += outcome == .applied ? 1 : 0
+            let goOn = tilingLayerLedger.record(outcome, lowering: false, window: number,
+                                                stillTracked: outcome == .rejected && tilingLayerStillHas(number))
+            if !goOn && !finalPass { return }
         }
         if normalize {
-            tilingLayerNeedsNormalization = false
+            tilingLayerLedger.normalized()
         }
+        var lowered = 0
         for number in lower {
-            switch DockCommandSocket.setSubLevel(DockCommandSocket.belowSubLevel, ofWindow: number) {
-            case .notSent:
+            let outcome = DockCommandSocket.setSubLevel(DockCommandSocket.belowSubLevel, ofWindow: number)
+            lowered += outcome == .applied ? 1 : 0
+            guard tilingLayerLedger.record(outcome, lowering: true, window: number,
+                                           stillTracked: outcome == .rejected && tilingLayerStillHas(number)) else {
                 return
-            case .unconfirmed:
-                tilingLayerUnconfirmedWindowIds.insert(number)
-                return
-            case .applied:
-                tilingLayerLoweredWindowIds.insert(number)
-                tilingLayerUnconfirmedWindowIds.remove(number)
-            case .rejected:
-                tilingLayerUnconfirmedWindowIds.remove(number)
             }
         }
-        Logger.debug("Tiling layer: lowered \(lower.count) and restored \(restore.count) window(s)")
+        if !restore.isEmpty || !lower.isEmpty {
+            Logger.debug("Tiling layer: lowered \(lowered) and restored \(restored) window(s)")
+        }
+    }
+
+    /// Whether `number` is still one of Zonogy's windows or placeholders.
+    private func tilingLayerStillHas(_ number: Int) -> Bool {
+        windowController.allWindows.contains { $0.backing.cgWindowId == number }
+            || placeholderCoordinator.allActivePlaceholders().contains { $0.cgWindowId == number }
     }
 
     /// Tiled windows, and placeholders with them: a tiled window that spills over an empty zone
@@ -96,7 +85,7 @@ extension AppController {
     /// never does: its pending minimization may be only an occlusion check.
     private func tilingLayerWindowNumbers() -> Set<Int> {
         var numbers = Set(placeholderCoordinator.allActivePlaceholders().map(\.cgWindowId).filter { $0 > 0 })
-        let possiblyLowered = tilingLayerLoweredWindowIds.union(tilingLayerUnconfirmedWindowIds)
+        let possiblyLowered = tilingLayerLedger.possiblyLowered
         for window in windowController.allWindows
         where !window.isInFloatingZone && possiblyLowered.contains(window.backing.cgWindowId)
             && isAwaitingMinimization(window) {

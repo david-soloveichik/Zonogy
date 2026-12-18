@@ -8,6 +8,8 @@
 //   sub <window> <level>  -> ok <error>   (SLSSetWindowSubLevel; level 0 or -20, the only two Zonogy uses)
 //   instant <0|1>         -> ok <status>  (1 zeroes minimize and restore durations, 0 restores them;
 //                                          status as in status.h)
+//
+// Built by scripts/build-instant-minimize.sh, not by swift build (see README.md in this folder).
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
 #include <errno.h>

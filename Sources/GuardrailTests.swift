@@ -71,6 +71,7 @@ enum GuardrailTests {
         SecondsPreferenceTests.run,
         DebugPreferencesStoreTests.run,
         InstantMinimizeControllerTests.run,
+        TilingLayerLedgerTests.run,
         TimeTravelLogCaptureTests.run,
         LogLineFormatterTests.run,
         ModifierCombinationPreferencesTests.run,

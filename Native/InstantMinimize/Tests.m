@@ -21,6 +21,17 @@
 
 int dock_commands_serving(void) { return 1; }
 
+static vm_prot_t protection(uint64_t address) {
+    mach_vm_address_t region = address;
+    mach_vm_size_t size = 0;
+    vm_region_basic_info_data_64_t info;
+    mach_msg_type_number_t count = VM_REGION_BASIC_INFO_COUNT_64;
+    mach_port_t object = MACH_PORT_NULL;
+    kern_return_t kr = mach_vm_region(mach_task_self(), &region, &size, VM_REGION_BASIC_INFO_64,
+                                      (vm_region_info_t)&info, &count, &object);
+    return kr == KERN_SUCCESS && region <= address ? info.protection : VM_PROT_NONE;
+}
+
 static IMP implementation(const char *class_name, const char *selector) {
     return method_getImplementation(class_getInstanceMethod(objc_getClass(class_name), sel_registerName(selector)));
 }
@@ -76,6 +87,12 @@ int main(void) {
         }
         assert([[DockBar new] effectDur] == 0.0f);
         assert(set_instant_locked(YES) == INSTANTMINI_SUCCESS);
+        // Each switch swaps in a fresh copy of the page, which stays readable and executable.
+        for (int round = 0; round < 5; round++) {
+            assert(set_instant_locked(NO) == INSTANTMINI_SUCCESS && !memcmp(text, original, vm_page_size));
+            assert(set_instant_locked(YES) == INSTANTMINI_SUCCESS);
+            assert(protection(start) == (VM_PROT_READ | VM_PROT_EXECUTE));
+        }
         assert(set_instant_locked(NO) == INSTANTMINI_SUCCESS);
         assert(!memcmp(text, original, vm_page_size));
         assert([[DockBar new] effectDur] == 0.5f);
