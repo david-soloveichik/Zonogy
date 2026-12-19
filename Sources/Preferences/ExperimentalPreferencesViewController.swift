@@ -24,6 +24,11 @@ final class ExperimentalPreferencesViewController: NSViewController {
         let floatingOnTop = NSButton(checkboxWithTitle: "Keep floating zone windows always on top",
                                      target: self, action: #selector(floatingOnTopToggled(_:)))
         floatingOnTopCheckbox = floatingOnTop
+        let floatingOnTopHint = makeHint("A floating window also won’t automatically move into an empty tiling zone "
+            + "it overlaps. You can still drag it there.")
+        // Indented to line up with the checkbox's title.
+        let floatingOnTopHintRow = NSStackView(views: [floatingOnTopHint])
+        floatingOnTopHintRow.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 0)
         let keepAfterQuit = NSButton(checkboxWithTitle: "Keep Dock patched after quitting (until Dock restarts)",
                                      target: self, action: #selector(keepAfterQuitToggled(_:)))
         keepAfterQuitCheckbox = keepAfterQuit
@@ -35,11 +40,13 @@ final class ExperimentalPreferencesViewController: NSViewController {
         patchStatus = status
         let statusDetail = makeHint("")
         patchStatusDetail = statusDetail
-        let controls = NSStackView(views: [description, animations, floatingOnTop, keepAfterQuit, notAnswering, status, statusDetail])
+        let controls = NSStackView(views: [description, animations, floatingOnTop, floatingOnTopHintRow, keepAfterQuit,
+                                           notAnswering, status, statusDetail])
         controls.orientation = .vertical
         controls.alignment = .leading
         controls.spacing = 8
         controls.edgeInsets.left = 20
+        controls.setCustomSpacing(6, after: floatingOnTop)
         controls.setCustomSpacing(12, after: keepAfterQuit)
         controls.setCustomSpacing(12, after: notAnswering)
 
@@ -71,7 +78,7 @@ final class ExperimentalPreferencesViewController: NSViewController {
         page.setCustomSpacing(8, after: requirementsTitle)
         page.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(page)
-        for label in [description, notAnswering, statusDetail, requirements] {
+        for label in [description, floatingOnTopHint, notAnswering, statusDetail, requirements] {
             label.trailingAnchor.constraint(equalTo: page.trailingAnchor).isActive = true
         }
         NSLayoutConstraint.activate([
