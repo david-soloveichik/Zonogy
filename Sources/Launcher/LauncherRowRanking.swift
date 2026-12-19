@@ -10,21 +10,23 @@ enum LauncherRowRanking {
     ///    item comes first unless the window's title matches the query clearly better.
     /// 3. In the order given.
     ///
-    /// `rows` holds every window that is open, matching or not: that is how a pick's window is
-    /// known to be open still.
+    /// `openWindowIds` holds every window that is open, whether it has a row or not (a full-screen
+    /// window has none, and neither does one titled just as its app): that is how a pick's window
+    /// is known to be open still. A window row whose window has closed since the rows were read is
+    /// left out.
     static func rank(
         _ rows: [LauncherRow],
         query: String,
         picks: [LauncherPick],
+        openWindowIds: Set<Int>,
         recencyRank: (LaunchItem) -> Int
     ) -> [LauncherRow] {
-        let openWindowIds = Set(rows.compactMap { row -> Int? in
-            guard case .window(let window, _) = row else { return nil }
-            return window.managedWindowId
-        })
-
-        return rows.enumerated()
+        rows.enumerated()
             .compactMap { index, row -> (row: LauncherRow, pickCount: Int, score: Double, index: Int)? in
+                if case .window(let window, _) = row, let windowId = window.managedWindowId,
+                   !openWindowIds.contains(windowId) {
+                    return nil
+                }
                 guard let matchScore = row.matchScore(for: query) else { return nil }
                 let matchQuality = matchScore * matchScore  // squared for emphasis
                 var recencyScore = 0.0

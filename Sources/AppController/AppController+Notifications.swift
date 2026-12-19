@@ -73,7 +73,8 @@ extension AppController {
 
     /// Shows the preview of a dragged notification and drives the drag over the drop destinations.
     /// The drop targets its destination, then presses the notification: whichever window its
-    /// application brings up arrives there (a minimized one restores straight into it).
+    /// application brings up arrives there (a minimized one restores straight into it). A
+    /// notification no longer shown by then drops nothing.
     internal func makeNotificationDragController() -> CursorDrivenRowDragController<NotificationCenterMonitor.ShownNotification> {
         CursorDrivenRowDragController(
             logPrefix: "Notification drag",
@@ -89,6 +90,13 @@ extension AppController {
             },
             onDidEndDrag: { [weak self] notification, cursorPointAX in
                 guard let self else { return }
+                // A notification that left the screen during the drag (a banner that timed out) has
+                // nothing left to open, so the drop must not add or target a zone either.
+                guard notificationCenterMonitor.notifications.contains(where: { $0.identifier == notification.identifier }) else {
+                    Logger.debug("Notification drag: the notification is no longer shown; dropping nothing")
+                    dragDropCoordinator.tearDownDragSession()
+                    return
+                }
                 performCursorDrivenLaunchTargetDrop(cursorPointAX: cursorPointAX, reason: "notification-drag") {
                     self.prePositionMinimizedWindows(ofApplications: notification.pids, reason: "notification-drag")
                     self.notificationCenterMonitor.press(notification)

@@ -9,6 +9,8 @@ protocol LauncherWindowProvider: AnyObject {
     func windowsForApp(bundleIdentifier: String) -> [LauncherWindowItem]
     /// The rows `windowsForApp` gives, for every app at once, most recently used first.
     func windowsForAllApps() -> [LauncherWindowItem]
+    /// The managed ids of every open window, including those that get no row (a full-screen window).
+    func openWindowIds() -> Set<Int>
     func windowCount(for bundleIdentifier: String) -> Int
     func isDefaultWindowInZone(forBundleIdentifier bundleId: String) -> Bool
     func isWindowPlacedInZone(managedWindowId: Int) -> Bool
@@ -228,6 +230,7 @@ final class LauncherModel: ObservableObject {
                 allItems.map(LauncherRow.item) + windowRows,
                 query: trimmedQuery,
                 picks: usageStore.picks(forQuery: trimmedQuery),
+                openWindowIds: windowProvider?.openWindowIds() ?? [],
                 recencyRank: recencyRank(of:)
             )
         }

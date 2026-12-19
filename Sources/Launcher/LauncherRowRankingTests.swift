@@ -21,17 +21,26 @@ enum LauncherRowRankingTests {
         func window(_ title: String, id: Int, app: String = "Editor") -> LauncherRow {
             .window(LauncherWindowItem(title: title, axElement: element, pid: 1, managedWindowId: id), app: item(app))
         }
-        /// The ranked rows by what they show. `recencyRanks` goes by app name.
+        /// The ranked rows by what they show. Every window row is open unless its window is in
+        /// `closed`, and so are the windows in `openWithoutRows` (full screen, say). `recencyRanks`
+        /// goes by app name.
         func ranked(
             _ rows: [LauncherRow],
             for query: String,
             picks: [LauncherPick] = [],
+            openWithoutRows: Set<Int> = [],
+            closed: Set<Int> = [],
             recencyRanks: [String: Int] = [:]
         ) -> [String] {
-            LauncherRowRanking.rank(
+            let rowWindowIds = rows.compactMap { row -> Int? in
+                guard case .window(let window, _) = row else { return nil }
+                return window.managedWindowId
+            }
+            return LauncherRowRanking.rank(
                 rows,
                 query: query,
                 picks: picks,
+                openWindowIds: openWithoutRows.union(rowWindowIds).subtracting(closed),
                 recencyRank: { recencyRanks[$0.displayName] ?? Int.max }
             ).map { row in
                 switch row {
@@ -135,6 +144,28 @@ enum LauncherRowRankingTests {
             ranked([zonogy, sourceWindow, inboxWindow], for: "zonogy", picks: [inboxWindow.pick])
                 == ["Zonogy", "AppController.swift — Zonogy"],
             "a pick of an open window that does not match should not lift its app's other windows"
+        )
+
+        // Nor does a picked window that is open but has no row (full screen, say), until it closes.
+        let rowlessWindowPick = LauncherPick(itemKey: sourceWindow.pick.itemKey, windowId: 8)
+        check(
+            ranked([zonogy, sourceWindow], for: "zonogy", picks: [rowlessWindowPick], openWithoutRows: [8])
+                == ["Zonogy", "AppController.swift — Zonogy"],
+            "a pick of an open window without a row should not lift its app's other windows"
+        )
+        check(
+            ranked([zonogy, sourceWindow], for: "zonogy", picks: [rowlessWindowPick])
+                == ["AppController.swift — Zonogy", "Zonogy"],
+            "once a picked window without a row closes, its pick should lift its app's windows"
+        )
+
+        // A row read before its window closed (its app quit while the Launcher was open, say) is left
+        // out, so the pick of a sibling that closed with it cannot lift it.
+        let mailDraftWindow = window("Mail draft", id: 9)
+        check(
+            ranked([.item(item("Mail")), inboxWindow, mailDraftWindow], for: "mail", picks: [inboxWindow.pick], closed: [6, 9])
+                == ["Mail"],
+            "a window row whose window has closed should be left out"
         )
 
         // An app picked more often than a window's app stays ahead of that window.

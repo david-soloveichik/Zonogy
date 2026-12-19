@@ -53,6 +53,10 @@ extension AppController: LauncherWindowProvider {
             .map { windowItem(for: $0, app: NSRunningApplication(processIdentifier: $0.backing.pid)) }
     }
 
+    func openWindowIds() -> Set<Int> {
+        Set(windowController.allWindows.map(\.windowId))
+    }
+
     func windowCount(for bundleIdentifier: String) -> Int {
         guard let runningApp = ApplicationIdentity.runningApplication(bundleIdentifier: bundleIdentifier) else {
             return 0

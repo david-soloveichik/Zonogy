@@ -15,7 +15,7 @@ import Foundation
 extension AppController {
     /// Live state for an in-progress zone-navigation gesture. Candidates and screens are
     /// snapshotted at engage time so the circle stays stable for the (brief) duration of the
-    /// gesture; commits re-check live occupancy.
+    /// gesture; commits and display jumps re-check live occupancy.
     struct ZoneNavigationState {
         let candidates: [ZoneNavigation.Candidate]
         let screens: [ZoneNavigation.Screen]
@@ -161,10 +161,12 @@ extension AppController {
             guard state.candidates.contains(where: { $0.id == barId }) else { return }
             next = .init(id: barId, trail: [])
         case .display(let ordinal):
+            // Occupancy as it is now, not when the gesture began: the Minimize key may have emptied a
+            // zone since, and a floating window may have been promoted into it. The zones are unchanged.
             guard let id = ZoneNavigation.displaySelection(
                 ordinal: ordinal,
                 targetedZoneId: targetedZoneManager.targetedDestination.map(navigableZoneIdentifier(for:)),
-                candidates: state.candidates,
+                candidates: zoneNavigationSnapshot().candidates,
                 screens: state.screens
             ) else {
                 return

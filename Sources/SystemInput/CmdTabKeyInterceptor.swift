@@ -254,6 +254,14 @@ final class CmdTabKeyInterceptor {
             return .swallow
         }
 
+        // Switch mode on the other binding's own chord, which would engage that binding from idle.
+        // This comes before cycling, since that chord's modifiers can contain the engaged binding's
+        // (Option-Command-Tab while engaged on Command-Tab).
+        if let other = Self.engagingShortcut(keyCode: keyCode, relevantFlags: relevantFlags),
+           other.mode != engagedShortcut.mode {
+            return switchMode(to: other)
+        }
+
         // Cycle on repeated presses of the configured key while the required modifiers are held.
         if keyCode == engagedShortcut.keyCode, relevantFlags.contains(engagedShortcut.requiredModifiers) {
             let direction = Self.direction(for: relevantFlags, engagedShortcut: engagedShortcut)
@@ -263,18 +271,23 @@ final class CmdTabKeyInterceptor {
             return .swallow
         }
 
-        // Switch mode when the other CmdTab shortcut key is pressed while engaged.
+        // Switch mode also when the other binding's key is pressed with more than its modifiers held.
         for (mode, shortcut) in Self.configuredShortcuts() where mode != engagedShortcut.mode {
             if keyCode == CGKeyCode(shortcut.keyCode), relevantFlags.contains(shortcut.cgEventFlags) {
-                self.engagedShortcut = EngagedShortcut(shortcut: shortcut, mode: mode)
-                dispatchToMain { interceptor, delegate in
-                    delegate.cmdTabKeyInterceptorSwitchMode(interceptor, mode: mode)
-                }
-                return .swallow
+                return switchMode(to: EngagedShortcut(shortcut: shortcut, mode: mode))
             }
         }
 
         return .pass
+    }
+
+    /// Moves the engaged session to `shortcut`, the other CmdTab binding, and its chooser mode.
+    private func switchMode(to shortcut: EngagedShortcut) -> EventTapDecision {
+        engagedShortcut = shortcut
+        dispatchToMain { interceptor, delegate in
+            delegate.cmdTabKeyInterceptorSwitchMode(interceptor, mode: shortcut.mode)
+        }
+        return .swallow
     }
 
     /// Shift added to a binding that doesn't require it cycles backward.
