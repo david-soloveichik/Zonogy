@@ -2,21 +2,21 @@
 import Foundation
 
 extension Notification.Name {
-    static let instantMinimizeStatusChanged = Notification.Name("Zonogy.instantMinimizeStatusChanged")
+    static let dockPatchStatusChanged = Notification.Name("Zonogy.dockPatchStatusChanged")
 }
 
 extension AppController {
-    internal func startInstantMinimize() {
-        instantMinimizeController.onChange = { [weak self] in
-            NotificationCenter.default.post(name: .instantMinimizeStatusChanged, object: nil)
-            if self?.instantMinimizeController.isActive == true {
+    internal func startDockPatch() {
+        dockPatchController.onChange = { [weak self] in
+            NotificationCenter.default.post(name: .dockPatchStatusChanged, object: nil)
+            if self?.dockPatchController.isActive == true {
                 self?.tilingLayerDockPatchActivated()
             }
         }
-        instantMinimizeController.setAnimationsDisabled(ExperimentalPreferencesStore.loadAnimationsDisabled())
-        instantMinimizeController.start(enabled: ExperimentalPreferencesStore.loadDockPatchEnabled())
+        dockPatchController.setAnimationsDisabled(ExperimentalPreferencesStore.loadAnimationsDisabled())
+        dockPatchController.start(enabled: ExperimentalPreferencesStore.loadDockPatchEnabled())
         // Recovery can discover an active patch even if the checkbox preference was lost.
-        ExperimentalPreferencesStore.saveDockPatchEnabled(instantMinimizeController.isEnabled)
+        ExperimentalPreferencesStore.saveDockPatchEnabled(dockPatchController.isEnabled)
     }
 
     internal func setDockPatchEnabledFromSettings(_ enabled: Bool) {
@@ -26,13 +26,13 @@ extension AppController {
             // Turning the patch off restarts Dock, which ends its command server.
             shutdownTilingLayer()
         }
-        instantMinimizeController.setEnabled(enabled)
+        dockPatchController.setEnabled(enabled)
     }
 
     internal func setAnimationsDisabledFromSettings(_ disabled: Bool) {
         ExperimentalPreferencesStore.saveAnimationsDisabled(disabled)
         Logger.debug("Experimental: disable minimize and restore animations=\(disabled)")
-        instantMinimizeController.setAnimationsDisabled(disabled)
+        dockPatchController.setAnimationsDisabled(disabled)
     }
 
     internal func setFloatingOnTopEnabledFromSettings(_ enabled: Bool) {
@@ -52,8 +52,8 @@ extension AppController {
 
     /// An update relaunch keeps the patch whatever the setting: the relaunched Zonogy resumes it,
     /// and restarting Dock would unminimize every window.
-    internal func shutdownInstantMinimize() {
-        instantMinimizeController.shutdown(
+    internal func shutdownDockPatch() {
+        dockPatchController.shutdown(
             keepingActivePatch: softwareUpdater.isRelaunchingForUpdate
                 || ExperimentalPreferencesStore.loadKeepDockPatchAfterQuit())
     }

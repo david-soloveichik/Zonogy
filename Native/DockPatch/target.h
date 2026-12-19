@@ -1,6 +1,6 @@
 // Validates the exact user's Dock process before an injection, including after authorization.
-#ifndef ZONOGY_INSTANT_MINIMIZE_TARGET_H
-#define ZONOGY_INSTANT_MINIMIZE_TARGET_H
+#ifndef ZONOGY_DOCK_PATCH_TARGET_H
+#define ZONOGY_DOCK_PATCH_TARGET_H
 #include <libproc.h>
 #include <limits.h>
 #include <math.h>

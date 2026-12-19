@@ -181,7 +181,7 @@ Zonogy has no analytics, telemetry, or accounts.
 
 Zonogy is developed with [Claude Code](https://claude.ai/claude-code) and [Codex](https://openai.com/index/codex/), following a specification-driven approach. The `SPECIFICATION*.md` files in the [`specs`](specs/) directory serve as the user-facing source of truth for behavior and double as detailed documentation — see them for a much more extensive description of Zonogy's functionality than this README covers.
 
-`swift build` builds Zonogy, and `.build/debug/Zonogy --self-test` runs its guardrail tests. The Dock patch's native tools in [`Native/InstantMinimize`](Native/InstantMinimize/) are not part of the Swift package: after changing them, run `bash scripts/build-instant-minimize.sh` and their native tests (see [that folder's README](Native/InstantMinimize/README.md)). `scripts/build.sh`, which packages the app, builds them into the bundle itself.
+`swift build` builds Zonogy, and `.build/debug/Zonogy --self-test` runs its guardrail tests. The Dock patch's native tools in [`Native/DockPatch`](Native/DockPatch/) are not part of the Swift package: after changing them, run `bash scripts/build-dock-patch.sh` and their native tests (see [that folder's README](Native/DockPatch/README.md)). `scripts/build.sh`, which packages the app, builds them into the bundle itself.
 
 ## History
 

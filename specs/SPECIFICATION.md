@@ -501,7 +501,7 @@ By patching the Dock process, Zonogy offers two features, each a sub-option of "
 
 Patching is off by default. Turning on "Patch Dock" asks for administrator approval and then loads the patch into Dock. Currently, only a Dock restart removes the patch, so turning "Patch Dock" off restarts Dock. Quitting Zonogy restarts the Dock and removes the patch, unless "Keep Dock patched after quitting (until Dock restarts)" is on. (Quitting to install an update always keeps the patch, because a Dock restart would unminimize every window.)
 
-For more about the patch, including what happens when Dock restarts or does not respond as expected, see its [README](../Native/InstantMinimize/README.md).
+For more about the patch, including what happens when Dock restarts or does not respond as expected, see its [README](../Native/DockPatch/README.md).
 
 ### Floating zone windows always on top
 

@@ -1,4 +1,4 @@
-// instantmini loader - injects payload into Dock via Mach APIs
+// Dock patch loader - injects payload into Dock via Mach APIs
 //
 // Based on injection technique from yabai by koekeishiya (Jeremy Legendre).
 // Expected runtime: macOS 27 on Apple Silicon (arm64e).
@@ -25,10 +25,10 @@ static kern_return_t (*_thread_convert_thread_state)(
 );
 
 // Assembly has no external relocations; all target addresses live in the context.
-extern const unsigned char instantmini_remote_start[];
-extern const unsigned char instantmini_remote_end[];
+extern const unsigned char dockpatch_remote_start[];
+extern const unsigned char dockpatch_remote_end[];
 
-_Static_assert(sizeof(INSTANTMINI_VERIFY_SYMBOL) <= REMOTE_VERIFIER_CAPACITY,
+_Static_assert(sizeof(DOCKPATCH_VERIFY_SYMBOL) <= REMOTE_VERIFIER_CAPACITY,
                "Verifier name exceeds remote context capacity");
 
 static BOOL load_thread_convert(void) {
@@ -65,7 +65,7 @@ static int report_result(const InjectionContext *context) {
     switch (context->result) {
         case REMOTE_VERIFIED:
             // Fail closed if the terminal flag and payload status disagree.
-            if (context->patch_status != INSTANTMINI_SUCCESS) break;
+            if (context->patch_status != DOCKPATCH_SUCCESS) break;
             fprintf(stderr, "Payload loaded and verified\n");
             return 0;
         case REMOTE_PTHREAD_FAILED:
@@ -83,8 +83,7 @@ static int report_result(const InjectionContext *context) {
             return 1;
         case REMOTE_PATCH_FAILED:
             fprintf(stderr, "error: payload verification failed: %s (status=%d)\n",
-                    instantmini_status_message(context->patch_status), context->patch_status);
-            fprintf(stderr, "hint: inspect the payload log with make logs\n");
+                    dockpatch_status_message(context->patch_status), context->patch_status);
             return 1;
         default:
             break;
@@ -96,8 +95,8 @@ static int report_result(const InjectionContext *context) {
 
 static int inject_payload(task_t task, const char *payload_path) {
     const mach_vm_size_t stack_size = 16 * 1024;
-    const mach_vm_size_t code_size = (uintptr_t)instantmini_remote_end -
-                                     (uintptr_t)instantmini_remote_start;
+    const mach_vm_size_t code_size = (uintptr_t)dockpatch_remote_end -
+                                     (uintptr_t)dockpatch_remote_start;
     mach_vm_address_t stack = 0, code = 0, data = 0;
     thread_act_t thread = MACH_PORT_NULL;
     BOOL started = NO;
@@ -110,12 +109,12 @@ static int inject_payload(task_t task, const char *payload_path) {
         .dlopen_addr = shared_function("dlopen"),
         .dlsym_addr = shared_function("dlsym"),
         .dlerror_addr = shared_function("dlerror"),
-        .patch_status = INSTANTMINI_NOT_READY,
+        .patch_status = DOCKPATCH_NOT_READY,
     };
     if (!context.pthread_create_addr || !context.dlopen_addr ||
         !context.dlsym_addr || !context.dlerror_addr) return 1;
     memcpy(context.payload_path, payload_path, strlen(payload_path) + 1);
-    memcpy(context.verifier, INSTANTMINI_VERIFY_SYMBOL, sizeof(INSTANTMINI_VERIFY_SYMBOL));
+    memcpy(context.verifier, DOCKPATCH_VERIFY_SYMBOL, sizeof(DOCKPATCH_VERIFY_SYMBOL));
 
     kr = mach_vm_allocate(task, &stack, stack_size, VM_FLAGS_ANYWHERE);
     if (kr != KERN_SUCCESS) {
@@ -142,7 +141,7 @@ static int inject_payload(task_t task, const char *payload_path) {
         fprintf(stderr, "error: failed to allocate code: %s\n", mach_error_string(kr));
         goto cleanup;
     }
-    kr = mach_vm_write(task, code, (vm_offset_t)instantmini_remote_start,
+    kr = mach_vm_write(task, code, (vm_offset_t)dockpatch_remote_start,
                        (mach_msg_type_number_t)code_size);
     if (kr != KERN_SUCCESS) {
         fprintf(stderr, "error: failed to write code: %s\n", mach_error_string(kr));

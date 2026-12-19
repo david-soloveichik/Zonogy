@@ -1,5 +1,5 @@
 // Tests command quoting and AppleScript argument transport; no authorization or shell execution.
-#define main instant_minimize_helper_main
+#define main dock_patch_helper_main
 #include "helper.m"
 #undef main
 #include <assert.h>
@@ -18,7 +18,7 @@ int main(void) {
             fprintf(stderr, "AppleScript argument test failed: %s\n", [[error description] UTF8String]);
             return 1;
         }
-        puts("InstantMinimize helper tests: all tests passed");
+        puts("Dock patch helper tests: all tests passed");
         return 0;
     }
 }

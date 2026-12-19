@@ -31,12 +31,13 @@ enum UserDefaultsKeys {
     static let tourReopensAtPermissions = "Zonogy.tour.reopensAtPermissions"
 
     // MARK: - Experimental
-    // "Patch Dock" and its quit option keep the keys from when the patch only disabled animations.
+    // The Dock patch's keys keep their names from when it was called Instant Minimize, so existing settings
+    // and a patch kept through an update carry over.
     static let dockPatchEnabled = "Zonogy.experimental.instantMinimizeEnabled"
     static let keepDockPatchAfterQuit = "Zonogy.experimental.instantMinimizeKeepAfterQuit"
     static let animationsDisabled = "Zonogy.experimental.animationsDisabled"
     static let floatingOnTopEnabled = "Zonogy.experimental.floatingOnTopEnabled"
-    static let instantMinimizeActivation = "Zonogy.experimental.instantMinimizeActivation"
+    static let dockPatchActivation = "Zonogy.experimental.instantMinimizeActivation"
 
     // MARK: - Debug
     static let logFileEnabled = "Zonogy.debug.logFileEnabled"

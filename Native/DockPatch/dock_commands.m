@@ -9,7 +9,7 @@
 //   instant <0|1>         -> ok <status>  (1 zeroes minimize and restore durations, 0 restores them;
 //                                          status as in status.h)
 //
-// Built by scripts/build-instant-minimize.sh, not by swift build (see README.md in this folder).
+// Built by scripts/build-dock-patch.sh, not by swift build (see README.md in this folder).
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
 #include <errno.h>
@@ -60,7 +60,7 @@ static void handle_connection(int connection) {
         snprintf(reply, sizeof(reply), "ok %d\n", set_sub_level(main_connection(), wid, value));
     } else if (!strcmp(command, "instant") && sscanf(request, "%*s %d", &value) == 1
                && (value == 0 || value == 1)) {
-        snprintf(reply, sizeof(reply), "ok %d\n", instantmini_set_instant(value));
+        snprintf(reply, sizeof(reply), "ok %d\n", dockpatch_set_instant(value));
     } else {
         snprintf(reply, sizeof(reply), "error\n");
         os_log_error(command_log, "Unknown command: %{public}s", request);

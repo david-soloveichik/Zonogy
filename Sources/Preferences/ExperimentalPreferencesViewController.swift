@@ -91,7 +91,7 @@ final class ExperimentalPreferencesViewController: NSViewController {
         ])
         view = container
         NotificationCenter.default.addObserver(self, selector: #selector(syncControls),
-                                               name: .instantMinimizeStatusChanged, object: nil)
+                                               name: .dockPatchStatusChanged, object: nil)
         syncControls()
     }
 
@@ -132,7 +132,7 @@ final class ExperimentalPreferencesViewController: NSViewController {
     }
 
     @objc private func syncControls() {
-        let controller = AppController.shared.instantMinimizeController
+        let controller = AppController.shared.dockPatchController
         patchDockCheckbox?.state = controller.isEnabled ? .on : .off
         animationsCheckbox?.state = ExperimentalPreferencesStore.loadAnimationsDisabled() ? .on : .off
         floatingOnTopCheckbox?.state = ExperimentalPreferencesStore.loadFloatingOnTopEnabled() ? .on : .off

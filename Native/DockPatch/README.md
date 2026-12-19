@@ -1,6 +1,6 @@
 # Dock patch and helper
 
-The Dock patch ("Patch Dock" in Zonogy's preferences) disables window minimize and restore animations across all applications, and keeps floating windows above tiled windows, by injecting a payload into Dock. It is named Instant Minimize after its first use. The implementation is based on [instantmini](https://github.com/Razboy20/instantmini), with its Mach injection technique adapted from [yabai](https://github.com/asmvik/yabai). It requires an Apple Silicon Mac running macOS 27.
+The Dock patch ("Patch Dock" in Zonogy's preferences) disables window minimize and restore animations across all applications, and keeps floating windows above tiled windows, by injecting a payload into Dock. The implementation is based on [instantmini](https://github.com/Razboy20/instantmini), with its Mach injection technique adapted from [yabai](https://github.com/asmvik/yabai). It requires an Apple Silicon Mac running macOS 27.
 
 SIP must be partially disabled ([yabai’s SIP instructions](https://github.com/asmvik/yabai/wiki/Disabling-System-Integrity-Protection)):
 
@@ -23,7 +23,7 @@ A patch outlives Zonogy when Zonogy quits with "Keep Dock patched after quitting
 
 For the settings, and when Zonogy restarts Dock, see **Patching Dock** in [SPECIFICATION.md](../../specs/SPECIFICATION.md).
 
-Diagnostics appear in the macOS unified log under `com.dsemeas.zonogy`. Payload messages use the `InstantMinimizePayload` category, and the command server's use `DockCommands`.
+Diagnostics appear in the macOS unified log under `com.dsemeas.zonogy`. Payload messages use the `DockPatchPayload` category, and the command server's use `DockCommands`.
 
 ## How the patch works
 
@@ -54,14 +54,14 @@ When the option or the patch goes off, or Zonogy quits, Zonogy has the payload r
 
 ## Development checks
 
-`swift build` does not build these tools. After changing anything in this folder, run `bash scripts/build-instant-minimize.sh`: it builds and signs them in `.build/InstantMinimize`, where `swift build` runs load them from, and until then those runs keep using the old tools. The app packaging script always builds them into `Contents/Helpers/InstantMinimize`. Dock keeps the payload it has loaded until it restarts, so turn "Patch Dock" off and on to load a rebuilt one.
+`swift build` does not build these tools. After changing anything in this folder, run `bash scripts/build-dock-patch.sh`: it builds and signs them in `.build/DockPatch`, where `swift build` runs load them from, and until then those runs keep using the old tools. The app packaging script always builds them into `Contents/Helpers/DockPatch`. Dock keeps the payload it has loaded until it restarts, so turn "Patch Dock" off and on to load a rebuilt one.
 
 The native tests below cover finding, switching, and verifying the duration sites, and helper command handling. They run separately from Zonogy's `--self-test` and do not inject into Dock:
 
 ```sh
-mkdir -p .build/InstantMinimize
-xcrun clang -Wall -O2 -framework Cocoa Native/InstantMinimize/Tests.m -o .build/InstantMinimize/native-tests
-.build/InstantMinimize/native-tests
-xcrun clang -Wall -O2 -framework Foundation Native/InstantMinimize/HelperTests.m -o .build/InstantMinimize/helper-tests
-.build/InstantMinimize/helper-tests
+mkdir -p .build/DockPatch
+xcrun clang -Wall -O2 -framework Cocoa Native/DockPatch/Tests.m -o .build/DockPatch/native-tests
+.build/DockPatch/native-tests
+xcrun clang -Wall -O2 -framework Foundation Native/DockPatch/HelperTests.m -o .build/DockPatch/helper-tests
+.build/DockPatch/helper-tests
 ```

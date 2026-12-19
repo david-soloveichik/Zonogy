@@ -1,5 +1,5 @@
-#ifndef INSTANTMINI_INJECTION_H
-#define INSTANTMINI_INJECTION_H
+#ifndef DOCKPATCH_INJECTION_H
+#define DOCKPATCH_INJECTION_H
 
 // Shared layout for the loader and copied ARM64e code. No target file is used.
 #define REMOTE_CREATE_OFFSET         0

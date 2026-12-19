@@ -1,4 +1,4 @@
-"""LLDB command that loads instantmini and requires successful verification."""
+"""LLDB command that loads the Dock patch payload and requires successful verification."""
 
 import json
 import os
@@ -7,7 +7,7 @@ import lldb
 
 
 # Keep the symbol and these status values in sync with status.h.
-VERIFY_SYMBOL = "instantmini_verify_v2"
+VERIFY_SYMBOL = "dockpatch_verify_v2"
 STATUS_MESSAGES = {
     1: "the payload has not finished loading",
     3: "changing Dock's code failed",
@@ -22,7 +22,7 @@ def inject(debugger, command, exe_ctx, result, internal_dict):
     errors = []
     try:
         if command.strip():
-            raise ValueError("usage: instantmini-inject")
+            raise ValueError("usage: dockpatch-inject")
         payload_path = os.environ["ZONOGY_PAYLOAD"]
         if not process.IsValid():
             raise RuntimeError("no attached process")
@@ -65,7 +65,7 @@ def inject(debugger, command, exe_ctx, result, internal_dict):
                            "and restart Dock to replace an older loaded payload")
             raise RuntimeError(message + (": " + description if description else ""))
         if status != 0:
-            raise RuntimeError("payload verification failed: %s (status=%d); see make logs" %
+            raise RuntimeError("payload verification failed: %s (status=%d)" %
                                (STATUS_MESSAGES.get(status, "unknown payload status"), status))
     except Exception as error:
         errors.append(str(error))
@@ -88,4 +88,4 @@ def inject(debugger, command, exe_ctx, result, internal_dict):
 
 
 def __lldb_init_module(debugger, internal_dict):
-    debugger.HandleCommand("command script add -f %s.inject instantmini-inject" % __name__)
+    debugger.HandleCommand("command script add -f %s.inject dockpatch-inject" % __name__)

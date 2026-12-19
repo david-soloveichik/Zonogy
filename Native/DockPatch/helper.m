@@ -77,7 +77,7 @@ static NSDictionary *inject(NSArray<NSString *> *arguments, NSString *directory)
         process.arguments = @[@"--no-lldbinit", @"--batch", @"-p", arguments[0],
             @"-O", @"script import sys; sys.dont_write_bytecode = True",
             @"-O", @"script import os; import importlib.util; s = importlib.util.spec_from_file_location('zonogy_inject', os.environ['ZONOGY_LLDB_SCRIPT']); m = importlib.util.module_from_spec(s); sys.modules[s.name] = m; s.loader.exec_module(m); m.__lldb_init_module(lldb.debugger, {})",
-            @"-o", @"instantmini-inject"];
+            @"-o", @"dockpatch-inject"];
     }
     NSPipe *output = [NSPipe pipe];
     process.standardOutput = output;

@@ -72,7 +72,7 @@ cp "$PROJECT_DIR/Resources/Acknowledgements.txt" "$APP_BUNDLE/Contents/Resources
 cp -R "$PROJECT_DIR/Resources/Tour" "$APP_BUNDLE/Contents/Resources/"
 
 # Bundle the optional experimental feature's tools. No system-wide installation or login service.
-bash "$PROJECT_DIR/scripts/build-instant-minimize.sh" "$APP_BUNDLE/Contents/Helpers/InstantMinimize"
+bash "$PROJECT_DIR/scripts/build-dock-patch.sh" "$APP_BUNDLE/Contents/Helpers/DockPatch"
 
 # Embed Sparkle, which installs software updates. Its XPC services serve only sandboxed apps,
 # so they are left out (along with their top-level symlink).

@@ -1,19 +1,18 @@
 /// Owns the optional Dock patch's lifecycle, crash recovery, verification, and quit cleanup, and keeps its
-/// animation change in line with the setting. The patch is "Patch Dock" in Preferences; it is named after
-/// its first feature, instant minimize.
+/// animation change in line with the setting. The patch is "Patch Dock" in Preferences.
 import Foundation
 
-final class InstantMinimizeController {
+final class DockPatchController {
     typealias Cancel = () -> Void
 
     struct Environment {
         var prerequisiteFailure: () -> String?
-        var currentDock: () -> InstantMinimizeDock?
-        var loadActivation: () -> InstantMinimizeActivation?
-        var saveActivation: (InstantMinimizeActivation?) -> Void
-        var watchExit: (InstantMinimizeDock, @escaping () -> Void) -> Cancel
-        var inject: (InstantMinimizeDock, Bool, @escaping (InstantMinimizeResult) -> Void) -> Cancel
-        var restart: (InstantMinimizeDock) -> String?
+        var currentDock: () -> DockProcess?
+        var loadActivation: () -> DockPatchActivation?
+        var saveActivation: (DockPatchActivation?) -> Void
+        var watchExit: (DockProcess, @escaping () -> Void) -> Cancel
+        var inject: (DockProcess, Bool, @escaping (DockPatchResult) -> Void) -> Cancel
+        var restart: (DockProcess) -> String?
         var patchAnswers: () -> Bool
         var setAnimationsDisabled: (Bool) -> DockCommandSocket.Outcome
         var schedule: (TimeInterval, @escaping () -> Void) -> Cancel
@@ -33,7 +32,7 @@ final class InstantMinimizeController {
     var onChange: (() -> Void)?
 
     private var generation = 0
-    private var dock: InstantMinimizeDock?
+    private var dock: DockProcess?
     private var needsCleanup = false
     private var isInjecting = false
     private var activatedAt: TimeInterval?
@@ -55,7 +54,7 @@ final class InstantMinimizeController {
             needsCleanup = true
             activatedAt = activation.verifiedAt
             patchTakesCommands = environment.patchAnswers()
-            Logger.debug("InstantMinimize: resumed the previously verified Dock patch (takes commands: \(patchTakesCommands))")
+            Logger.debug("DockPatch: resumed the previously verified Dock patch (takes commands: \(patchTakesCommands))")
             guard applyAnimationSetting() else { return }
             update("Active.")
             return
@@ -99,9 +98,9 @@ final class InstantMinimizeController {
         isEnabled = false
         stopWork()
         if keep {
-            Logger.debug("InstantMinimize: kept the verified Dock patch after quitting")
+            Logger.debug("DockPatch: kept the verified Dock patch after quitting")
         } else if let error = restoreDock() {
-            Logger.error("InstantMinimize: quit cleanup failed: \(error)")
+            Logger.error("DockPatch: quit cleanup failed: \(error)")
         }
     }
 
@@ -125,7 +124,7 @@ final class InstantMinimizeController {
         inject(candidate, authorized: false)
     }
 
-    private func watchDock(_ candidate: InstantMinimizeDock) {
+    private func watchDock(_ candidate: DockProcess) {
         dock = candidate
         let token = generation
         cancelExit = environment.watchExit(candidate) { [weak self] in
@@ -134,7 +133,7 @@ final class InstantMinimizeController {
         }
     }
 
-    private func inject(_ candidate: InstantMinimizeDock, authorized: Bool) {
+    private func inject(_ candidate: DockProcess, authorized: Bool) {
         isInjecting = true
         // Until an attempt returns a definite no-change result, cancellation must assume it
         // could still apply its patches. Restarting this exact Dock also defeats late approval.
@@ -146,7 +145,7 @@ final class InstantMinimizeController {
             self.cancelInjection = nil
             self.isInjecting = false
             self.needsCleanup = result.needsDockRestart
-            Logger.debug("InstantMinimize: \(result.status.rawValue): \(result.message)")
+            Logger.debug("DockPatch: \(result.status.rawValue): \(result.message)")
             switch result.status {
             case .active:
                 let verifiedAt = self.environment.now()
@@ -170,7 +169,7 @@ final class InstantMinimizeController {
     @discardableResult
     private func applyAnimationSetting() -> Bool {
         guard patchTakesCommands else {
-            Logger.debug("InstantMinimize: the resumed Dock patch takes no commands")
+            Logger.debug("DockPatch: the resumed Dock patch takes no commands")
             return true
         }
         guard environment.setAnimationsDisabled(animationsDisabled) == .applied else {
@@ -234,7 +233,7 @@ final class InstantMinimizeController {
     private func update(_ text: String, error: Bool = false) {
         status = text
         hasError = error
-        if error { Logger.error("InstantMinimize: \(text)") }
+        if error { Logger.error("DockPatch: \(text)") }
         onChange?()
     }
 }

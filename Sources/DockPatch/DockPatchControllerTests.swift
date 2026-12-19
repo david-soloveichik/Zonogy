@@ -1,23 +1,23 @@
 /// Guardrails for the Dock patch's preferences, animation setting, crash recovery, cancellation, and Dock cleanup.
 import Foundation
 
-enum InstantMinimizeControllerTests {
+enum DockPatchControllerTests {
     private final class System {
-        var dock: InstantMinimizeDock? = .init(pid: 100, launchedAt: Date(timeIntervalSince1970: 100))
-        var activation: InstantMinimizeActivation?
+        var dock: DockProcess? = .init(pid: 100, launchedAt: Date(timeIntervalSince1970: 100))
+        var activation: DockPatchActivation?
         var prerequisite: String?
         var time: TimeInterval = 100
         var restartError: String?
-        var restarts: [InstantMinimizeDock] = []
+        var restarts: [DockProcess] = []
         var patchAnswers = true
         var animationOutcome = DockCommandSocket.Outcome.applied
         var animationCommands: [Bool] = []
-        var injections: [(dock: InstantMinimizeDock, authorized: Bool, reply: (InstantMinimizeResult) -> Void)] = []
+        var injections: [(dock: DockProcess, authorized: Bool, reply: (DockPatchResult) -> Void)] = []
         var exits: [() -> Void] = []
         var scheduled: [() -> Void] = []
         var cancellations = 0
 
-        var environment: InstantMinimizeController.Environment {
+        var environment: DockPatchController.Environment {
             .init(
                 prerequisiteFailure: { self.prerequisite },
                 currentDock: { self.dock },
@@ -41,8 +41,8 @@ enum InstantMinimizeControllerTests {
     }
 
     static func run() {
-        let active = InstantMinimizeResult(status: .active, needsDockRestart: true, message: "verified")
-        let denied = InstantMinimizeResult(status: .permissionDenied, needsDockRestart: false, message: "Access denied")
+        let active = DockPatchResult(status: .active, needsDockRestart: true, message: "verified")
+        let denied = DockPatchResult(status: .permissionDenied, needsDockRestart: false, message: "Access denied")
 
         // Disabling animations defaults to on: Patch Dock did only that before it had sub-options.
         let preferences: [(key: String, defaultValue: Bool, load: () -> Bool, save: (Bool) -> Void)] = [
@@ -72,38 +72,38 @@ enum InstantMinimizeControllerTests {
         do {
             // A throwaway key: the real one may hold a live patch's record, and a throwaway suite leaves an
             // empty plist in ~/Library/Preferences even after its domain is removed.
-            let key = "Zonogy.selfTest.instantMinimizeActivation.\(UUID().uuidString)"
+            let key = "Zonogy.selfTest.dockPatchActivation.\(UUID().uuidString)"
             defer { UserDefaults.standard.removeObject(forKey: key) }
-            let activation = InstantMinimizeActivation(
+            let activation = DockPatchActivation(
                 dock: .init(pid: 100, launchedAt: Date(timeIntervalSince1970: 1_791_548_400.123456)),
                 verifiedAt: 4_200.12345
             )
-            check(InstantMinimizeActivationStore.load(key: key) == nil,
+            check(DockPatchActivationStore.load(key: key) == nil,
                   "an absent activation record must not claim a patch")
-            InstantMinimizeActivationStore.save(activation, key: key)
-            check(InstantMinimizeActivationStore.load(key: key) == activation,
+            DockPatchActivationStore.save(activation, key: key)
+            check(DockPatchActivationStore.load(key: key) == activation,
                   "activation persistence must preserve the exact Dock identity and verification time")
-            InstantMinimizeActivationStore.save(nil, key: key)
-            check(InstantMinimizeActivationStore.load(key: key) == nil,
+            DockPatchActivationStore.save(nil, key: key)
+            check(DockPatchActivationStore.load(key: key) == nil,
                   "clearing activation must remove the saved record")
         }
         do {
             let system = System()
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.start(enabled: false)
             check(!controller.isEnabled && !controller.isActive && system.injections.isEmpty && system.restarts.isEmpty,
                   "startup without a preference or activation record must leave Dock alone")
         }
         for savedEnabled in [false, true] {
             let system = System()
-            var previous: InstantMinimizeController? = InstantMinimizeController(environment: system.environment)
+            var previous: DockPatchController? = DockPatchController(environment: system.environment)
             previous?.start(enabled: true)
             check(system.activation == nil, "an unverified attempt must not be remembered as active")
             system.injections[0].reply(active)
             check(system.activation?.dock == system.dock, "verified success must remember its Dock")
             previous = nil // A crash does not call shutdown.
 
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             system.prerequisite = "Injection tools are unavailable"
             controller.start(enabled: savedEnabled)
             check(controller.isEnabled && controller.isActive && !controller.hasError && system.exits.count == 2,
@@ -116,7 +116,7 @@ enum InstantMinimizeControllerTests {
                   "disable and quit must clean up a recovered patch and forget its activation")
         }
         for savedEnabled in [false, true] {
-            let replacements: [InstantMinimizeDock?] = [
+            let replacements: [DockProcess?] = [
                 .init(pid: 100, launchedAt: Date(timeIntervalSince1970: 200)),
                 .init(pid: 101, launchedAt: Date(timeIntervalSince1970: 100)),
                 nil,
@@ -125,7 +125,7 @@ enum InstantMinimizeControllerTests {
                 let system = System()
                 system.activation = .init(dock: system.dock!, verifiedAt: system.time)
                 system.dock = replacement
-                let controller = InstantMinimizeController(environment: system.environment)
+                let controller = DockPatchController(environment: system.environment)
                 controller.start(enabled: savedEnabled)
                 check(!controller.isActive && system.activation == nil && system.restarts.isEmpty,
                       "a missing Dock or different PID/start time must discard the old activation")
@@ -138,7 +138,7 @@ enum InstantMinimizeControllerTests {
         for age in [2.0, 10.0] {
             let system = System()
             system.activation = .init(dock: system.dock!, verifiedAt: system.time - age)
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.start(enabled: true)
             system.dock = .init(pid: 101, launchedAt: Date(timeIntervalSince1970: 200))
             system.exits[0]()
@@ -149,20 +149,20 @@ enum InstantMinimizeControllerTests {
         }
         for keep in [false, true] {
             let system = System()
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setEnabled(true)
             system.injections[0].reply(active)
             controller.shutdown(keepingActivePatch: keep)
             check(system.restarts.isEmpty == keep && (system.activation?.dock == system.dock) == keep,
                   "quit must restart Dock and forget its activation unless it keeps the verified patch")
-            let relaunched = InstantMinimizeController(environment: system.environment)
+            let relaunched = DockPatchController(environment: system.environment)
             relaunched.start(enabled: true)
             check(relaunched.isActive == keep && system.injections.count == (keep ? 1 : 2),
                   "a kept patch must resume on relaunch without patching Dock again")
         }
         do {
             let system = System()
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setAnimationsDisabled(false)
             controller.setEnabled(true)
             check(system.animationCommands.isEmpty, "a patch that is not active yet must not be sent the animation setting")
@@ -178,7 +178,7 @@ enum InstantMinimizeControllerTests {
         for outcome in [DockCommandSocket.Outcome.notSent, .unconfirmed, .rejected] {
             for duringActivation in [true, false] {
                 let system = System()
-                let controller = InstantMinimizeController(environment: system.environment)
+                let controller = DockPatchController(environment: system.environment)
                 controller.setEnabled(true)
                 if duringActivation {
                     system.animationOutcome = outcome
@@ -196,7 +196,7 @@ enum InstantMinimizeControllerTests {
         do {
             let system = System()
             system.activation = .init(dock: system.dock!, verifiedAt: system.time)
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setAnimationsDisabled(false)
             controller.start(enabled: true)
             check(controller.isActive && system.animationCommands == [false] && system.injections.isEmpty,
@@ -210,7 +210,7 @@ enum InstantMinimizeControllerTests {
             let system = System()
             system.activation = .init(dock: system.dock!, verifiedAt: system.time)
             system.patchAnswers = false
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.start(enabled: true)
             controller.setAnimationsDisabled(false)
             check(controller.isActive && !controller.takesCommands && !controller.hasError && system.restarts.isEmpty
@@ -220,14 +220,14 @@ enum InstantMinimizeControllerTests {
         do {
             let system = System()
             system.prerequisite = "Unsupported configuration"
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setEnabled(true)
             check(controller.hasError && system.injections.isEmpty && system.restarts.isEmpty,
                   "unsupported configurations must fail before touching Dock")
         }
         do {
             let system = System()
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setEnabled(true)
             check(!controller.isActive, "loading is not verified success")
             system.injections[0].reply(active)
@@ -242,7 +242,7 @@ enum InstantMinimizeControllerTests {
         }
         do {
             let system = System()
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setEnabled(true)
             system.injections[0].reply(denied)
             check(system.injections.count == 2 && system.injections[1].authorized,
@@ -253,7 +253,7 @@ enum InstantMinimizeControllerTests {
         }
         do {
             let system = System()
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setEnabled(true)
             system.injections[0].reply(denied)
             system.injections[1].reply(.failure("Authorization cancelled", needsRestart: false))
@@ -261,7 +261,7 @@ enum InstantMinimizeControllerTests {
         }
         do {
             let system = System()
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setEnabled(true)
             system.injections[0].reply(.failure("Partial patch", needsRestart: true))
             system.exits[0]()
@@ -270,7 +270,7 @@ enum InstantMinimizeControllerTests {
         }
         for keep in [false, true] {
             let system = System()
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setEnabled(true)
             system.injections[0].reply(denied)
             let original = system.dock!
@@ -284,7 +284,7 @@ enum InstantMinimizeControllerTests {
         }
         do {
             let system = System()
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setEnabled(true)
             system.injections[0].reply(active)
             system.time += 10
@@ -298,7 +298,7 @@ enum InstantMinimizeControllerTests {
         }
         for verified in [false, true] {
             let system = System()
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setEnabled(true)
             if verified { system.injections[0].reply(active) }
             system.exits[0]()
@@ -308,7 +308,7 @@ enum InstantMinimizeControllerTests {
         do {
             let system = System()
             system.dock = nil
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setEnabled(true)
             for _ in 0..<8 { system.scheduled.removeFirst()() }
             check(controller.hasError && system.scheduled.isEmpty && system.injections.isEmpty,
@@ -323,7 +323,7 @@ enum InstantMinimizeControllerTests {
         }
         do {
             let system = System()
-            let controller = InstantMinimizeController(environment: system.environment)
+            let controller = DockPatchController(environment: system.environment)
             controller.setEnabled(true)
             system.injections[0].reply(active)
             system.restartError = "Permission denied"

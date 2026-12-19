@@ -1,11 +1,11 @@
-// instantmini payload - turns Dock's minimize/unminimize animations off and on in-process
+// Dock patch payload - turns Dock's minimize/unminimize animations off and on in-process
 //
 // Injected into Dock via LLDB or the Mach loader. Loading finds the ARM64 instructions that set
 // minimize/unminimize durations, and the methods that go with them, and installs only a guard on
 // the lifetime of Dock's minimize/restore Space. Zonogy then zeroes those durations, or puts them
 // back, through its command server (dock_commands.m), preserving Dock's control flow either way.
 //
-// Built by scripts/build-instant-minimize.sh, not by swift build (see README.md in this folder).
+// Built by scripts/build-dock-patch.sh, not by swift build (see README.md in this folder).
 
 #import <Cocoa/Cocoa.h>
 #import <mach/mach.h>
@@ -101,7 +101,7 @@ static PrepareMinMaxIMP g_orig_prepare_min_max = NULL;
 static Method g_prepare_min_max_method = NULL;
 // Success once every site and method is found. A failed change stays a failure: it may have left
 // the change half made, which only a Dock restart undoes.
-static InstantminiStatus g_status = INSTANTMINI_NOT_READY;
+static DockPatchStatus g_status = DOCKPATCH_NOT_READY;
 // Whether the zero durations are in place.
 static BOOL g_instant = NO;
 
@@ -118,7 +118,7 @@ static void log_line(const char *fmt, ...) {
 
     static os_log_t log;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ log = os_log_create("com.dsemeas.zonogy", "InstantMinimizePayload"); });
+    dispatch_once(&once, ^{ log = os_log_create("com.dsemeas.zonogy", "DockPatchPayload"); });
     os_log_info(log, "%{public}s", buf);
 }
 
@@ -355,14 +355,14 @@ static BOOL find_methods(void) {
 // Caller holds g_patch_lock. The Space lifetime guard goes in now and stays: it changes nothing
 // while Dock's own durations apply, and taking it out later could cut short the Space of a
 // minimize that already took a zero duration.
-static InstantminiStatus prepare_locked(uint64_t text_start, uint64_t text_size) {
+static DockPatchStatus prepare_locked(uint64_t text_start, uint64_t text_size) {
     if (!find_sites(text_start, text_size) || !find_methods()) {
         log_line("Dock preflight failed; nothing will change");
-        return INSTANTMINI_UNSUPPORTED;
+        return DOCKPATCH_UNSUPPORTED;
     }
     method_setImplementation(g_prepare_min_max_method, (IMP)prepare_window_for_min_max);
     log_line("Ready: %d duration sites and both methods found; Space lifetime guard installed", g_site_count);
-    return INSTANTMINI_SUCCESS;
+    return DOCKPATCH_SUCCESS;
 }
 
 // ============================================================================
@@ -370,8 +370,8 @@ static InstantminiStatus prepare_locked(uint64_t text_start, uint64_t text_size)
 // ============================================================================
 
 // Caller holds g_patch_lock. Checks that every site and method holds what the current state puts there.
-static InstantminiStatus verify_locked(void) {
-    if (g_status != INSTANTMINI_SUCCESS) return g_status;
+static DockPatchStatus verify_locked(void) {
+    if (g_status != DOCKPATCH_SUCCESS) return g_status;
     for (int i = 0; i < g_site_count; i++) {
         PatchSite site = g_sites[i];
         uint32_t expected = g_instant ? site.patched : site.original;
@@ -379,16 +379,16 @@ static InstantminiStatus verify_locked(void) {
         if (actual != expected) {
             log_line("Verification failed @0x%llx: expected 0x%08x, found 0x%08x",
                      (unsigned long long)site.addr, expected, actual);
-            return INSTANTMINI_VERIFY_FAILED;
+            return DOCKPATCH_VERIFY_FAILED;
         }
     }
     IMP effect = g_instant ? (IMP)effect_dur_zero : g_orig_effect_dur;
     if (method_getImplementation(g_effect_dur_method) != effect ||
         method_getImplementation(g_prepare_min_max_method) != (IMP)prepare_window_for_min_max) {
         log_line("Verification failed: a Dock method implementation changed");
-        return INSTANTMINI_VERIFY_FAILED;
+        return DOCKPATCH_VERIFY_FAILED;
     }
-    return INSTANTMINI_SUCCESS;
+    return DOCKPATCH_SUCCESS;
 }
 
 // Builds a changed copy of one code page aside and swaps it in. The copy starts as a private alias
@@ -442,21 +442,21 @@ static BOOL write_sites(BOOL on) {
 // Caller holds g_patch_lock. Zeroes the durations (on) or puts Dock's own back (off), after checking
 // that nothing else changed them. A failure stays: the change may be half made, or something else
 // changed Dock's code, and only a Dock restart sets either right.
-static InstantminiStatus set_instant_locked(BOOL on) {
-    InstantminiStatus status = verify_locked();
-    if (status == INSTANTMINI_SUCCESS && on != g_instant) {
+static DockPatchStatus set_instant_locked(BOOL on) {
+    DockPatchStatus status = verify_locked();
+    if (status == DOCKPATCH_SUCCESS && on != g_instant) {
         if (!on) method_setImplementation(g_effect_dur_method, g_orig_effect_dur);
         if (write_sites(on)) {
             if (on) method_setImplementation(g_effect_dur_method, (IMP)effect_dur_zero);
             g_instant = on;
             status = verify_locked();
         } else {
-            status = INSTANTMINI_PATCH_FAILED;
+            status = DOCKPATCH_WRITE_FAILED;
         }
         log_line("Animations %s at %d sites: %s", on ? "turned off" : "restored", g_site_count,
-                 instantmini_status_message(status));
+                 dockpatch_status_message(status));
     }
-    if (status != INSTANTMINI_SUCCESS) g_status = status;
+    if (status != DOCKPATCH_SUCCESS) g_status = status;
     return status;
 }
 
@@ -465,9 +465,9 @@ static InstantminiStatus set_instant_locked(BOOL on) {
 // ============================================================================
 
 // Called by the command server (dock_commands.m) for Zonogy's "instant" command.
-int instantmini_set_instant(int on) {
+int dockpatch_set_instant(int on) {
     pthread_mutex_lock(&g_patch_lock);
-    InstantminiStatus status = set_instant_locked(on != 0);
+    DockPatchStatus status = set_instant_locked(on != 0);
     pthread_mutex_unlock(&g_patch_lock);
     return status;
 }
@@ -475,16 +475,16 @@ int instantmini_set_instant(int on) {
 // The loader's verification: every site and method was found and holds what the current state puts
 // there, and the command server runs, since Zonogy makes every change through it.
 __attribute__((visibility("default")))
-int instantmini_verify_v2(void) {
+int dockpatch_verify_v2(void) {
     pthread_mutex_lock(&g_patch_lock);
-    InstantminiStatus status = verify_locked();
+    DockPatchStatus status = verify_locked();
     pthread_mutex_unlock(&g_patch_lock);
-    if (status == INSTANTMINI_SUCCESS && !dock_commands_serving()) status = INSTANTMINI_NO_COMMANDS;
-    log_line("Verification result: %s (status=%d)", instantmini_status_message(status), status);
+    if (status == DOCKPATCH_SUCCESS && !dock_commands_serving()) status = DOCKPATCH_NO_COMMANDS;
+    log_line("Verification result: %s (status=%d)", dockpatch_status_message(status), status);
     return status;
 }
 
-#ifndef INSTANTMINIMIZE_TEST
+#ifndef DOCKPATCH_TEST
 // Loading only finds the sites; Zonogy turns the change on and off.
 __attribute__((constructor))
 static void payload_init(void) {
@@ -496,10 +496,10 @@ static void payload_init(void) {
         NSOperatingSystemVersion os = [[NSProcessInfo processInfo] operatingSystemVersion];
         if (os.majorVersion != 27) {
             log_line("Unsupported macOS version: %ld", (long)os.majorVersion);
-            g_status = INSTANTMINI_UNSUPPORTED;
+            g_status = DOCKPATCH_UNSUPPORTED;
         } else if (!find_dock_text(&text_start, &text_size)) {
             log_line("Failed to locate Dock __TEXT segment");
-            g_status = INSTANTMINI_UNSUPPORTED;
+            g_status = DOCKPATCH_UNSUPPORTED;
         } else {
             log_line("Dock __TEXT: 0x%llx - 0x%llx (%llu bytes)",
                      (unsigned long long)text_start,
@@ -510,7 +510,7 @@ static void payload_init(void) {
         pthread_mutex_unlock(&g_patch_lock);
     }
 #else
-    g_status = INSTANTMINI_UNSUPPORTED;
+    g_status = DOCKPATCH_UNSUPPORTED;
 #endif
 }
 #endif

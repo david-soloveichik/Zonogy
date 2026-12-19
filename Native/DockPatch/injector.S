@@ -4,10 +4,10 @@
 // External calls use stripped shared-cache addresses supplied by the loader.
 .text
 .p2align 2
-.globl _instantmini_remote_start
-.globl _instantmini_remote_end
+.globl _dockpatch_remote_start
+.globl _dockpatch_remote_end
 
-_instantmini_remote_start:
+_dockpatch_remote_start:
     sub sp, sp, #32
     mov x19, x0
     add x0, sp, #8
@@ -86,4 +86,4 @@ Lpublish_result:
     ldp x29, x30, [sp], #32
     retab
 
-_instantmini_remote_end:
+_dockpatch_remote_end:

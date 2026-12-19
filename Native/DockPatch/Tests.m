@@ -1,6 +1,6 @@
 // Exercises finding, switching, and verifying the duration sites with synthetic bytes and stand-in
 // classes; never injects into or changes the real Dock.
-#define INSTANTMINIMIZE_TEST
+#define DOCKPATCH_TEST
 #include "payload.m"
 #include <assert.h>
 #include <sys/mman.h>
@@ -76,37 +76,37 @@ int main(void) {
         // and overrides effectDur; turning it off puts back exactly what was there, guard aside.
         IMP effect = implementation("DockBar", "effectDur");
         g_status = prepare_locked(start, size);
-        assert(g_status == INSTANTMINI_SUCCESS && verify_locked() == INSTANTMINI_SUCCESS);
+        assert(g_status == DOCKPATCH_SUCCESS && verify_locked() == DOCKPATCH_SUCCESS);
         assert(!memcmp(text, original, vm_page_size));
         assert(implementation("DockBar", "effectDur") == effect);
         assert(implementation("Spaces", "prepareWindowForMinMax:duration:") == (IMP)prepare_window_for_min_max);
-        assert(set_instant_locked(YES) == INSTANTMINI_SUCCESS);
+        assert(set_instant_locked(YES) == DOCKPATCH_SUCCESS);
         for (int i = 0; i < g_site_count; i++) {
             assert(*(volatile uint32_t *)g_sites[i].addr == g_sites[i].patched);
             assert(g_sites[i].patched != g_sites[i].original);
         }
         assert([[DockBar new] effectDur] == 0.0f);
-        assert(set_instant_locked(YES) == INSTANTMINI_SUCCESS);
+        assert(set_instant_locked(YES) == DOCKPATCH_SUCCESS);
         // Each switch swaps in a fresh copy of the page, which stays readable and executable.
         for (int round = 0; round < 5; round++) {
-            assert(set_instant_locked(NO) == INSTANTMINI_SUCCESS && !memcmp(text, original, vm_page_size));
-            assert(set_instant_locked(YES) == INSTANTMINI_SUCCESS);
+            assert(set_instant_locked(NO) == DOCKPATCH_SUCCESS && !memcmp(text, original, vm_page_size));
+            assert(set_instant_locked(YES) == DOCKPATCH_SUCCESS);
             assert(protection(start) == (VM_PROT_READ | VM_PROT_EXECUTE));
         }
-        assert(set_instant_locked(NO) == INSTANTMINI_SUCCESS);
+        assert(set_instant_locked(NO) == DOCKPATCH_SUCCESS);
         assert(!memcmp(text, original, vm_page_size));
         assert([[DockBar new] effectDur] == 0.5f);
         assert(implementation("DockBar", "effectDur") == effect);
         assert(implementation("Spaces", "prepareWindowForMinMax:duration:") == (IMP)prepare_window_for_min_max);
-        assert(instantmini_verify_v2() == INSTANTMINI_SUCCESS);
+        assert(dockpatch_verify_v2() == DOCKPATCH_SUCCESS);
 
         // A site changed behind the payload's back fails verification, and the next switch then
         // changes nothing and keeps failing.
         assert(mprotect(text, vm_page_size, PROT_READ | PROT_WRITE) == 0);
         *(volatile uint32_t *)g_sites[0].addr = g_sites[0].patched;
         assert(mprotect(text, vm_page_size, PROT_READ | PROT_EXEC) == 0);
-        assert(instantmini_verify_v2() == INSTANTMINI_VERIFY_FAILED);
-        assert(set_instant_locked(YES) == INSTANTMINI_VERIFY_FAILED);
+        assert(dockpatch_verify_v2() == DOCKPATCH_VERIFY_FAILED);
+        assert(set_instant_locked(YES) == DOCKPATCH_VERIFY_FAILED);
         for (int i = 1; i < g_site_count; i++) {
             assert(*(volatile uint32_t *)g_sites[i].addr == g_sites[i].original);
         }
@@ -115,11 +115,11 @@ int main(void) {
         assert(mprotect(text, vm_page_size, PROT_READ | PROT_WRITE) == 0);
         *(volatile uint32_t *)g_sites[0].addr = g_sites[0].original;
         assert(mprotect(text, vm_page_size, PROT_READ | PROT_EXEC) == 0);
-        assert(g_status == INSTANTMINI_VERIFY_FAILED && set_instant_locked(NO) == INSTANTMINI_VERIFY_FAILED);
+        assert(g_status == DOCKPATCH_VERIFY_FAILED && set_instant_locked(NO) == DOCKPATCH_VERIFY_FAILED);
 
         assert(find_pattern(text, 1, text, text, 2, 0) == SIZE_MAX);
         assert(find_pattern(text, vm_page_size, text, text, 0, 0) == SIZE_MAX);
-        puts("InstantMinimize native tests: all tests passed");
+        puts("Dock patch native tests: all tests passed");
         return 0;
     }
 }

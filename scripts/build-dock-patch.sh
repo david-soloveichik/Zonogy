@@ -3,8 +3,8 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SOURCE_DIR="$PROJECT_DIR/Native/InstantMinimize"
-OUTPUT_DIR="${1:-$PROJECT_DIR/.build/InstantMinimize}"
+SOURCE_DIR="$PROJECT_DIR/Native/DockPatch"
+OUTPUT_DIR="${1:-$PROJECT_DIR/.build/DockPatch}"
 mkdir -p "$OUTPUT_DIR"
 
 # This feature is Apple Silicon-only; an Intel app build remains usable without it.
@@ -19,7 +19,7 @@ xcrun clang -mmacosx-version-min=15.0 -Wall -O2 -arch arm64e \
 # Match Dock's arm64e pointer-auth ABI (the same header adjustment used by instantmini).
 printf '\x80' | dd of="$OUTPUT_DIR/loader" bs=1 seek=11 count=1 conv=notrunc 2>/dev/null
 xcrun clang -mmacosx-version-min=15.0 -Wall -O2 -arch arm64e -dynamiclib \
-    -framework Cocoa -Wl,-exported_symbol,_instantmini_verify_v2 \
+    -framework Cocoa -Wl,-exported_symbol,_dockpatch_verify_v2 \
     "$SOURCE_DIR/payload.m" "$SOURCE_DIR/dock_commands.m" -o "$OUTPUT_DIR/payload.dylib"
 cp "$SOURCE_DIR/lldb_inject.py" "$OUTPUT_DIR/lldb_inject.py"
 for binary in Zonogy-helper loader payload.dylib; do

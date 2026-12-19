@@ -12,7 +12,7 @@ class AppController: NSObject,
     DisplacedWindowCoordinatorHost, DeferredMinimizationCoordinatorHost,
     FullScreenTrackerDelegate, ExternalZoneDropInterceptorHost
 {
-    internal let instantMinimizeController = InstantMinimizeController()
+    internal let dockPatchController = DockPatchController()
     /// Which windows may be lowered for "Keep floating zone windows always on top" (see AppController+TilingLayer).
     internal var tilingLayerLedger = TilingLayerLedger()
     /// While set, indicator refreshes leave the tiling layer alone (a WinShot restore in progress).
@@ -572,7 +572,7 @@ class AppController: NSObject,
         // Startup seeding and initial targeting are complete; allow target-change border flashes now.
         hasCompletedInitialStartup = true
 
-        startInstantMinimize()
+        startDockPatch()
 
         // Watch app install roots and refresh launcher cache when installations change.
         launcherInstallWatchService.start()
@@ -611,7 +611,7 @@ class AppController: NSObject,
     @objc private func handleApplicationWillTerminate() {
         // Before the Dock patch may go away with its command server.
         shutdownTilingLayer()
-        shutdownInstantMinimize()
+        shutdownDockPatch()
         LogFile.drain()
     }
 

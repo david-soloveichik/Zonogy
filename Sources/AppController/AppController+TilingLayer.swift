@@ -12,7 +12,7 @@ extension AppController {
     /// Whether tiled windows stay below floating windows now: the option is on, and the Dock patch is
     /// active and takes this version's commands.
     internal var keepsTiledWindowsBelow: Bool {
-        isFloatingOnTopEnabledInSettings && instantMinimizeController.takesCommands
+        isFloatingOnTopEnabledInSettings && dockPatchController.takesCommands
     }
 
     /// Lowers the tiled windows and placeholders not lowered yet, and restores windows that left the

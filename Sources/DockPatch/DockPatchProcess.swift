@@ -2,7 +2,7 @@
 import AppKit
 import Darwin
 
-struct InstantMinimizeDock: Codable, Equatable {
+struct DockProcess: Codable, Equatable {
     let pid: pid_t
     let launchedAt: Date
 
@@ -28,7 +28,7 @@ struct InstantMinimizeDock: Codable, Equatable {
     }
 }
 
-struct InstantMinimizeResult: Decodable {
+struct DockPatchResult: Decodable {
     enum Status: String, Decodable { case active, permissionDenied, failed }
     let status: Status
     let needsDockRestart: Bool
@@ -46,20 +46,20 @@ struct InstantMinimizeResult: Decodable {
     }
 }
 
-extension InstantMinimizeController.Environment {
+extension DockPatchController.Environment {
     static var live: Self {
         Self(
-            prerequisiteFailure: InstantMinimizeProcess.prerequisiteFailure,
-            currentDock: InstantMinimizeDock.current,
-            loadActivation: { InstantMinimizeActivationStore.load() },
-            saveActivation: { InstantMinimizeActivationStore.save($0) },
+            prerequisiteFailure: DockPatchHelper.prerequisiteFailure,
+            currentDock: DockProcess.current,
+            loadActivation: { DockPatchActivationStore.load() },
+            saveActivation: { DockPatchActivationStore.save($0) },
             watchExit: { dock, callback in
                 let source = DispatchSource.makeProcessSource(identifier: dock.pid, eventMask: .exit, queue: .main)
                 source.setEventHandler(handler: callback)
                 source.resume()
                 return { source.setEventHandler(handler: nil); source.cancel() }
             },
-            inject: InstantMinimizeProcess.run,
+            inject: DockPatchHelper.run,
             restart: { $0.restart() },
             patchAnswers: { DockCommandSocket.isAvailable },
             setAnimationsDisabled: DockCommandSocket.setAnimationsDisabled,
@@ -73,17 +73,17 @@ extension InstantMinimizeController.Environment {
     }
 }
 
-private enum InstantMinimizeProcess {
+private enum DockPatchHelper {
     private static let helperName = "Zonogy-helper"
 
     private static var directory: URL {
         // App bundles carry their own tools. Plain swift builds can use separately built tools
         // beside the build products, without depending on an instantmini installation.
         if Bundle.main.bundleURL.pathExtension == "app" {
-            return Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/InstantMinimize")
+            return Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/DockPatch")
         }
         return URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent(".build/InstantMinimize")
+            .deletingLastPathComponent().appendingPathComponent(".build/DockPatch")
     }
 
     static func prerequisiteFailure() -> String? {
@@ -104,8 +104,8 @@ private enum InstantMinimizeProcess {
         #endif
     }
 
-    static func run(dock: InstantMinimizeDock, authorized: Bool,
-                    completion: @escaping (InstantMinimizeResult) -> Void) -> InstantMinimizeController.Cancel {
+    static func run(dock: DockProcess, authorized: Bool,
+                    completion: @escaping (DockPatchResult) -> Void) -> DockPatchController.Cancel {
         let process = Process()
         process.executableURL = directory.appendingPathComponent(helperName)
         process.arguments = [authorized ? "--authorize" : "--inject", String(dock.pid), String(getuid()),
@@ -118,7 +118,7 @@ private enum InstantMinimizeProcess {
         // bounded (one JSON result); stderr only contains launch/runtime diagnostics.
         var finished = false
         var timeout: DispatchWorkItem?
-        func finish(_ result: InstantMinimizeResult) {
+        func finish(_ result: DockPatchResult) {
             guard !finished else { return }
             finished = true
             timeout?.cancel()
@@ -131,7 +131,7 @@ private enum InstantMinimizeProcess {
             DispatchQueue.main.async {
                 guard !finished else { return }
                 if task.terminationReason == .exit, task.terminationStatus == 0,
-                   let result = try? JSONDecoder().decode(InstantMinimizeResult.self, from: data) {
+                   let result = try? JSONDecoder().decode(DockPatchResult.self, from: data) {
                     finish(result)
                 } else {
                     let detail = String(data: errorData, encoding: .utf8) ?? ""

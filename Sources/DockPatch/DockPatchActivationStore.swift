@@ -1,18 +1,18 @@
 /// Remembers verified Dock activations so Zonogy can resume a patch that survived a crash or a quit.
 import Foundation
 
-struct InstantMinimizeActivation: Codable, Equatable {
-    let dock: InstantMinimizeDock
+struct DockPatchActivation: Codable, Equatable {
+    let dock: DockProcess
     let verifiedAt: TimeInterval
 }
 
-enum InstantMinimizeActivationStore {
-    static func load(key: String = UserDefaultsKeys.instantMinimizeActivation) -> InstantMinimizeActivation? {
+enum DockPatchActivationStore {
+    static func load(key: String = UserDefaultsKeys.dockPatchActivation) -> DockPatchActivation? {
         guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
-        return try? PropertyListDecoder().decode(InstantMinimizeActivation.self, from: data)
+        return try? PropertyListDecoder().decode(DockPatchActivation.self, from: data)
     }
 
-    static func save(_ activation: InstantMinimizeActivation?, key: String = UserDefaultsKeys.instantMinimizeActivation) {
+    static func save(_ activation: DockPatchActivation?, key: String = UserDefaultsKeys.dockPatchActivation) {
         if let activation, let data = try? PropertyListEncoder().encode(activation) {
             UserDefaults.standard.set(data, forKey: key)
         } else {

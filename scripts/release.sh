@@ -46,7 +46,7 @@ PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 APP_NAME="Zonogy"
 APP_BUNDLE="$PROJECT_DIR/$APP_NAME.app"
 ENTITLEMENTS="$PROJECT_DIR/Resources/Zonogy.entitlements"
-HELPER_ENTITLEMENTS="$PROJECT_DIR/Resources/InstantMinimize.entitlements"
+HELPER_ENTITLEMENTS="$PROJECT_DIR/Resources/DockPatch.entitlements"
 INFO_PLIST="$PROJECT_DIR/Resources/Info.plist"
 
 SIGN_IDENTITY="${ZONOGY_SIGN_IDENTITY:-Developer ID Application: David Soloveichik (KPESSM9SZU)}"
@@ -192,7 +192,7 @@ step "Signing $APP_NAME.app with Developer ID + hardened runtime"
 # Nested code is signed first, inside-out, so the bundle signature seals the
 # final versions. Zonogy-helper and loader take Dock's task port, so they
 # carry the hardened runtime's debugging-tool entitlement.
-HELPERS_DIR="$APP_BUNDLE/Contents/Helpers/InstantMinimize"
+HELPERS_DIR="$APP_BUNDLE/Contents/Helpers/DockPatch"
 codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" \
   --entitlements "$HELPER_ENTITLEMENTS" \
   "$HELPERS_DIR/Zonogy-helper" "$HELPERS_DIR/loader"

@@ -56,7 +56,7 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
         Logger.debug("Software update: check ended: \(error.localizedDescription)")
     }
 
-    /// The relaunched Zonogy resumes the Dock patch, so quitting keeps it (see `shutdownInstantMinimize`).
+    /// The relaunched Zonogy resumes the Dock patch, so quitting keeps it (see `shutdownDockPatch`).
     func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
         Logger.debug("Software update: relaunching to finish installing")
         isRelaunchingForUpdate = true

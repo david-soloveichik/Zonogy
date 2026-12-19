@@ -1,4 +1,4 @@
-/// Sends commands to the server that the Dock patch runs inside Dock (Native/InstantMinimize/dock_commands.m):
+/// Sends commands to the server that the Dock patch runs inside Dock (Native/DockPatch/dock_commands.m):
 /// one command per connection over a Unix socket in the user's temporary folder.
 import Darwin
 import Foundation
