@@ -59,7 +59,8 @@ final class ExperimentalPreferencesViewController: NSViewController {
         requirements.attributedStringValue = .bulletList([
             "An Apple Silicon Mac running a compatible macOS 27 build",
             "System Integrity Protection (SIP) partially disabled, with the same setup as yabai",
-            "Administrator approval when turning this on; expect a “Developer Tools Access” prompt after restarting your Mac",
+            "Administrator approval when turning this on",
+            "A “Developer Tools Access” prompt whenever Zonogy patches Dock",
         ], font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
         let instructions = NSButton(title: "yabai SIP setup instructions", target: self, action: #selector(openSIPInstructions))
         instructions.isBordered = false
