@@ -814,18 +814,20 @@ extension WindowController {
 
         // Accumulate the AX write as a closure. The caller is responsible for
         // calling flushLiveResizeWrites() after all per-window calls to dispatch
-        // the batch as a single queue item.
+        // the batch as a single queue item. The element is read here, on the main
+        // thread: a native-tab switch can replace the window's backing meanwhile.
+        let element = managedWindow.backing.element
         pendingLiveResizeWrites.append { [weak self] in
             guard let self else { return }
-            AXEnhancedUserInterface.whileOff(for: managedWindow.backing.element) {
+            AXEnhancedUserInterface.whileOff(for: element) {
                 switch order {
                 case .sizeThenPosition:
                     if sizeChanged {
-                        _ = self.setAccessibilitySize(element: managedWindow.backing.element, size: targetAXFrame.size)
+                        _ = self.setAccessibilitySize(element: element, size: targetAXFrame.size)
                     }
                     if positionChanged {
                         _ = self.setAccessibilityPoint(
-                            element: managedWindow.backing.element,
+                            element: element,
                             attribute: kAXPositionAttribute as CFString,
                             point: targetAXFrame.origin
                         )
@@ -833,13 +835,13 @@ extension WindowController {
                 case .positionThenSize:
                     if positionChanged {
                         _ = self.setAccessibilityPoint(
-                            element: managedWindow.backing.element,
+                            element: element,
                             attribute: kAXPositionAttribute as CFString,
                             point: targetAXFrame.origin
                         )
                     }
                     if sizeChanged {
-                        _ = self.setAccessibilitySize(element: managedWindow.backing.element, size: targetAXFrame.size)
+                        _ = self.setAccessibilitySize(element: element, size: targetAXFrame.size)
                     }
                 }
             }

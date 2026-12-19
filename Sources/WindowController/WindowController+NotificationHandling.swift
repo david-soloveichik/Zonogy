@@ -337,7 +337,6 @@ extension WindowController {
                 "Ignoring \(reason) for window \(managed.windowId): window still present in WindowServer (CGWindowID \(identifier.cgWindowId)); rebinding to fresh AX element"
             )
             rebindElement(for: managed, newElement: replacement, appElement: appElement)
-            dropStaleElementMapping(staleElement, keeping: managed)
             return .rebindToReplacement
 
         case .preserve:
@@ -720,11 +719,11 @@ extension WindowController {
 
     // MARK: - Cleanup
 
-    /// Remove accessibility tracking for a managed window.
+    /// Remove the backing element's notifications and every element mapped to the window, including
+    /// those `managedWindow(matching:)` cached. Otherwise a late notification for an old element (of
+    /// a closed window, or of a tab it no longer shows) would still find it.
     internal func removeAccessibilityTracking(for managed: ManagedWindow) {
-        let element = managed.backing.element
-        let pid = managed.backing.pid
-        externalWindowsByElement.removeValue(forKey: AccessibilityElementKey(element: element))
-        accessibilityWatcher.removeWindowNotifications(for: element, pid: pid)
+        externalWindowsByElement = externalWindowsByElement.filter { $0.value !== managed }
+        accessibilityWatcher.removeWindowNotifications(for: managed.backing.element, pid: managed.backing.pid)
     }
 }
