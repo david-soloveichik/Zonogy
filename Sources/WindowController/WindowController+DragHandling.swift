@@ -119,10 +119,10 @@ extension WindowController {
 
     internal func handleMouseUp() {
         defer {
-            // After the gesture's own bookkeeping below, so the action sees its outcome.
-            let action = leftMouseUpAction
-            leftMouseUpAction = nil
-            action?()
+            // After the gesture's own bookkeeping below, so the actions see its outcome.
+            let actions = LeftMouseUpPurpose.allCases.compactMap { leftMouseUpActions[$0] }
+            leftMouseUpActions.removeAll()
+            actions.forEach { $0() }
             updateMouseUpGlobalMonitorInstallation()
         }
         manualDragBlockedUntilMouseUp = false

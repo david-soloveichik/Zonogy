@@ -82,7 +82,7 @@ extension AppController {
         // when clicked in its draggable title area) put the window back where it was when that click
         // is released after the reveal. So evaluate once the button is released, for whichever
         // window is active then.
-        let awaitsMouseUp = windowController.performAtLeftMouseUpIfHeld { [weak self] in
+        let awaitsMouseUp = windowController.performAtLeftMouseUpIfHeld(.activeFit) { [weak self] in
             self?.handleActiveFitActivationCandidate(pid: NSWorkspace.shared.frontmostApplication?.processIdentifier)
         }
         if awaitsMouseUp {

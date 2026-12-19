@@ -95,10 +95,13 @@ extension AppController {
         // Screen order keeps the pass deterministic: each removal may retarget to the emptied
         // floating zone, so the order decides which one ends up targeted.
         for bookedScreenId in screenOrder {
+            // Recording the live frame also catches up on moves whose notifications were ignored
+            // (during sleep protection), which the target border and drop areas would miss.
             guard let windowId = snapshot[bookedScreenId],
                   let managed = windowController.window(withId: windowId),
                   !managed.isMinimizedPerAccessibility,
-                  liveFrameHasLeftScreen(managed.backing.element, screenId: bookedScreenId) else {
+                  let frame = windowController.recordCachedFrame(for: managed),
+                  frameHasLeftScreen(frame, screenId: bookedScreenId) else {
                 continue
             }
 

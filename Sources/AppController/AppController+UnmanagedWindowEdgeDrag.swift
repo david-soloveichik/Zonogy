@@ -206,7 +206,7 @@ extension AppController {
             )
             // The held click now drags this window, so what it deferred to its release (ActiveFit's
             // evaluation of the window it activated) no longer applies; see windowFocusChanged.
-            windowController.discardLeftMouseUpAction()
+            windowController.discardLeftMouseUpActions(for: .activeFit)
         }
         updateUnmanagedWindowEdgeHover(&state)
     }

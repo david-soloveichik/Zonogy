@@ -8,12 +8,10 @@ extension AppController {
         NSEvent.modifierFlags.contains(ModifierCombinationPreferences.mouseGestures.modifiers.nsEventFlags)
     }
 
-    internal func shouldPassThroughGestureModifierClick(at location: CGPoint) -> Bool {
-        guard let (managed, _) = managedWindowAtAccessibilityPoint(location) else {
-            return false
-        }
-
-        return mouseGesturesDisabled(
+    /// Whether a gesture-modifier click on `managed`, the topmost managed window under it, goes to
+    /// the window's application instead (its `disableMouseGestures` exception).
+    internal func shouldPassThroughGestureModifierClick(on managed: ManagedWindow) -> Bool {
+        mouseGesturesDisabled(
             forBundleIdentifier: windowController.applicationExceptionPolicy.bundleIdentifier(ofPid: managed.backing.pid)
         )
     }

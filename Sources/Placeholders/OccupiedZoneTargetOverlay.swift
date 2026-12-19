@@ -16,11 +16,11 @@ enum ZoneFlashStyle {
     static var timing: CAMediaTimingFunction { CAMediaTimingFunction(name: .easeOut) }
 }
 
-/// Draws a persistent highlight-colored border over a targeted *occupied* tiling zone — the
-/// occupied-zone analog of the highlighted placeholder border shown for a targeted empty zone. An
-/// occupied zone has no placeholder, so this floats a non-interactive bordered panel over the zone
-/// frame, deliberately drawn on top of the occupant window, so the user can see which zone the next
-/// window will land in.
+/// Draws a persistent highlight-colored border over the targeted *occupied* zone — the occupied-zone
+/// analog of the highlighted placeholder border shown for a targeted empty zone. An occupied zone has
+/// no placeholder, so this floats a non-interactive bordered panel over the zone frame (for an
+/// explicitly targeted floating zone, its window's frame), deliberately drawn on top of the occupant
+/// window, so the user can see which zone the next window will land in.
 ///
 /// Only one zone is targeted at a time, so a single panel suffices. `show(at:)`/`hide()` track the
 /// border's visibility (driven by the indicator refresh); `flash(at:)` pulses the border on a target
@@ -64,7 +64,7 @@ final class OccupiedZoneTargetOverlay {
         layer.add(widthAnim, forKey: "borderWidthFlash")
     }
 
-    /// Tear down the overlay (the target is no longer an occupied tiling zone).
+    /// Tear down the overlay (the target is no longer an occupied zone).
     func hide() {
         panel?.orderOut(nil)
         panel?.close()

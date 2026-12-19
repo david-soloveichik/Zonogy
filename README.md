@@ -57,7 +57,7 @@ At most one zone is the **destination** at any moment, indicated by a glowing in
 
 <img src="docs/images/zone-layouts.svg" alt="Two zone layouts: two tiling zones, the empty one showing a placeholder and marked as the destination; and three tiling zones with a window in the floating zone above them." width="580" />
 
-Filling the destination zone advances it to the next empty tiling zone (if available). Emptying a tiling zone makes it the destination automatically. You can also make any tiling zone the destination with `Control-Cmd`-click, or a floating zone by clicking its Floating Zone Bar.
+Filling the destination zone advances it to the next empty tiling zone (if available). Emptying a tiling zone makes it the destination automatically. You can also make any tiling zone the destination with `Control-Cmd`-click, or a floating zone by clicking its Floating Zone Bar or `Control-Cmd`-clicking its window.
 
 ## Features
 
@@ -90,7 +90,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 | --- | --- |
 | Click New Zone Bar (on the left or right display edge, per the zone layout) | Add a tiling zone on that side |
 | Click Floating Zone Bar (on bottom edge of each display) | Set the floating zone as destination; click again (or double-click) to open the Launcher there |
-| `Control-Cmd`-click anywhere in a zone (even if zone is occupied) | Set that zone as destination; double-click also opens the Launcher |
+| `Control-Cmd`-click anywhere in a tiling zone (even if occupied) or on a floating window | Set that zone as destination; double-click also opens the Launcher |
 | Drag resize bar between zones (appears on hover) | Adjust zone proportions live |
 | Drag window → tiling zone | Move it there, swapping if occupied |
 | Drag window → New Zone Bar | Add a zone and place the window in it |

@@ -81,6 +81,7 @@ extension AppController {
     }
 
     private func pinnedResizeBarMonitorWindows() -> [NSWindow] {
-        NSApp.windows
+        // Overlays that let clicks through, such as the target border, never receive one.
+        NSApp.windows.filter { !$0.ignoresMouseEvents }
     }
 }

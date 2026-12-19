@@ -432,9 +432,9 @@ extension WindowController {
         AXCall.elementArray(from: windowsObject) ?? []
     }
 
-    /// Refresh `managed.cachedFrame` from the live accessibility frame. Invoked on the
-    /// AXMoved/AXResized notifications we already observe, so the cache tracks the window's
-    /// real on-screen frame (including ActiveFit reveal and manual resizes).
+    /// Refresh `managed.cachedFrame` from the live accessibility frame, telling the delegate when it
+    /// changed. Invoked on the AXMoved/AXResized notifications we already observe, so the cache
+    /// tracks the window's real on-screen frame (including ActiveFit reveal and manual resizes).
     @discardableResult
     internal func recordCachedFrame(for managed: ManagedWindow) -> CGRect? {
         // Returns the frame just read (nil when unreadable) so callers can reuse it instead of
@@ -444,7 +444,11 @@ extension WindowController {
             Logger.debug("recordCachedFrame: no usable accessibility frame for window \(managed.windowId) (pid \(managed.backing.pid), CGWindowID \(managed.backing.cgWindowId)); keeping previous cached frame")
             return frame
         }
+        guard managed.cachedFrame != frame else {
+            return frame
+        }
         managed.cachedFrame = frame
+        delegate?.windowCachedFrameDidChange(windowId: managed.windowId)
         return frame
     }
 

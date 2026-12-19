@@ -176,24 +176,43 @@ extension AppController {
         }
     }
 
-    /// Cocoa frame of the targeted tiling zone *when it is occupied* and on a live (non-paused) screen —
-    /// the region the persistent occupied-zone border (and its target-change pulse) should cover.
-    /// Returns nil when the target is empty, suppressed, floating, paused, or absent; those cases are
-    /// highlighted by the placeholder (or not at all), never by this overlay. Single source of truth so
-    /// the border's resting visibility and its flash never disagree about what counts as "occupied"
-    /// (e.g. an UnderCovers empty zone has no placeholder yet must not get an occupied border).
+    /// Cocoa frame of the targeted zone *when it is occupied* and on a live (non-paused) screen — the
+    /// region the persistent occupied-zone border (and its target-change pulse) should cover: a
+    /// tiling zone's frame, or the window in an explicitly targeted floating zone (the frame Zonogy
+    /// last observed). Returns nil when the target is empty, implicit, suppressed, paused, or absent;
+    /// those cases are highlighted by the placeholder or the floating zone's bar (or not at all),
+    /// never by this overlay. Also nil while the user drags or resizes the floating window (see
+    /// `windowCachedFrameDidChange`). Single source of truth so the border's resting visibility and
+    /// its flash never disagree about what counts as "occupied" (e.g. an UnderCovers empty zone has
+    /// no placeholder yet must not get an occupied border).
     internal func targetedOccupiedZoneBorderFrame() -> CGRect? {
-        guard let key = targetedZoneKey,
-              !isScreenPausedForFullScreen(key.screenId),
-              let context = screenContexts[key.screenId],
-              let zone = context.zoneController.zone(at: key.index),
-              zone.occupantWindowId != nil else {
+        switch targetedZoneManager.targetedDestination {
+        case .tiled(let key)?:
+            guard !isScreenPausedForFullScreen(key.screenId),
+                  let context = screenContexts[key.screenId],
+                  let zone = context.zoneController.zone(at: key.index),
+                  zone.occupantWindowId != nil else {
+                return nil
+            }
+            return context.descriptor.screenToCocoa(frameWithMargin(for: zone, in: context.zoneController))
+        case .floating(let screenId)?:
+            guard !isScreenPausedForFullScreen(screenId),
+                  !windowController.isWaitingForLeftMouseUp(.targetBorder),
+                  let frame = outlinedFloatingWindow?.cachedFrame else {
+                return nil
+            }
+            return CoordinateConversion.accessibilityToCocoa(accessibilityFrame: frame, primaryScreenBounds: primaryScreenBounds)
+        case nil:
             return nil
         }
-        return context.descriptor.screenToCocoa(frameWithMargin(for: zone, in: context.zoneController))
     }
 
-    /// Show the persistent target border over the targeted tiling zone when it is occupied (the
+    /// The window in the explicitly targeted floating zone, which the target border outlines.
+    private var outlinedFloatingWindow: ManagedWindow? {
+        explicitlyTargetedFloatingScreenId.flatMap(floatingZoneOccupant(on:))
+    }
+
+    /// Show the persistent target border over the targeted zone when it is occupied (the
     /// occupied-zone analog of the highlighted placeholder border drawn for a targeted empty zone),
     /// otherwise hide it. Empty targeted zones are highlighted by their placeholder instead.
     internal func refreshOccupiedZoneTargetBorder() {
@@ -202,6 +221,25 @@ extension AppController {
         } else {
             occupiedZoneTargetOverlay.hide()
         }
+    }
+
+    /// Keeps the target border on the floating window it outlines as the window moves or resizes,
+    /// except while the left button is held: the user dragging or resizing the window, whose
+    /// application reports the new frames too seldom (about ten a second) for the border to follow
+    /// smoothly. Then the border hides until the release.
+    func windowCachedFrameDidChange(windowId: Int) {
+        guard outlinedFloatingWindow?.windowId == windowId else {
+            return
+        }
+        windowController.performAtLeftMouseUpIfHeld(.targetBorder) { [weak self] in
+            guard let self else { return }
+            // The release can come before the window reports its final frame, so read it.
+            if let window = self.outlinedFloatingWindow {
+                self.windowController.recordCachedFrame(for: window)
+            }
+            self.refreshOccupiedZoneTargetBorder()
+        }
+        refreshOccupiedZoneTargetBorder()
     }
 
     /// The hit overhang to apply past a pill's screen edge: the full constant when the strip just

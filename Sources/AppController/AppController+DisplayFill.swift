@@ -34,7 +34,7 @@ extension AppController {
             return false
         }
         // A held button may be the user's drag, still moving or resizing the window: decide at its release.
-        let awaitsMouseUp = windowController.performAtLeftMouseUpIfHeld { [weak self] in
+        let awaitsMouseUp = windowController.performAtLeftMouseUpIfHeld(.displayFill) { [weak self] in
             self?.collapseToOneZoneIfWindowFillsDisplay(windowId: windowId)
         }
         if awaitsMouseUp {

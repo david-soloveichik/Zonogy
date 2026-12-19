@@ -103,6 +103,23 @@ extension AppController {
         ZoneKey(screenId: screenId, index: index)
     }
 
+    /// The zone a click at `location` (accessibility coordinates) points at: the tiling zone
+    /// containing it, or that display's floating zone when the click lands on its window, the topmost
+    /// managed window there (`windowUnderClick`).
+    private func zoneDestination(
+        at location: CGPoint,
+        windowUnderClick: ManagedWindow?
+    ) -> TargetedZoneManager.TargetedDestination? {
+        guard let key = zoneKey(containingScreenPoint: location) else {
+            return nil
+        }
+        if let windowUnderClick,
+           floatingZoneOccupant(on: key.screenId)?.windowId == windowUnderClick.windowId {
+            return .floating(screenId: key.screenId)
+        }
+        return .tiled(key)
+    }
+
     private func zoneKey(containingScreenPoint location: CGPoint) -> ZoneKey? {
         let locationRect = CGRect(origin: location, size: .zero)
 
@@ -309,44 +326,39 @@ extension AppController {
             }
         }
 
-        if shouldPassThroughGestureModifierClick(at: location) {
+        let windowUnderClick = managedWindowAtAccessibilityPoint(location)?.0
+        if let windowUnderClick, shouldPassThroughGestureModifierClick(on: windowUnderClick) {
             return false
         }
 
-        guard let key = zoneKey(containingScreenPoint: location) else {
+        guard let destination = zoneDestination(at: location, windowUnderClick: windowUnderClick) else {
             return false
         }
 
         let trigger: String? = clickCount >= 2 ? "control-command-double-click" : nil
         // The border flash is driven by the retarget itself (see `retargetForUserGesture`). The
         // second click of a double-click skips the flash so the gesture confirms the target once.
-        retargetForUserGesture(.tiled(key), reason: "control-command-click", openingLauncherWith: trigger, flashTarget: clickCount < 2)
+        retargetForUserGesture(destination, reason: "control-command-click", openingLauncherWith: trigger, flashTarget: clickCount < 2)
         return true
     }
 
     /// Route a left-click while CmdTab is visible. Returns true if the event should be consumed.
     private func handleClickWhileCmdTabVisible(at location: CGPoint) -> Bool {
-        // If the click lands on any of our own windows, let AppKit route it to that window
-        // and do nothing here. Interactive zone UI (CmdTab rows, placeholder surface and its
-        // ×/⌄ button, indicators, resize bars) dispatches its own mouseDown; passive overlays
-        // (occupied-zone target border, passive drag overlays) simply absorb the click. Either way,
-        // retargeting or dismissing from here would fight that dispatch.
+        // If the click lands on one of our own windows, let AppKit route it to that window and do
+        // nothing here: interactive zone UI (CmdTab rows, placeholder surface and its ×/⌄ button,
+        // indicators, resize bars) dispatches its own mouseDown, and retargeting or dismissing from
+        // here would fight that dispatch.
         if clickLandsOnOwnWindow(at: location) {
             return false
         }
 
-        if let key = zoneKey(containingScreenPoint: location) {
-            // A real change flashes via `targetedZoneDidChange`; flash here only when re-affirming the
-            // already-targeted zone so the click is still confirmed without double-flashing.
-            let wasAlreadyTargeted = targetedZoneManager.targetedDestination == .tiled(key)
-            // An explicit zone click commits CmdTab's tentative retarget session — including when
-            // it re-affirms the session's current target, which fires no change event for the
-            // refresh path's commit-on-change to act on.
-            cmdTabRetargetSession = nil
-            targetedZoneManager.setTargetedZone(key, reason: "cmdtab-click-retarget")
-            if wasAlreadyTargeted {
-                flashTargetFeedback(for: key)
-            }
+        if let destination = zoneDestination(
+            at: location,
+            windowUnderClick: managedWindowAtAccessibilityPoint(location)?.0
+        ) {
+            // Retarget as a gesture-modifier click does (committing CmdTab's tentative retarget
+            // session), but never open the Launcher over CmdTab.
+            retargetForUserGesture(destination, reason: "cmdtab-click-retarget")
             return true
         }
 
@@ -357,23 +369,16 @@ extension AppController {
         return false
     }
 
-    /// Returns true if the click location (in accessibility coordinates) falls on a visible
-    /// window belonging to our own process.
+    /// Returns true if a click at the location (in accessibility coordinates) lands on a window of
+    /// our own process: the topmost window there that takes clicks. Overlays that let clicks through,
+    /// such as the target border, do not count, nor does our window beneath another application's.
     private func clickLandsOnOwnWindow(at accessibilityLocation: CGPoint) -> Bool {
         let cocoaPoint = CoordinateConversion.accessibilityToCocoa(
             point: accessibilityLocation,
             primaryScreenBounds: primaryScreenBounds
         )
-
-        for window in NSApp.windows {
-            guard window.isVisible, !window.isMiniaturized else {
-                continue
-            }
-            if window.frame.contains(cocoaPoint) {
-                return true
-            }
-        }
-        return false
+        let windowNumber = NSWindow.windowNumber(at: cocoaPoint, belowWindowWithWindowNumber: 0)
+        return NSApp.window(withWindowNumber: windowNumber) != nil
     }
 
     /// Flash the targeted zone's border as purely visual confirmation. Deferred to the next runloop
@@ -399,15 +404,19 @@ extension AppController {
         }
     }
 
-    /// Pop the floating-zone indicator when its zone becomes the target — the floating-zone analog of
-    /// `flashTargetFeedback`. Deferred to the next runloop tick for the same reasons: it runs after
-    /// the synchronous indicator refresh that resets the pill to its resting frame, and re-reads live
-    /// state so we only pop when this floating zone is still the final target.
+    /// Pop the floating-zone indicator when its zone becomes the target, and flash the border around
+    /// its window when it has one — the floating-zone analog of `flashTargetFeedback`. Deferred to the
+    /// next runloop tick for the same reasons: it runs after the synchronous indicator refresh that
+    /// resets the pill to its resting frame, and re-reads live state so we only pop when this
+    /// floating zone is still the final target.
     func pulseFloatingTargetFeedback(for screenId: CGDirectDisplayID) {
         DispatchQueue.main.async { [weak self] in
             // Only an explicit floating target is drawn, so only it can be confirmed.
             guard let self, self.explicitlyTargetedFloatingScreenId == screenId else { return }
             self.floatingIndicatorManager.pulseTargeted(screenId: screenId)
+            if let cocoaFrame = self.targetedOccupiedZoneBorderFrame() {
+                self.occupiedZoneTargetOverlay.flash(at: cocoaFrame)
+            }
         }
     }
 

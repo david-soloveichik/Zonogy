@@ -28,7 +28,7 @@ final class MouseGesturesSheetViewController: ModifierCombinationSheetViewContro
             .steps([
                 Walkthrough.Step(
                     trigger: .gesture("click"),
-                    detail: "Make a tiling zone the destination"),
+                    detail: "Make a tiling zone, or a floating window's zone, the destination"),
                 Walkthrough.Step(
                     trigger: .gesture("double-click"),
                     detail: "Make it the destination and open the Launcher"),

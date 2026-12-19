@@ -8,10 +8,10 @@ extension AppController {
     /// (empty or occupied) and dismisses only when the target screen enters full-screen pause.
     func targetedZoneDidChange(from oldDestination: TargetedZoneManager.TargetedDestination?, to newDestination: TargetedZoneManager.TargetedDestination?) {
         // Whenever the target changes for any reason, confirm the new target with a brief animation —
-        // the same feedback as a gesture-modifier click. Tiling zones flash their border; the floating
-        // zone has no border, so its bottom-edge indicator briefly enlarges instead. Suppressed during
-        // startup (seeding) and while a caller has opted out via `withTargetChangeFlashSuppressed`
-        // (e.g. creating a zone).
+        // the same feedback as a gesture-modifier click. Tiling zones flash their border; a floating
+        // zone's bottom-edge indicator briefly enlarges instead (and its window's border flashes when
+        // it has one). Suppressed during startup (seeding) and while a caller has opted out via
+        // `withTargetChangeFlashSuppressed` (e.g. creating a zone).
         if hasCompletedInitialStartup, !suppressTargetChangeFlash {
             flashCurrentTargetFeedback()
         }
