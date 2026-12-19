@@ -18,6 +18,8 @@ final class ExperimentalPreferencesViewController: NSViewController {
         let checkbox = NSButton(checkboxWithTitle: "Patch Dock", target: self, action: #selector(patchDockToggled(_:)))
         patchDockCheckbox = checkbox
         let description = makeHint("Turning this off restarts Dock, which unminimizes all windows.")
+        let patchDockRow = NSStackView(views: [checkbox, description])
+        patchDockRow.alignment = .firstBaseline
         let animations = NSButton(checkboxWithTitle: "Disable minimize and restore animations system-wide",
                                   target: self, action: #selector(animationsToggled(_:)))
         animationsCheckbox = animations
@@ -40,7 +42,7 @@ final class ExperimentalPreferencesViewController: NSViewController {
         patchStatus = status
         let statusDetail = makeHint("")
         patchStatusDetail = statusDetail
-        let controls = NSStackView(views: [description, animations, floatingOnTop, floatingOnTopHintRow, keepAfterQuit,
+        let controls = NSStackView(views: [animations, floatingOnTop, floatingOnTopHintRow, keepAfterQuit,
                                            notAnswering, status, statusDetail])
         controls.orientation = .vertical
         controls.alignment = .leading
@@ -69,16 +71,17 @@ final class ExperimentalPreferencesViewController: NSViewController {
         ])
         instructions.toolTip = AppLinks.yabaiSIPInstructions.absoluteString
 
-        let page = NSStackView(views: [title, checkbox, controls, requirementsTitle, requirements, instructions])
+        let page = NSStackView(views: [title, patchDockRow, controls, requirementsTitle, requirements, instructions])
         page.orientation = .vertical
         page.alignment = .leading
         page.spacing = 6
         page.setCustomSpacing(18, after: title)
+        page.setCustomSpacing(8, after: patchDockRow)
         page.setCustomSpacing(26, after: controls)
         page.setCustomSpacing(8, after: requirementsTitle)
         page.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(page)
-        for label in [description, floatingOnTopHint, notAnswering, statusDetail, requirements] {
+        for label in [floatingOnTopHint, notAnswering, statusDetail, requirements] {
             label.trailingAnchor.constraint(equalTo: page.trailingAnchor).isActive = true
         }
         NSLayoutConstraint.activate([
