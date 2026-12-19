@@ -275,6 +275,8 @@ extension AppController {
         // Needs no Accessibility, so a quit ends its launch even while sleep/wake protection is active.
         endLaunchWait(application.bundleIdentifier)
         if shouldIgnoreDueToSleepWake(event: "application termination (pid \(application.pid))") {
+            // Handled after wake.
+            applicationsTerminatedDuringProtection.append(application)
             return
         }
         handleApplicationTermination(application)
@@ -617,10 +619,13 @@ extension AppController {
         syncWindowsToZones()
         activeFitRefreshAfterZoneTopologyChange(reason: "screens-changed")
 
-        // Re-scan full-screen state after screen changes
-        // Clear first, then scan all windows to re-detect current state
-        fullScreenTracker.clearAllState()
-        scanAllWindowsForFullScreenState()
+        // Re-detect full-screen state from scratch, with pause changes held across the clear and the
+        // scan: a display still in full screen must not pass through an exit, which would place the
+        // windows waiting for a display.
+        holdingFullScreenPauseChanges {
+            fullScreenTracker.clearAllState()
+            scanAllWindowsForFullScreenState()
+        }
         enforceHiddenParkedSpaces(reason: "display-change-recapture")
         // The rebuilt screen model and re-scanned full-screen state decide which screens are
         // navigable; the cancel at the top published the pre-rebuild answer.

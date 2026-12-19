@@ -50,7 +50,8 @@ We poll at 0.5 increments until this passes. At this point we assume that AX API
 
 Set `sleepWakeProtectionActive = false` and undim the menu bar icon.
 
-Finally, run the same recapture as after a display change (see **Recapture after display/wake events** in [SPECIFICATION.md](SPECIFICATION.md); window liveness follows SPECIFICATION-IMPLEMENTATION.md § Deferred Pruning). After wake, the recapture passes also handle two kinds of events that were ignored during protection:
+Finally, run the same recapture as after a display change (see **Recapture after display/wake events** in [SPECIFICATION.md](SPECIFICATION.md); window liveness follows SPECIFICATION-IMPLEMENTATION.md § Deferred Pruning). After wake, the recapture passes also handle three kinds of events that were ignored during protection:
 
+- An application that quit during protection is treated as if it had just quit.
 - An application hidden during protection (or just before it while Zonogy was minimizing its windows), and still hidden, is treated as if it had just been hidden (see **Application Hide** in [SPECIFICATION.md](SPECIFICATION.md)).
 - The application in front is treated as if it had just been activated, since its activation came during protection.

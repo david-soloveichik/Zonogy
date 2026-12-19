@@ -260,6 +260,8 @@ class AppController: NSObject,
     /// Applications whose hide sleep/wake protection ignored, or whose minimize checks it cut short;
     /// handled after wake if still hidden.
     internal var applicationsHiddenDuringProtection: Set<pid_t> = []
+    /// Applications whose quit sleep/wake protection ignored; handled after wake.
+    internal var applicationsTerminatedDuringProtection: [TerminatedApplication] = []
     /// Set at wake: the first recapture pass then handles the frontmost application as activated.
     internal var wakeActivationCatchUpPending = false
     internal let screenChangeDebounceInterval: TimeInterval = 0.25

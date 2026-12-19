@@ -17,8 +17,8 @@ extension AppController {
     /// Schedule a window recapture pass after the specified delay.
     /// Called from screen topology refresh (display changes and wake-from-sleep) and when an
     /// application moves a placed window off the screen of its zone. After wake, the first pass
-    /// that runs also catches up on events that sleep/wake protection ignored: hides before
-    /// capture, the frontmost application's activation after.
+    /// that runs also catches up on events that sleep/wake protection ignored: quits and hides
+    /// before capture, the frontmost application's activation after.
     internal func scheduleWindowRecapture(delay: TimeInterval, reason: String) {
         // One pending pass per reason and delay: a new request replaces the pending one, so a
         // burst (an application moving windows, a held mouse button) runs a single pass, after it.
@@ -54,6 +54,7 @@ extension AppController {
                 return
             }
 
+            self.catchUpOnTerminationsIgnoredDuringProtection()
             self.catchUpOnHidesIgnoredDuringProtection()
 
             Logger.debug("Attempting \(reason) recapture after \(delay) seconds")

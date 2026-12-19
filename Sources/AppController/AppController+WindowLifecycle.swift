@@ -433,10 +433,15 @@ extension AppController: WindowControllerDelegate, ValidationRetryManagerDelegat
         if shouldIgnoreDueToSleepWake(event: "windowAppDrivenMoveDidUpdate(\(windowId))") {
             return
         }
-        floatingZoneCoordinator.reconcileOccupantScreenAfterAppDrivenMove(
-            windowId: windowId,
-            accessibilityFrame: frame
-        )
+        // Not while a display change is pending: macOS may be moving the window off a display that
+        // is gone, and the screen model, still holding that display, would read the move as one
+        // between displays. The display-change handling deals with such a window.
+        if pendingScreenChangeWorkItem == nil {
+            floatingZoneCoordinator.reconcileOccupantScreenAfterAppDrivenMove(
+                windowId: windowId,
+                accessibilityFrame: frame
+            )
+        }
         recaptureIfPlacedWindowMovedOffItsScreen(windowId: windowId, accessibilityFrame: frame)
         collapseToOneZoneIfWindowFillsDisplay(windowId: windowId)
         // The move may have changed the arrangement WinShot records (the floating window's frame).

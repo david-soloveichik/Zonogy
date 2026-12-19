@@ -67,9 +67,9 @@ extension AppController {
     }
 
     /// An application (or macOS) moved a placed window off the screen of its zone (a floating
-    /// occupant moved to another screen has already been re-booked there): a recapture pass handles
-    /// it once the moves settle (each further request restarts the wait). Until then its zone looks
-    /// empty yet shows no placeholder.
+    /// occupant moved to another screen has already been re-booked there, unless a display change
+    /// was pending): a recapture pass handles it once the moves settle (each further request
+    /// restarts the wait). Until then its zone looks empty yet shows no placeholder.
     internal func recaptureIfPlacedWindowMovedOffItsScreen(windowId: Int, accessibilityFrame: CGRect) {
         guard let managed = windowController.window(withId: windowId),
               managed.isPlacedInZone,

@@ -90,6 +90,13 @@ extension AppController {
         // a stale chord-held mark that swallows every later press of that hotkey.
         cancelShortcutHoldFollowUp(reason: reason)
         hotkeyService.resetHoldInputState()
+        // Same for the CmdTab and WinShot choosers, which commit their selection when their
+        // modifiers are released: a lost release would commit it on some later modifier change.
+        // Close them as Escape would.
+        cmdTabController.cancel()
+        if winShotChooserController.isActive {
+            winShotChooserController.hide()
+        }
         // A lost mouse release would leave what waits for it to run on some later click.
         windowController.discardLeftMouseUpActions()
         // Just-minimized marks are stale across sleep/lock, and modifier releases while the
@@ -241,6 +248,19 @@ extension AppController {
     /// login screen has come back meanwhile, as the event handlers are.
     private func canCatchUpAfterWake() -> Bool {
         !sleepWakeProtectionActive && !enterLoginWindowProtectionIfFrontmost(reason: "wake-catch-up")
+    }
+
+    /// Before capture: applications that quit during protection get the usual quit handling, now
+    /// that the wake refresh has rebuilt the display model. That refresh's sync has usually found
+    /// their windows gone already, but it keeps records for their return, which cannot come, and
+    /// their accessibility observers stay until this runs. A pid that a new process has taken since
+    /// is left alone: what Zonogy tracks for it may be the new process's by now.
+    internal func catchUpOnTerminationsIgnoredDuringProtection() {
+        let terminated = applicationsTerminatedDuringProtection
+        applicationsTerminatedDuringProtection.removeAll()
+        for application in terminated where NSRunningApplication(processIdentifier: application.pid) == nil {
+            handleApplicationTermination(application)
+        }
     }
 
     /// Before capture: an application whose hide protection ignored (or whose minimize checks it cut
