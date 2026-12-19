@@ -1,4 +1,4 @@
-/// Zonogy's own content windows: Preferences, the tour, and the software update windows. Unlike its
+/// Zonogy's own content windows: Preferences, the tour, the About panel, and the software update windows. Unlike its
 /// panels and overlays, they are ordinary windows the user reads and clicks in, so zone resize bars
 /// keep clear of them, and placeholders and the Launcher make way for them as for other apps' windows.
 import AppKit
@@ -7,6 +7,7 @@ enum OwnContentWindows {
     private static let identifiers: Set<NSUserInterfaceItemIdentifier> = [
         PreferencesWindowController.windowIdentifier,
         TourWindowController.windowIdentifier,
+        AboutPanel.windowIdentifier,
     ]
 
     /// Whether `window` is a content window, or a sheet on one (Add App, a gesture editor, an open panel).

@@ -40,7 +40,7 @@ let package = Package(
             ],
             path: "Sources",
             linkerSettings: [
-                // `swift run Zonogy` has no app bundle, so embed its AutoFill policy.
+                // `swift run Zonogy` has no app bundle, so embed its Info.plist entries (DebugInfo.plist).
                 .unsafeFlags([
                     "-Xlinker", "-sectcreate",
                     "-Xlinker", "__TEXT",

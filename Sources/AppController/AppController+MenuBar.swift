@@ -40,6 +40,12 @@ extension AppController {
         TourWindowController.shared.show()
     }
 
+    func menuBarManagerDidRequestAbout() {
+        // Close Launcher if open to avoid overlap with the About panel
+        dismissLauncherIfActive()
+        AboutPanel.show()
+    }
+
     func menuBarManagerDidRequestSaveSnapshot() {
         saveWinShotSnapshot()
     }

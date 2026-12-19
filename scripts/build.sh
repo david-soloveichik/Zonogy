@@ -66,6 +66,8 @@ echo "Stamped build: ${GIT_COUNT:-?} · ${GIT_SHA:-?}"
 cp "$ICON_DIR/Assets.car" "$ICON_DIR/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/"
 cp "$PROJECT_DIR/Resources/defaults.json" "$APP_BUNDLE/Contents/Resources/"
 cp "$PROJECT_DIR/Resources/icon_menubar.svg" "$APP_BUNDLE/Contents/Resources/"
+# Shown in the About panel; it also carries the licenses of the code Zonogy ships with.
+cp "$PROJECT_DIR/Resources/Acknowledgements.txt" "$APP_BUNDLE/Contents/Resources/"
 # The tour's scenes (regenerate with scripts/build-tour-animations.sh)
 cp -R "$PROJECT_DIR/Resources/Tour" "$APP_BUNDLE/Contents/Resources/"
 

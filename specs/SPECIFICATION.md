@@ -471,8 +471,9 @@ Preferences → General sets the settle delay ("Treat changes as intentional aft
 
 Zonogy runs from a menu bar icon, and that menu is where the app's own commands live: the running version, then "Check for Updates..." (see **Software Updates**), "Preferences...", "Inspect Frontmost Window..." (see **Preferences → Exceptions**), "Clear All Snapshots" and "Save Snapshot" (see **WinShot Snapshots**), a "Help" submenu, and "Quit Zonogy".
 
-The Help submenu holds the tour, the repository link, and two ways to send feedback, one public and one private:
+The Help submenu holds the About panel, the tour, the repository link, and two ways to send feedback, one public and one private:
 
+- **About Zonogy** shows Zonogy's icon, version, and copyright, with credits and the license of Sparkle, which Zonogy ships for software updates.
 - **Zonogy Tour...** opens the tour, which walks through granting permissions and Zonogy's main features. It also opens by itself on first launch.
 - **GitHub** opens the Zonogy repository in the default browser.
 - **Feedback on GitHub...** opens a new issue on the repository.

@@ -7,6 +7,7 @@ protocol MenuBarManagerDelegate: AnyObject {
     func menuBarManagerDidRequestPreferences()
     func menuBarManagerDidRequestInspectFrontmostWindow()
     func menuBarManagerDidRequestTour()
+    func menuBarManagerDidRequestAbout()
     func menuBarManagerDidRequestSaveSnapshot()
     func menuBarManagerDidRequestClearAllSnapshots()
     func menuBarManagerIsWinShotEnabled() -> Bool
@@ -81,6 +82,7 @@ class MenuBarManager: NSObject {
 
         // Feedback comes in two flavors: public on the issue tracker, or private by email.
         let helpMenu = NSMenu()
+        addItem(to: helpMenu, title: "About Zonogy", action: #selector(handleAbout))
         addItem(to: helpMenu, title: "Zonogy Tour...", action: #selector(handleTour))
         helpMenu.addItem(NSMenuItem.separator())
         addItem(to: helpMenu, title: "GitHub", action: #selector(handleOpenGitHub))
@@ -148,6 +150,11 @@ class MenuBarManager: NSObject {
     @objc private func handleTour() {
         Logger.debug("Tour requested from menu bar")
         delegate?.menuBarManagerDidRequestTour()
+    }
+
+    @objc private func handleAbout() {
+        Logger.debug("About requested from menu bar")
+        delegate?.menuBarManagerDidRequestAbout()
     }
 
     @objc private func handleCheckForUpdates() {
