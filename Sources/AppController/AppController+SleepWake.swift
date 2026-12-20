@@ -97,8 +97,17 @@ extension AppController {
         if winShotChooserController.isActive {
             winShotChooserController.hide()
         }
-        // A lost mouse release would leave what waits for it to run on some later click.
+        // A lost mouse release would leave what waits for it to run on some later click, a window
+        // drag to end on one, and a grab holding the button. The drag ends now, without a drop
+        // (AX is unreliable from here on), and the syncs after wake put its window in order.
         windowController.discardLeftMouseUpActions()
+        if let windowId = windowController.currentDraggingWindowId {
+            terminateManualGestureState(for: windowId)
+            // As a drop would: the drag ends any manual resize, so the sync puts the window back.
+            manualResizeDetachedWindowIds.remove(windowId)
+        }
+        mouseGestureInterceptor.abandonGesture()
+        endWindowGrab()
         // Just-minimized marks are stale across sleep/lock, and modifier releases while the
         // session is locked never reach the monitors; drop the marks and their gestures.
         recentUserMinimizeTracker.clearAllMarks()

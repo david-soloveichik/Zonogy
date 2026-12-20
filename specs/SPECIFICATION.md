@@ -204,7 +204,7 @@ README and Preferences present a simpler user mental model: an implicitly target
 **Target selection:**
 
 - Clicking a tiling zone placeholder window: target that tiling zone. Double-clicking also opens the Launcher. (Within a placeholder's click-through region, clicks go to the window or desktop icon beneath instead; see **Placeholders**.)
-- Control-Command + left-click any point within a tiling zone's bounds targets that tiling zone (showing the target change flash described above), and a click landing on a floating window targets its floating zone explicitly; the gesture is consumed before it reaches the underlying window. Control-Command + left-double-click also opens the Launcher. Exception: if the topmost window under the click belongs to an app with `disableMouseGestures`, Zonogy does not intercept the click; Zonogy-owned UI (placeholders and indicators) still behaves normally.
+- Control-Command + left-click any point within a tiling zone's bounds targets that tiling zone (showing the target change flash described above), and a click landing on a floating window targets its floating zone explicitly; the gesture is consumed before it reaches the underlying window (dragging instead moves the window; see **Dragging Windows Between Zones**). Control-Command + left-double-click also opens the Launcher. Exception: if the topmost window under the click belongs to an app with `disableMouseGestures`, Zonogy does not intercept the click or drag; Zonogy-owned UI (placeholders and indicators) still behaves normally.
 - Whenever a tiling zone becomes empty because its window disappears (minimize, close, crash, etc), target that zone. When the window was instead moved into another zone, the move rule below decides targeting; the emptying itself never retargets to the source zone.
 - When a new tiling zone is created on a display (including when the display connects or reconnects): always target the lowest-index empty tiling zone on that display.
 - Whenever a window is placed into the targeted zone (tiling or floating): retarget using this priority:
@@ -320,6 +320,8 @@ Per-app exception: applications may opt into `doNotResizeWidth`. For those windo
 ### Dragging Windows Between Zones
 
 Dragging behavior differs between tiled windows and floating-zone (floating) windows.
+
+**Dragging by any part:** Some windows offer little surface to drag them by, so holding Control-Command and dragging from any point of a managed window drags it as if by its title bar. The initial hold only grabs the window. To switch modes, release Control-Command and hold it again while continuing to drag. A tiled window moves into the floating zone, or a floating window can be dropped onto an occupied tiling zone. Releasing the keys again resumes the original drag mode.
 
 **Tiled window drags:** When the user drags a managed window that is currently assigned to a tiling zone, Zonogy suspends reflows until mouse-up, shows non-interactive overlays for every tiling zone, and highlights the zone under the mouse cursor. The drop target is whichever zone (tiling or floating) currently contains the cursor; if no zone contains it, no zone is highlighted. Dropping onto an empty zone moves the window there; dropping onto an occupied zone swaps the two windows (across displays if needed). If the system cannot determine a drop target—either because the cursor is outside every zone or because the prospective target disappears mid-gesture—we cancel the drop and push the dragged window back through the normal placement pipeline.
 
@@ -656,7 +658,7 @@ Fields:
   - `hasMainWindow` – preferred-window rule for Launcher and DockMenus when a running app has managed windows: `true` prefers the app's main window, the one with the lowest `CGWindowID` (see **Window Placement** in [SPECIFICATION-LAUNCHER.md](SPECIFICATION-LAUNCHER.md)).
   - `snapToZoneOnSelfResize` – when `true`, if the app resizes one of its tiled windows internally (e.g., a panel opening/closing), Zonogy immediately snaps the window back to the zone frame. (User edge-drag resizes still follow the manual-resize behavior described above.)
   - `doNotResizeWidth` – when `true`, Zonogy preserves the window's current width during zone-aligned moves/resizes instead of attempting to apply the zone width. Height and position still update normally.
-  - `disableMouseGestures` – when `true`, Zonogy does not consume that app's gesture-modifier (default Control-Command) click targeting or external-drag promotion/interception; the app receives those gestures normally instead.
+  - `disableMouseGestures` – when `true`, Zonogy does not consume that app's gesture-modifier (default Control-Command) click targeting, window dragging by any part, or external-drag promotion/interception; the app receives those gestures normally instead.
   - `excludedWindowTitles` – array of window titles to exclude from management. Windows with titles exactly matching any string in this list will be ignored.
 - `offeredDefaultExceptions` – maintained by Zonogy (see **Configuration Loading** above).
 

@@ -1,18 +1,23 @@
 import AppKit
 import Foundation
 
-/// Resolves per-app mouse-gesture exceptions (gesture-modifier click and external-drag interception).
+/// Whether the gesture modifiers are held, and per-app mouse-gesture exceptions (gesture-modifier
+/// presses and external-drag interception).
 extension AppController {
-    /// True while the configured gesture modifiers (Control-Command by default) are all held.
+    /// True while the configured gesture modifiers (Control-Command by default) are all held,
+    /// except while they are still the hold that grabbed the window being dragged (see
+    /// `WindowGrabDrag`).
     internal var areGestureModifiersHeld: Bool {
         NSEvent.modifierFlags.contains(ModifierCombinationPreferences.mouseGestures.modifiers.nsEventFlags)
+            && windowGrab?.holdsGrabModifiers != true
     }
 
-    /// Whether a gesture-modifier click on `managed`, the topmost managed window under it, goes to
-    /// the window's application instead (its `disableMouseGestures` exception).
-    internal func shouldPassThroughGestureModifierClick(on managed: ManagedWindow) -> Bool {
+    /// Whether a gesture-modifier press on the window numbered `windowNumber`, the topmost window
+    /// under it, goes to the window's application instead (its `disableMouseGestures` exception).
+    internal func shouldPassThroughGestureModifierPress(onWindowNumber windowNumber: Int) -> Bool {
         mouseGesturesDisabled(
-            forBundleIdentifier: windowController.applicationExceptionPolicy.bundleIdentifier(ofPid: managed.backing.pid)
+            forBundleIdentifier: WindowServerWindowList.ownerPid(of: windowNumber)
+                .flatMap(windowController.applicationExceptionPolicy.bundleIdentifier(ofPid:))
         )
     }
 

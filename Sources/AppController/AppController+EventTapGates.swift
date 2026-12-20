@@ -18,8 +18,8 @@ extension AppController {
         // it keeps its plain arrows, and this gesture is how the target moves by keyboard while it
         // is open.
         zoneNavigationInterceptor.canBegin = !cmdTabActive && !winShotChooserActive && hasNavigableZone()
-        zoneClickInterceptor.isCmdTabActive = cmdTabActive
-        zoneClickInterceptor.isWinShotChooserActive = winShotChooserActive
+        mouseGestureInterceptor.isCmdTabActive = cmdTabActive
+        mouseGestureInterceptor.isWinShotChooserActive = winShotChooserActive
     }
 
     func hotkeyServiceDidChangeSuspension(_ service: HotkeyService) {

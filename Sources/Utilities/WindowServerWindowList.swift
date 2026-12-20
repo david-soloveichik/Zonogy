@@ -91,8 +91,7 @@ enum WindowServerWindowList {
     /// Returns a window's live WindowServer bounds in global screen coordinates, or nil if
     /// the window is unavailable or belongs to a different owner pid.
     static func frame(for cgWindowId: Int, ownerPid: pid_t? = nil) -> CGRect? {
-        guard let windowInfo = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(cgWindowId)) as? [[String: Any]],
-              let first = windowInfo.first else {
+        guard let first = info(for: cgWindowId) else {
             return nil
         }
 
@@ -110,6 +109,15 @@ enum WindowServerWindowList {
 
         // CGWindow bounds are already in screen/global coordinates with y:0 at top-left.
         return rect
+    }
+
+    /// Returns the pid of the application owning a window, or nil if the window is unavailable.
+    static func ownerPid(of cgWindowId: Int) -> pid_t? {
+        info(for: cgWindowId).flatMap(pid(from:))
+    }
+
+    private static func info(for cgWindowId: Int) -> [String: Any]? {
+        (CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(cgWindowId)) as? [[String: Any]])?.first
     }
 
     /// Returns the WindowServer sizes of the given windows, by CG window number, whether or not

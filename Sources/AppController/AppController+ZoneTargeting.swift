@@ -3,7 +3,7 @@ import AppKit
 import ApplicationServices
 import CoreGraphics
 
-/// Targeted zone bookkeeping, manual window removal, and zone click interception.
+/// Targeted zone bookkeeping, manual window removal, and the presses mouse gestures take over.
 extension AppController {
     func zoneController(for screenId: CGDirectDisplayID) -> ZoneController? {
         screenContexts[screenId]?.zoneController
@@ -284,62 +284,71 @@ extension AppController {
         addZone(on: pill.screenId, side: pill.side)
     }
 
-    // MARK: - ZoneClickInterceptorDelegate
+    // MARK: - MouseGestureInterceptorDelegate: presses
 
-    func zoneClickInterceptor(
-        _ interceptor: ZoneClickInterceptor,
-        shouldConsumeClickAt location: CGPoint,
+    func mouseGestureInterceptor(
+        _ interceptor: MouseGestureInterceptor,
+        claimPressAt location: CGPoint,
         modifiers: CGEventFlags,
         clickCount: Int
-    ) -> Bool {
-        // Don't intercept clicks when WinShot chooser is active - allow clicks to pass through
-        if winShotChooserController.isActive {
-            return false
+    ) -> MouseGesturePress? {
+        // Let clicks pass through while the WinShot chooser is active, and while sleep/wake
+        // protection lasts (a grab would move its window through AX, which is unreliable then).
+        if winShotChooserController.isActive || sleepWakeProtectionActive {
+            return nil
         }
 
         // While CmdTab is visible, any left-click retargets a zone instead of dismissing
         // CmdTab; clicks on our own Zonogy UI pass through to those windows' own handlers;
         // clicks outside every zone fall back to dismissal. See SPECIFICATION-CMDTAB.md.
         if cmdTabController.isActive {
-            return handleClickWhileCmdTabVisible(at: location)
+            return handleClickWhileCmdTabVisible(at: location) ? MouseGesturePress(location: location) : nil
         }
 
-        // Not in CmdTab mode: only a gesture-modifier click (Control-Command by default) targets.
+        // Not in CmdTab mode: only a gesture-modifier press (Control-Command by default) is
+        // Zonogy's. It stays a click, acted on at the release, unless it becomes a drag.
         guard modifiers.contains(ModifierCombinationPreferences.mouseGestures.modifiers.cgEventFlags) else {
-            return false
+            return nil
         }
 
         // Ctrl+Cmd-click on the Add Zone pill should behave like a regular left-click.
-        for (pill, hitArea) in addIndicatorTracker.hitAreas {
-            if hitArea.contains(location) {
-                addZoneIndicatorManager(addZoneIndicatorManager, didClickIndicatorFor: pill)
-                return true
+        for (pill, hitArea) in addIndicatorTracker.hitAreas where hitArea.contains(location) {
+            return MouseGesturePress(location: location) { [weak self] in
+                guard let self else { return }
+                self.addZoneIndicatorManager(self.addZoneIndicatorManager, didClickIndicatorFor: pill)
             }
         }
 
         // Ctrl+Cmd-click on the Floating Zone indicator should behave like a regular left-click.
-        for (screenId, hitArea) in floatingIndicatorTracker.hitAreas {
-            if hitArea.contains(location) {
-                let wasAlreadyTargeted = explicitlyTargetedFloatingScreenId == screenId
-                floatingZoneIndicatorActivated(screenId: screenId, wasAlreadyTargeted: wasAlreadyTargeted, isDoubleClick: clickCount >= 2)
-                return true
+        for (screenId, hitArea) in floatingIndicatorTracker.hitAreas where hitArea.contains(location) {
+            return MouseGesturePress(location: location) { [weak self] in
+                guard let self else { return }
+                let wasAlreadyTargeted = self.explicitlyTargetedFloatingScreenId == screenId
+                self.floatingZoneIndicatorActivated(screenId: screenId, wasAlreadyTargeted: wasAlreadyTargeted, isDoubleClick: clickCount >= 2)
             }
         }
 
-        let windowUnderClick = managedWindowAtAccessibilityPoint(location)?.0
-        if let windowUnderClick, shouldPassThroughGestureModifierClick(on: windowUnderClick) {
-            return false
+        let topmostNumber = topmostWindowNumber(at: location)
+        if shouldPassThroughGestureModifierPress(onWindowNumber: topmostNumber) {
+            return nil
         }
 
-        guard let destination = zoneDestination(at: location, windowUnderClick: windowUnderClick) else {
-            return false
+        guard let destination = zoneDestination(
+            at: location,
+            windowUnderClick: managedWindowAtAccessibilityPoint(location)?.0
+        ) else {
+            return nil
         }
 
-        let trigger: String? = clickCount >= 2 ? "control-command-double-click" : nil
-        // The border flash is driven by the retarget itself (see `retargetForUserGesture`). The
-        // second click of a double-click skips the flash so the gesture confirms the target once.
-        retargetForUserGesture(destination, reason: "control-command-click", openingLauncherWith: trigger, flashTarget: clickCount < 2)
-        return true
+        // A drag grabs the window pressed if Zonogy manages it, even one whose zone is on another
+        // display.
+        let grabbedWindowId = windowController.allWindows.first { $0.backing.cgWindowId == topmostNumber }?.windowId
+        return MouseGesturePress(location: location, grabbedWindowId: grabbedWindowId) { [weak self] in
+            let trigger: String? = clickCount >= 2 ? "control-command-double-click" : nil
+            // The border flash is driven by the retarget itself (see `retargetForUserGesture`). The
+            // second click of a double-click skips the flash so the gesture confirms the target once.
+            self?.retargetForUserGesture(destination, reason: "control-command-click", openingLauncherWith: trigger, flashTarget: clickCount < 2)
+        }
     }
 
     /// Route a left-click while CmdTab is visible. Returns true if the event should be consumed.
@@ -370,15 +379,20 @@ extension AppController {
     }
 
     /// Returns true if a click at the location (in accessibility coordinates) lands on a window of
-    /// our own process: the topmost window there that takes clicks. Overlays that let clicks through,
-    /// such as the target border, do not count, nor does our window beneath another application's.
+    /// our own process (see `topmostWindowNumber`), not on our window beneath another application's.
     private func clickLandsOnOwnWindow(at accessibilityLocation: CGPoint) -> Bool {
+        NSApp.window(withWindowNumber: topmostWindowNumber(at: accessibilityLocation)) != nil
+    }
+
+    /// The number of the topmost window at the location (in accessibility coordinates) that takes
+    /// clicks, of any application. Overlays that let clicks through, such as the target border, do
+    /// not count.
+    private func topmostWindowNumber(at accessibilityLocation: CGPoint) -> Int {
         let cocoaPoint = CoordinateConversion.accessibilityToCocoa(
             point: accessibilityLocation,
             primaryScreenBounds: primaryScreenBounds
         )
-        let windowNumber = NSWindow.windowNumber(at: cocoaPoint, belowWindowWithWindowNumber: 0)
-        return NSApp.window(withWindowNumber: windowNumber) != nil
+        return NSWindow.windowNumber(at: cocoaPoint, belowWindowWithWindowNumber: 0)
     }
 
     /// Flash the targeted zone's border as purely visual confirmation. Deferred to the next runloop

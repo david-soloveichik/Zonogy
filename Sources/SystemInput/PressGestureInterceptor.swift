@@ -26,8 +26,8 @@ protocol PressGestureClaimant: AnyObject {
 
     func endDrag(at point: CGPoint)
 
-    /// The drag in flight ended without its release: a tap timed out, so the release may have
-    /// passed unseen. Nothing is dropped.
+    /// The drag in flight ended without its release, which may pass unseen (see `abandonGesture`):
+    /// `endDrag` is not called for it.
     func abortDrag()
 
     /// The button came up without a drag. `release` is the mouse-up, which is swallowed.
@@ -175,23 +175,25 @@ final class PressGestureInterceptor<Claimant: PressGestureClaimant> {
                 // press), while the press tap reports on the mouse thread and hands it to main.
                 guard type == .tapDisabledByTimeout else { return }
                 if Thread.isMainThread {
-                    self?.abandonPending()
+                    self?.abandonGesture()
                 } else {
-                    MainRunLoop.perform { self?.abandonPending() }
+                    MainRunLoop.perform { self?.abandonGesture() }
                 }
             },
             handler: handler
         )
     }
 
-    /// After a tap timed out, the release may already have passed unseen, so the pending gesture
-    /// cannot be trusted: it ends here, a drag in flight without a drop. A release that passed unseen
-    /// is reported now (the physical button is up); one still to come passes through unswallowed.
-    private func abandonPending() {
+    /// Ends the gesture taken over, for when its release may pass unseen: a tap timed out (the
+    /// release may already have passed), or the session is being locked (a release while it is
+    /// locked may never be seen). A drag in flight is aborted rather than ended. A release that
+    /// passed unseen is reported now (the physical button is up); one still to come passes through
+    /// unswallowed.
+    func abandonGesture() {
         guard let abandoned = pending else { return }
         pending = nil
         if abandoned.dragState == .intercepted {
-            Logger.debug("\(name): drag in flight abandoned after an event tap timed out")
+            Logger.debug("\(name): drag in flight abandoned")
             claimant?.abortDrag()
         }
         if !CGEventSource.buttonState(.hidSystemState, button: .left) {

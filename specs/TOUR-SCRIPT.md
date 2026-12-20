@@ -48,7 +48,7 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 
 ## What limits the wording
 
-- **Window height.** The window is as tall as the tour's tallest page, in any chapter: now the Keyboard chapter's Acting on this zone, at 583 points. A page that grows past it makes the window taller for every page. Most pages have room for a few more lines; the Keyboard chapter's last two have almost none. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. Permissions is tallest with neither permission granted and all five recommended settings not set, at 487 points on macOS 27.3 and later. Beside the Zonogy menu picture on More to discover, each line sits level with its menu item, so the first should stay within about 5 lines.
+- **Window height.** The window is as tall as the tour's tallest page, in any chapter: now the Keyboard chapter's Acting on this zone, at 563 points. A page that grows past it makes the window taller for every page. Most pages have room for a few more lines; the Keyboard chapter's last two have almost none. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. Permissions is tallest with neither permission granted and all five recommended settings not set, at 487 points on macOS 27.3 and later. Beside the Zonogy menu picture on More to discover, each line sits level with its menu item, so the first should stay within about 5 lines.
 - **Captions** sit on one line under the picture. The longest now is 70 characters; much longer will not fit.
 - **Labels** are placed by hand around the picture. Keep them about as short as they are.
 - **Shared text.** Four things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
@@ -147,9 +147,11 @@ A window too big for its zone slides fully into view while you use it.
 
 ### 7. More to discover
 
-- **Drag a Dock icon, file, link, email, etc.** onto an empty zone or a New Zone Bar to open it there.
 - **Floating Zone Bar (bottom edge):** click it to float the next window above the tiles, or drop a window on it.
+- **Drag a Dock icon, notification, file, link, or email** onto an empty zone, a New Zone Bar, or the Floating Zone Bar to open it there.
 - **Hold `Option`** while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app.
+- **Hold {gesture keys} while dragging** to float a tiled window or drop a floating window onto an occupied tiling zone.
+- **Hold {gesture keys} before dragging** to drag a window by any part, as if by its title bar.
 
 #### Zonogy menu
 

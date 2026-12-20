@@ -45,9 +45,11 @@ extension TourPage {
             ]),
             TourPage(title: "More to discover", blocks: [
                 .points([
-                    Point(lead: "Drag a Dock icon, file, link, email, etc.", text: "onto an empty zone or a New Zone Bar to open it there."),
                     Point(lead: "Floating Zone Bar (bottom edge):", text: "click it to float the next window above the tiles, or drop a window on it."),
+                    Point(lead: "Drag a Dock icon, notification, file, link, or email", text: "onto an empty zone, a New Zone Bar, or the Floating Zone Bar to open it there."),
                     Point(lead: "Hold \(keys("Option"))", text: "while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app."),
+                    Point(lead: "Hold \(gestureKeys) while dragging", text: "to float a tiled window or drop a floating window onto an occupied tiling zone."),
+                    Point(lead: "Hold \(gestureKeys) before dragging", text: "to drag a window by any part, as if by its title bar."),
                 ]),
                 .heading("Zonogy menu"),
                 .callouts([

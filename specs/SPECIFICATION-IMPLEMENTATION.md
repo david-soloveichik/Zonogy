@@ -115,7 +115,7 @@ Zonogy's state lives on the main thread, which also makes most of its Accessibil
 
 **(a) Event taps.** macOS waits on each tap before delivering a keystroke or click, so the taps that watch input to other apps answer on their own threads. Keystrokes never wait for the main thread, and a click waits only if it may concern Zonogy, such as a press on the Dock or on a notification.
 
-**(b) Background work.** Watching Notification Center, moving windows during a live zone resize, and routine work such as writing the log, capturing windows, and checking for updates run in the background.
+**(b) Background work.** Watching Notification Center, moving windows during a live zone resize or a drag by any part, and routine work such as writing the log, capturing windows, and checking for updates run in the background.
 
 ## Applications That Stop Answering
 
@@ -208,6 +208,7 @@ Zonogy handles this with two complementary mechanisms:
 - **After moving or resizing a window**, Zonogy briefly pauses drag and resize handling for that window to avoid mistaking its own changes for user actions. This also prevents feedback loops in which each move or resize triggers another.
 - **Gesture heuristics for non-programmatic AX events:**
   - **Moves / drags:** To keep incidental and app-driven moves from counting as drags, an AXMoved burst counts as a user drag only while the left mouse button is down, and only once the window has moved a few points (without changing size to avoid potential confusion with resizing). Pointer movement, not just the window's reported moves, updates the drop target, since macOS can stop reporting a dragged window's moves once it crosses onto another display. Mouse-up ends the drag.
+  - **[Dragging by any part](SPECIFICATION.md#dragging-windows-between-zones):** When the user holds Control-Command and drags from anywhere in a managed window, Zonogy intercepts the mouse press. Because macOS may still report the left button as up, Zonogy treats it as down until the user releases it. As the pointer moves, Zonogy moves the window by setting `kAXPositionAttribute`. It handles the resulting move notifications just as it would for a title-bar drag.
   - **Untracked windows from managed apps:** For an untracked window from a managed app, Zonogy tracks only add-zone and floating-zone edge targets. The edge indicator windows pass mouse events through during the gesture; on mouse-up, Zonogy sets the normal placement target that any later capture will use.
   - **Resizes:** In the normal resize path, most apps' non-programmatic AXResized is treated as a completed manual resize and the window is marked "detached" until another managed window on its display becomes active or that display's tiling geometry changes. For apps that opt into `snapToZoneOnSelfResize`, Zonogy attempts to recognize user edge-drag resizes (left-mouse down, or a very recent mouse-up grace window with the cursor near the window border). Full-screen transitions (native, or the configured non-native heuristic) also arrive as non-programmatic resizes but their sizes are macOS's, not the user's, so they are excluded.
 

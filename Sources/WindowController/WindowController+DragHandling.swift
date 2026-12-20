@@ -6,6 +6,14 @@ import ApplicationServices
 extension WindowController {
     private enum ManualDragTrigger: String {
         case accessibility = "ax-moved"
+        case grab = "grab"
+    }
+
+    /// Starts the drag of a window grabbed with the gesture modifiers held (see `WindowGrabDrag`),
+    /// which Zonogy moves itself: its moves then arrive as the drag's updates, as a title-bar
+    /// drag's do. The grab swallows its release, so `handleMouseUp()` must be called for it.
+    internal func beginGrabDrag(for managed: ManagedWindow, frame: CGRect) {
+        startManualDrag(for: managed, with: frame, trigger: .grab)
     }
 
     private func startManualDrag(for managed: ManagedWindow, with frame: CGRect, trigger: ManualDragTrigger) {

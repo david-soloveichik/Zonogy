@@ -8,7 +8,7 @@ class AppController: NSObject,
     FloatingZoneIndicatorManagerDelegate, AddZoneIndicatorManagerDelegate,
     TargetedZoneManagerDelegate, WindowPlacementManagerDelegate, DragDropCoordinatorDelegate,
     HotkeyServiceDelegate, SystemEventMonitorDelegate, DisplayReconfigurationMonitorDelegate,
-    ZoneClickInterceptorDelegate, MenuBarManagerDelegate, FloatingZoneCoordinatorHost,
+    MouseGestureInterceptorDelegate, MenuBarManagerDelegate, FloatingZoneCoordinatorHost,
     DisplacedWindowCoordinatorHost, DeferredMinimizationCoordinatorHost,
     FullScreenTrackerDelegate, ExternalZoneDropInterceptorHost
 {
@@ -62,7 +62,7 @@ class AppController: NSObject,
     internal let systemEventMonitor = SystemEventMonitor()
     internal let dockHidingApplicationMonitor = DockHidingApplicationMonitor()
     internal let displayMonitor = DisplayReconfigurationMonitor()
-    internal let zoneClickInterceptor = ZoneClickInterceptor()
+    internal let mouseGestureInterceptor = MouseGestureInterceptor()
     internal let notificationCenterMonitor = NotificationCenterMonitor()
     internal let notificationGestureInterceptor = NotificationGestureInterceptor()
     internal lazy var notificationDragController = makeNotificationDragController()
@@ -193,6 +193,8 @@ class AppController: NSObject,
     /// sync/focus bursts.
     internal var lastLoggedResizeHandleFingerprint: [CGDirectDisplayID: String] = [:]
     internal var tiledToFloatingDragContexts: [Int: TiledToFloatingDragContext] = [:]
+    /// The window grabbed with the gesture modifiers held and being dragged, if any.
+    internal var windowGrab: WindowGrabDrag?
     internal var unmanagedWindowEdgeDragState: UnmanagedWindowEdgeDragState?
     internal var unmanagedWindowEdgeDragLocalMouseUpMonitor: Any?
     internal var unmanagedWindowEdgeDragGlobalMouseUpMonitor: Any?
@@ -552,7 +554,7 @@ class AppController: NSObject,
         systemEventMonitor.start(delegate: self)
         dockHidingApplicationMonitor.start()
         displayMonitor.start(delegate: self)
-        zoneClickInterceptor.start(delegate: self)
+        mouseGestureInterceptor.start(delegate: self)
         externalZoneDropInterceptor.start()
         cmdTabKeyInterceptor.start(delegate: self)
         zoneNavigationInterceptor.start(delegate: self)
@@ -638,7 +640,7 @@ class AppController: NSObject,
         zoneNavigationDotOverlay.hide()
         systemEventMonitor.stop()
         displayMonitor.stop()
-        zoneClickInterceptor.stop()
+        mouseGestureInterceptor.stop()
         externalZoneDropInterceptor.stop()
         stopDockMenus()
         launcherInstallWatchService.stop()

@@ -33,13 +33,21 @@ final class MouseGesturesSheetViewController: ModifierCombinationSheetViewContro
                     trigger: .gesture("double-click"),
                     detail: "Make it the destination and open the Launcher"),
                 Walkthrough.Step(
-                    trigger: .gesture("drag a tiled window"),
+                    trigger: .gesture("drag a window"),
+                    detail: "Move it by any part, as if by its title bar"),
+            ], columns: 1),
+            // Held from the start of a drag, the keys only grab the window; pressed during one,
+            // they change what it does.
+            .heading("Pressing them while dragging:"),
+            .steps([
+                Walkthrough.Step(
+                    trigger: .gesture("a tiled window"),
                     detail: "Move it into the floating zone"),
                 Walkthrough.Step(
-                    trigger: .gesture("drag a floating window"),
+                    trigger: .gesture("a floating window"),
                     detail: "Drop it into an occupied zone, replacing that window"),
                 Walkthrough.Step(
-                    trigger: .gesture("drag from another app"),
+                    trigger: .gesture("from another app"),
                     detail: "Route the drop into a zone"),
             ], columns: 1),
         ])

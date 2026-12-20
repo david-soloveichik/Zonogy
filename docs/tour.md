@@ -58,9 +58,11 @@ A window too big for its zone slides fully into view while you use it.
 
 ### More to discover
 
-- **Drag a Dock icon, file, link, email, etc.** onto an empty zone or a New Zone Bar to open it there.
 - **Floating Zone Bar (bottom edge):** click it to float the next window above the tiles, or drop a window on it.
+- **Drag a Dock icon, notification, file, link, or email** onto an empty zone, a New Zone Bar, or the Floating Zone Bar to open it there.
 - **Hold `Option`** while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app.
+- **Hold `⌃⌘` while dragging** to float a tiled window or drop a floating window onto an occupied tiling zone.
+- **Hold `⌃⌘` before dragging** to drag a window by any part, as if by its title bar.
 
 ---
 

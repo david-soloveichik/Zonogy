@@ -4,7 +4,7 @@ import AppKit
 /// Initial window seeding and focus at launch, and accessibility-grant restart.
 extension AppController {
     /// Restarts the app after accessibility permissions are granted.
-    /// This ensures all global input interceptors (DockMenus, ZoneClickInterceptor,
+    /// This ensures all global input interceptors (DockMenus, MouseGestureInterceptor,
     /// external zone-drop interception, CmdTabKeyInterceptor) initialize correctly
     /// with the new permissions.
     func restartAfterAccessibilityGranted() {

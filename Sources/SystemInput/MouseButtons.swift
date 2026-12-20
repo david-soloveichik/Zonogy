@@ -7,8 +7,13 @@ import ApplicationServices
 /// combined session state so we can reason about gestures while Zonogy is not
 /// the frontmost app.
 enum MouseButtons {
+    /// True while a grab holds the left button (see `WindowGrabDrag`). Its press was swallowed
+    /// before reaching the session, so the session's state, read below, cannot be relied on to
+    /// show it.
+    @ThreadSafe static var isLeftButtonHeldByGrab = false
+
     static func isLeftMouseButtonDown() -> Bool {
-        if NSEvent.pressedMouseButtons & 0x1 != 0 {
+        if isLeftButtonHeldByGrab || NSEvent.pressedMouseButtons & 0x1 != 0 {
             return true
         }
         return CGEventSource.buttonState(.combinedSessionState, button: .left)
