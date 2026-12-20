@@ -73,13 +73,7 @@ extension WindowController {
         on screen: ScreenDescriptor,
         currentScreenFrame: CGRect? = nil
     ) -> CGRect {
-        let preserveWidth: Bool
-        if let bundleIdentifier = applicationExceptionPolicy.bundleIdentifier(ofPid: managedWindow.backing.pid) {
-            preserveWidth = applicationExceptionPolicy.doesNotResizeWidth(forBundleIdentifier: bundleIdentifier)
-        } else {
-            preserveWidth = false
-        }
-
+        let preserveWidth = preservesWidth(managedWindow)
         // Only a width-preserving application needs its current width, so only then ask for it.
         let resolvedCurrentFrame = preserveWidth
             ? currentScreenFrame ?? accessibilityFrameForWindow(element: managedWindow.backing.element, on: screen)
@@ -89,6 +83,13 @@ extension WindowController {
             currentFrame: resolvedCurrentFrame,
             preserveWidth: preserveWidth
         )
+    }
+
+    /// Whether Zonogy keeps the width of `managedWindow`, whose application has the
+    /// `doNotResizeWidth` exception.
+    internal func preservesWidth(_ managedWindow: ManagedWindow) -> Bool {
+        applicationExceptionPolicy.bundleIdentifier(ofPid: managedWindow.backing.pid)
+            .map(applicationExceptionPolicy.doesNotResizeWidth(forBundleIdentifier:)) ?? false
     }
 
     // MARK: - Frame Application
@@ -291,11 +292,11 @@ extension WindowController {
 
         AXEnhancedUserInterface.whileOff(for: element) {
             if sizeFirst {
-                sizeResult = setAccessibilitySize(element: element, size: targetAccessibilityFrame.size)
+                sizeResult = Self.setAccessibilitySize(element: element, size: targetAccessibilityFrame.size)
                 positionResult = setAccessibilityPoint(element: element, attribute: kAXPositionAttribute as CFString, point: targetAccessibilityFrame.origin)
             } else {
                 positionResult = setAccessibilityPoint(element: element, attribute: kAXPositionAttribute as CFString, point: targetAccessibilityFrame.origin)
-                sizeResult = setAccessibilitySize(element: element, size: targetAccessibilityFrame.size)
+                sizeResult = Self.setAccessibilitySize(element: element, size: targetAccessibilityFrame.size)
             }
         }
 
@@ -743,7 +744,7 @@ extension WindowController {
         return status == .success
     }
 
-    internal func setAccessibilitySize(element: AXUIElement, size: CGSize) -> Bool {
+    internal static func setAccessibilitySize(element: AXUIElement, size: CGSize) -> Bool {
         var mutableSize = size
         guard let value = AXValueCreate(AXValueType(rawValue: kAXValueCGSizeType)!, &mutableSize) else {
             return false
@@ -823,7 +824,7 @@ extension WindowController {
                 switch order {
                 case .sizeThenPosition:
                     if sizeChanged {
-                        _ = self.setAccessibilitySize(element: element, size: targetAXFrame.size)
+                        _ = Self.setAccessibilitySize(element: element, size: targetAXFrame.size)
                     }
                     if positionChanged {
                         _ = self.setAccessibilityPoint(
@@ -841,7 +842,7 @@ extension WindowController {
                         )
                     }
                     if sizeChanged {
-                        _ = self.setAccessibilitySize(element: element, size: targetAXFrame.size)
+                        _ = Self.setAccessibilitySize(element: element, size: targetAXFrame.size)
                     }
                 }
             }

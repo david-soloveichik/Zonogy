@@ -126,6 +126,15 @@ extension WindowController {
         delegate?.windowManualMoveDidUpdate(windowId: windowId, frame: frame)
     }
 
+    /// Resizes a window the user is dragging, keeping its top-left corner: one write that leaves the
+    /// window's position to the drag, which a placement's readback and retries would fight. The drag
+    /// absorbs the resize (see `handleWindowResizedNotification`). Safe off the main thread.
+    static func resizeDraggedWindow(_ element: AXUIElement, to size: CGSize) {
+        AXEnhancedUserInterface.whileOff(for: element) {
+            _ = setAccessibilitySize(element: element, size: size)
+        }
+    }
+
     /// Pressed during a drag, the Toggle Destination w/ Focused Window shortcut promotes the drag, or
     /// returns it to normal, as holding or releasing the gesture modifiers would. From then until the
     /// drop, only the shortcut switches the drag (see `AppController.areGestureModifiersHeld`), so

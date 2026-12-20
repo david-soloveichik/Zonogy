@@ -13,7 +13,8 @@ extension AppController {
     ) -> Bool {
         endWindowGrab()
         guard let managed = windowController.window(withId: windowId),
-              let frame = windowController.actualFrameInAccessibilityCoordinates(for: managed) else {
+              let frame = windowController.actualFrameInAccessibilityCoordinates(for: managed),
+              frame.width > 0, frame.height > 0 else {
             return false
         }
         // Before the drag begins, which reads the gesture modifiers at once.

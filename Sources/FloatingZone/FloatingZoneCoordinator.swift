@@ -71,8 +71,9 @@ final class FloatingZoneCoordinator {
     var onOccupancyChange: (() -> Void)?
     /// Per-window remembered floating-zone size. Updated whenever the user resizes a window while
     /// it is a floating-zone occupant or the window takes a frame in a floating zone (an
-    /// occupant's or a restored one), and cleared only when the window is destroyed. Applied on
-    /// subsequent placements into an empty floating zone so a window returns to its last floating size.
+    /// occupant's or a restored one), and cleared only when the window is destroyed. Applied when the
+    /// window is placed into an empty floating zone or floated mid-drag, so it returns to its last
+    /// floating size.
     private var rememberedSizesByWindowId: [Int: CGSize] = [:]
     /// Occupants whose occlusion- and focus-driven minimization waits, until the given deadline,
     /// for the window a drop into their floating zone opens.
@@ -117,7 +118,7 @@ final class FloatingZoneCoordinator {
         }
     }
 
-    private func rememberedSize(for windowId: Int) -> CGSize? {
+    func rememberedSize(for windowId: Int) -> CGSize? {
         guard let size = rememberedSizesByWindowId[windowId],
               size.width > 0, size.height > 0 else {
             return nil
@@ -621,6 +622,12 @@ final class FloatingZoneCoordinator {
         return descriptor.accessibilityToScreen(frame)
     }
 
+    /// The largest a floating window is made: 80% of the display's visible width and height.
+    static func maximumSize(on descriptor: ScreenDescriptor) -> CGSize {
+        let bounds = descriptor.visibleScreenBounds.standardized
+        return CGSize(width: bounds.width * 0.8, height: bounds.height * 0.8)
+    }
+
     /// The frame of a window placed into an empty floating zone: centered, sized to the first
     /// available of its remembered floating size, its current size, or 55% of the display, within
     /// limits. `queryingApplication: false` sizes a window without a remembered size from the frame
@@ -631,10 +638,9 @@ final class FloatingZoneCoordinator {
         queryingApplication: Bool = true
     ) -> CGRect {
         let bounds = descriptor.visibleScreenBounds.standardized
+        let maximum = Self.maximumSize(on: descriptor)
         let minWidth = bounds.width / 3
-        let maxWidth = bounds.width * 0.8
         let minHeight = bounds.height / 3
-        let maxHeight = bounds.height * 0.8
 
         var width: CGFloat
         var height: CGFloat
@@ -653,8 +659,8 @@ final class FloatingZoneCoordinator {
             }
         }
 
-        width = min(max(width, minWidth), maxWidth)
-        height = min(max(height, minHeight), maxHeight)
+        width = min(max(width, minWidth), maximum.width)
+        height = min(max(height, minHeight), maximum.height)
 
         var originX = (bounds.midX - width / 2).rounded()
         var originY = (bounds.midY - height / 2).rounded()

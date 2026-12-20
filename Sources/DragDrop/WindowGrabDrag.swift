@@ -23,7 +23,9 @@ final class WindowGrabDrag {
 
     private let element: AXUIElement
     /// From the window's origin to the point grabbed.
-    private let grabOffset: CGVector
+    private var grabOffset: CGVector
+    /// The window's size, as at the grab or as the grab last resized it.
+    private var windowSize: CGSize
     private var movesWindow = true
     private var isWriting = false
     private var pendingOrigin: CGPoint?
@@ -34,6 +36,7 @@ final class WindowGrabDrag {
         self.windowId = windowId
         self.element = element
         grabOffset = CGVector(dx: point.x - frame.minX, dy: point.y - frame.minY)
+        windowSize = frame.size
         holdsGrabModifiers = Self.areGestureModifiersHeld(NSEvent.modifierFlags)
         if holdsGrabModifiers {
             watchForModifierRelease()
@@ -56,6 +59,21 @@ final class WindowGrabDrag {
         } else {
             write(origin)
         }
+    }
+
+    /// Resizes the window to `size`: the point grabbed keeps its place in the window, which moves to
+    /// keep it under `point`. The size is written in turn with the grab's moves, before the next.
+    func resize(to size: CGSize, under point: CGPoint) {
+        let element = element
+        Self.writeQueue.async {
+            WindowController.resizeDraggedWindow(element, to: size)
+        }
+        grabOffset = CGVector(
+            dx: grabOffset.dx * size.width / windowSize.width,
+            dy: grabOffset.dy * size.height / windowSize.height
+        )
+        windowSize = size
+        follow(point)
     }
 
     /// Stops moving the window, leaving it where it is.

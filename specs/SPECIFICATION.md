@@ -335,7 +335,7 @@ If a tiled window is dropped onto a floating zone indicator, treat it as a drop 
 
 Holding Control-Command promotes the drag into the full zone overlay + drop pipeline for occupied zones, but the behavior is inverted for empty zones: Control-Command over an empty zone merely repositions the floating window (no drop). In this mode, dropping onto an occupied tiling zone uses the usual replace pipeline, except that if the drop displaces an occupied window, the displaced window is minimized (it does not swap back into the floating zone). You can start a normal floating drag and then hold Control-Command to enter this mode; releasing Control-Command returns to normal floating dragging.
 
-Holding Control-Command during a tiled drag promotes it into a floating-zone drag (the window is moved into the floating zone immediately). Releasing Control-Command cancels the conversion and resumes the tiled drag. Targeting resolves only when the drag ends (see **Targeting**), so a cancelled conversion leaves the target untouched.
+Holding Control-Command during a tiled drag promotes it into a floating-zone drag (the window is moved into the floating zone immediately, taking its remembered floating-zone size if it has one, at most 80% of the display's visible width and height). Releasing Control-Command cancels the conversion and resumes the tiled drag. Targeting resolves only when the drag ends (see **Targeting**), so a cancelled conversion leaves the target untouched.
 
 During a window drag, Control-Cmd-[backslash] (Toggle Target Zone with Focused Window) toggles the drag mode in the same way as holding/releasing Control-Command.
 

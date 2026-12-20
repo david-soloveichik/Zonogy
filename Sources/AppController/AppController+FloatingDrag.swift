@@ -64,6 +64,7 @@ extension AppController: FloatingDragHandlerHost {
         // while we are still dragging the window.
         activeFitSuspendForDrag(windowId: windowId)
 
+        resizeForFloatingDrag(managed, frame: frame, on: destinationScreenId)
         assignWindowToFloatingZone(
             managed,
             on: destinationScreenId,
@@ -98,6 +99,38 @@ extension AppController: FloatingDragHandlerHost {
         floatingDragHandler.updateDrag(frame: frame)
 
         return true
+    }
+
+    /// A tiled window floated mid-drag takes its remembered floating size, or else keeps its own, but
+    /// no larger than any floating window is made (see `FloatingZoneCoordinator.maximumSize`). A
+    /// window grabbed by any part resizes around the point grabbed. One dragged by its title bar,
+    /// which macOS moves itself, keeps its top-left corner.
+    private func resizeForFloatingDrag(_ managed: ManagedWindow, frame: CGRect, on screenId: CGDirectDisplayID) {
+        guard frame.width > 0, frame.height > 0, let descriptor = descriptor(for: screenId) else {
+            return
+        }
+        let rememberedSize = floatingZoneCoordinator.rememberedSize(for: managed.windowId)
+        let floatingSize = rememberedSize ?? frame.size
+        let maximum = FloatingZoneCoordinator.maximumSize(on: descriptor)
+        let size = CGSize(
+            width: windowController.preservesWidth(managed) ? frame.width : min(floatingSize.width, maximum.width),
+            height: min(floatingSize.height, maximum.height)
+        )
+        guard size != frame.size else {
+            return
+        }
+        Logger.debug("Window \(managed.windowId) floated mid-drag resizes from \(frame.size) to \(size)")
+        if rememberedSize == nil {
+            // Its first floating size, which the floating zone would otherwise read from the window,
+            // possibly before a grab's resize lands.
+            floatingZoneCoordinator.rememberSize(for: managed.windowId, size: size)
+        }
+        if let windowGrab, windowGrab.windowId == managed.windowId,
+           let pointer = currentCursorAccessibilityPoint() {
+            windowGrab.resize(to: size, under: pointer)
+        } else {
+            WindowController.resizeDraggedWindow(managed.backing.element, to: size)
+        }
     }
 
     func revertFloatingDragToTiled(windowId: Int, frame: CGRect) {
