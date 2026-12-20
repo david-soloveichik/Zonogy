@@ -54,6 +54,10 @@ class WindowController {
     internal var accessibilityPermissionWarningShown = false
     weak var delegate: WindowControllerDelegate?
     internal var currentDraggingWindowId: Int?
+    /// Whether the drag in progress is promoted, as the Toggle Destination w/ Focused Window shortcut
+    /// last set it (see `toggleDragPromotion`): nil until the shortcut is pressed during the drag,
+    /// then kept until the drag ends, after its drop.
+    internal var shortcutPromotesDrag: Bool?
     /// True while the in-progress mouse gesture can no longer seed or continue a manual drag:
     /// a cursor-driven chooser-row drag has claimed the button, or a terminally cancelled
     /// gesture's window would otherwise restart its drag from continued AX moves. Survives an

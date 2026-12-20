@@ -147,6 +147,7 @@ extension WindowController {
 
         if currentDraggingWindowId == windowId {
             currentDraggingWindowId = nil
+            shortcutPromotesDrag = nil
         }
         if dragCandidate?.windowId == windowId {
             dragCandidate = nil

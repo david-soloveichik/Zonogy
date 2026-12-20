@@ -95,7 +95,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 | Drag window → tiling zone | Move it there, swapping if occupied |
 | Drag window → New Zone Bar | Add a tiling zone and place the window in it |
 | Drag window → floating zone (its window or bar) | Float it there, swapping if occupied |
-| Press and hold `Control-Cmd` during a window drag | Float a tiled window or let a floating window replace a tiled one |
+| Press and hold `Control-Cmd` during a window drag | Float a tiled window or let a floating window replace a tiled one. Or press `Control-Cmd-\` during a window drag |
 | `Control-Cmd`-drag any part of a window | Drag it as if by its title bar. To switch modes mid-drag, release `Control-Cmd` and hold it again |
 | Drag file or URL → empty tiling zone, New Zone Bar, or Floating Zone Bar | Open it there in the default app |
 | Hold `Control-Cmd` during file or URL drag | Replace zone occupant with the dragged item opened in default app |

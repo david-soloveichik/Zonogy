@@ -33,7 +33,10 @@ extension AppController {
             case .clearOrResetZonesAtCursor:
                 self.armShortcutHoldFollowUp(action: action, outcome: self.clearOrResetZonesAtCursor())
             case .toggleTargetZoneWithFocusedWindow:
-                self.toggleTargetZoneWithFocusedWindow()
+                // During a window drag, the shortcut switches the drag instead.
+                if !self.windowController.toggleDragPromotion() {
+                    self.toggleTargetZoneWithFocusedWindow()
+                }
             case .moveFocusedWindowToTargetZone:
                 self.moveFocusedWindowToTargetZone()
             case .minimizeActiveWindow:

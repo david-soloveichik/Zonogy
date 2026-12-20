@@ -51,7 +51,7 @@ final class HotkeyService {
 
         /// Actions whose press pairs with a hold follow-up (see `ShortcutHoldPolicy`): the press's
         /// first action fires immediately and keeping the chord held performs the paired second
-        /// action, so key-autorepeat re-triggers are suppressed while the chord stays down.
+        /// action.
         var supportsHoldFollowUp: Bool {
             switch self {
             case .clearOrResetZones, .clearOrResetZonesAtCursor,
@@ -60,6 +60,13 @@ final class HotkeyService {
             default:
                 return false
             }
+        }
+
+        /// Actions whose held chord reads as one press, its key-autorepeat re-triggers suppressed:
+        /// the hold-follow-up actions, whose hold performs their second action instead, and the
+        /// target toggle, whose repeats would just flip the target (or a window drag) back and forth.
+        var ignoresAutorepeat: Bool {
+            supportsHoldFollowUp || self == .toggleTargetZoneWithFocusedWindow
         }
     }
 
@@ -71,16 +78,16 @@ final class HotkeyService {
     private var hotKeyEventHandler: EventHandlerRef?
     private(set) var isSuspended = false
 
-    /// Hold-follow-up actions whose chord is currently down (pressed seen, released not yet).
-    /// Used to swallow the key-autorepeat pressed events Carbon re-delivers while a hotkey stays
-    /// held, so a hold reads as one press. Cleared whenever registrations are torn down, since a
-    /// released event never arrives for an unregistered hotkey.
-    private var heldHoldFollowUpActions: Set<Action> = []
+    /// Actions that ignore autorepeat whose chord is currently down (pressed seen, released not
+    /// yet). Used to swallow the key-autorepeat pressed events Carbon re-delivers while a hotkey
+    /// stays held, so a hold reads as one press. Cleared whenever registrations are torn down,
+    /// since a released event never arrives for an unregistered hotkey.
+    private var heldActions: Set<Action> = []
 
-    /// When each hold-follow-up action last delivered a pressed event, for the stale-mark
+    /// When each action that ignores autorepeat last delivered a pressed event, for the stale-mark
     /// self-heal below: autorepeats arrive at the key-repeat rate, so a pressed event this long
     /// after the previous one cannot be a repeat — the release must have been missed.
-    private var holdFollowUpPressedAt: [Action: Date] = [:]
+    private var lastPressedAt: [Action: Date] = [:]
     private static let staleHeldMarkInterval: TimeInterval = 3.0
 
     func start(delegate: HotkeyServiceDelegate) {
@@ -150,8 +157,8 @@ final class HotkeyService {
             guard let shortcut = boundShortcut(for: action) else { continue }
 
             if shortcut.keyCode == keyCode && shortcut.modifiers == carbonModifiers {
-                if action.supportsHoldFollowUp && event.isARepeat {
-                    // A held hold-follow-up chord reads as one press; swallow its autorepeats.
+                if action.ignoresAutorepeat && event.isARepeat {
+                    // A held chord reads as one press; swallow its autorepeats.
                     return true
                 }
                 delegate?.hotkeyService(self, didTrigger: action)
@@ -164,13 +171,13 @@ final class HotkeyService {
 
     /// Chord-break detection for locally triggered shortcuts (the fallback when Carbon
     /// registration failed and Zonogy is frontmost), which have no `kEventHotKeyReleased`
-    /// event: a key-up of a hold-follow-up shortcut's key, or a modifier change that no longer
-    /// covers its modifiers, reports the release so a pending hold follow-up is cancelled
+    /// event: for a shortcut that ignores autorepeat, a key-up of its key or a modifier change that
+    /// no longer covers its modifiers reports the release, so a pending hold follow-up is cancelled
     /// promptly instead of relying solely on the fire-time physical-chord re-check.
     func handleLocalChordBreak(event: NSEvent) {
         guard !isSuspended else { return }
 
-        for action in Action.allCases where action.supportsHoldFollowUp {
+        for action in Action.allCases where action.ignoresAutorepeat {
             guard let shortcut = boundShortcut(for: action) else { continue }
 
             let chordBroke: Bool
@@ -187,7 +194,7 @@ final class HotkeyService {
             if chordBroke {
                 // Also repair the Carbon-held mark: if Carbon's released event was missed, a
                 // stale entry here would swallow every later press of this hotkey.
-                heldHoldFollowUpActions.remove(action)
+                heldActions.remove(action)
                 delegate?.hotkeyService(self, didRelease: action)
             }
         }
@@ -215,12 +222,12 @@ final class HotkeyService {
 
         switch GetEventKind(event) {
         case UInt32(kEventHotKeyPressed):
-            if action.supportsHoldFollowUp {
+            if action.ignoresAutorepeat {
                 let now = Date()
-                let previousPressedAt = holdFollowUpPressedAt[action]
-                holdFollowUpPressedAt[action] = now
-                if !heldHoldFollowUpActions.insert(action).inserted {
-                    // A held hold-follow-up chord reads as one press; swallow its autorepeats.
+                let previousPressedAt = lastPressedAt[action]
+                lastPressedAt[action] = now
+                if !heldActions.insert(action).inserted {
+                    // A held chord reads as one press; swallow its autorepeats.
                     // But a pressed event long after the previous one cannot be a repeat: the
                     // release was missed, so treat this as a fresh press instead of letting a
                     // stale held mark swallow the hotkey forever.
@@ -233,7 +240,7 @@ final class HotkeyService {
             }
             delegate?.hotkeyService(self, didTrigger: action)
         case UInt32(kEventHotKeyReleased):
-            heldHoldFollowUpActions.remove(action)
+            heldActions.remove(action)
             delegate?.hotkeyService(self, didRelease: action)
         default:
             break
@@ -258,14 +265,14 @@ final class HotkeyService {
     /// (sleep, session lock, registration teardown). A stale held mark would swallow every
     /// later press of that hotkey.
     func resetHoldInputState() {
-        heldHoldFollowUpActions.removeAll()
-        holdFollowUpPressedAt.removeAll()
+        heldActions.removeAll()
+        lastPressedAt.removeAll()
     }
 
     /// Drops a single action's chord-held mark once the chord is known to be physically up
     /// (the hold-follow-up fire path's re-check) even though no release event was seen.
     func clearHeldMark(for action: Action) {
-        heldHoldFollowUpActions.remove(action)
+        heldActions.remove(action)
     }
 
     /// The shortcut currently bound to `action`, whether fixed or from preferences; none for a

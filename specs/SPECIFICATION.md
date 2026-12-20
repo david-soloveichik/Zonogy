@@ -226,6 +226,8 @@ README and Preferences present a simpler user mental model: an implicitly target
   Because a floating result of rules 1 and 3 is implicit, the shortcut also serves to release an explicitly targeted floating zone when pressed twice.
 
   It also works while the Launcher or CmdTab chooser is open — the chooser stays open and re-anchors to the new target. Inside a chooser the retarget is tentative: cancelling the chooser restores the target it started with (and in CmdTab, choosing an already-open window does too).
+
+  During a window drag, it switches the drag mode instead (see **Dragging Windows Between Zones**).
 - Targeting a zone from the keyboard is part of **Zone Navigation** below: releasing the gesture over an empty zone targets it, and the Show Launcher key targets any selected zone.
 
 **Moving the focused window to the target:** Control-Cmd-Return (Move Focused Window to Target Zone) moves the currently focused managed window into the targeted zone (swap if occupied).
@@ -334,6 +336,8 @@ If a tiled window is dropped onto a floating zone indicator, treat it as a drop 
 Holding Control-Command promotes the drag into the full zone overlay + drop pipeline for occupied zones, but the behavior is inverted for empty zones: Control-Command over an empty zone merely repositions the floating window (no drop). In this mode, dropping onto an occupied tiling zone uses the usual replace pipeline, except that if the drop displaces an occupied window, the displaced window is minimized (it does not swap back into the floating zone). You can start a normal floating drag and then hold Control-Command to enter this mode; releasing Control-Command returns to normal floating dragging.
 
 Holding Control-Command during a tiled drag promotes it into a floating-zone drag (the window is moved into the floating zone immediately). Releasing Control-Command cancels the conversion and resumes the tiled drag. Targeting resolves only when the drag ends (see **Targeting**), so a cancelled conversion leaves the target untouched.
+
+During a window drag, Control-Cmd-[backslash] (Toggle Target Zone with Focused Window) toggles the drag mode in the same way as holding/releasing Control-Command.
 
 If a window is dragged and dropped over an add-zone indicator ("new zone" pill), we immediately add the zone on that indicator's side and place the dragged window into it (works for both tiled and floating-zone drags). During tab tear-out flows (e.g., Chrome creating a fresh window mid-drag), keep the original zone's occupant intact until the new window lands in the newly created zone.
 

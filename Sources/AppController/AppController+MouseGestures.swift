@@ -6,10 +6,13 @@ import Foundation
 extension AppController {
     /// True while the configured gesture modifiers (Control-Command by default) are all held,
     /// except while they are still the hold that grabbed the window being dragged (see
-    /// `WindowGrabDrag`).
+    /// `WindowGrabDrag`). Once the Toggle Destination w/ Focused Window shortcut has been pressed
+    /// during a drag, the shortcut decides instead until the drop: they count as held while it has
+    /// the drag promoted (see `WindowController.toggleDragPromotion`).
     internal var areGestureModifiersHeld: Bool {
-        NSEvent.modifierFlags.contains(ModifierCombinationPreferences.mouseGestures.modifiers.nsEventFlags)
-            && windowGrab?.holdsGrabModifiers != true
+        windowController.shortcutPromotesDrag
+            ?? (NSEvent.modifierFlags.contains(ModifierCombinationPreferences.mouseGestures.modifiers.nsEventFlags)
+                && windowGrab?.holdsGrabModifiers != true)
     }
 
     /// Whether a gesture-modifier press on the window numbered `windowNumber`, the topmost window

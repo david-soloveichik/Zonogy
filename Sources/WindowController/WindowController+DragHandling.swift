@@ -98,6 +98,7 @@ extension WindowController {
         }
         if matchedCurrent {
             currentDraggingWindowId = nil
+            shortcutPromotesDrag = nil
         }
         manualDragBlockedUntilMouseUp = true
         updateMouseUpGlobalMonitorInstallation()
@@ -125,9 +126,28 @@ extension WindowController {
         delegate?.windowManualMoveDidUpdate(windowId: windowId, frame: frame)
     }
 
+    /// Pressed during a drag, the Toggle Destination w/ Focused Window shortcut promotes the drag, or
+    /// returns it to normal, as holding or releasing the gesture modifiers would. From then until the
+    /// drop, only the shortcut switches the drag (see `AppController.areGestureModifiersHeld`), so
+    /// releasing the modifiers held to press it doesn't undo it. Returns false when no drag is in
+    /// progress.
+    internal func toggleDragPromotion() -> Bool {
+        guard let windowId = currentDraggingWindowId else {
+            return false
+        }
+        let promotes = !(shortcutPromotesDrag ?? false)
+        shortcutPromotesDrag = promotes
+        Logger.debug("Drag of window \(windowId) \(promotes ? "promoted" : "returned to normal") by shortcut")
+        // As the pointer's next move would, the drag takes up its new mode.
+        handleMouseDragged()
+        return true
+    }
+
     internal func handleMouseUp() {
         defer {
-            // After the gesture's own bookkeeping below, so the actions see its outcome.
+            // After the gesture's own bookkeeping below: the drop still sees the drag's promotion,
+            // and the actions see its outcome.
+            shortcutPromotesDrag = nil
             let actions = LeftMouseUpPurpose.allCases.compactMap { leftMouseUpActions[$0] }
             leftMouseUpActions.removeAll()
             actions.forEach { $0() }
