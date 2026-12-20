@@ -90,7 +90,8 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 | --- | --- |
 | Click New Zone Bar (on the left or right display edge, per the zone layout) | Add a tiling zone on that side |
 | Click Floating Zone Bar (on bottom edge of each display) | Set the floating zone as destination; click again (or double-click) to open the Launcher there |
-| `Control-Cmd`-click anywhere in a tiling zone (even if occupied) or on a floating window | Set that zone as destination; double-click also opens the Launcher |
+| `Control-Cmd`-click anywhere in a tiling zone (even if occupied) or on a floating window | Set that zone as destination |
+| `Control-Cmd`-double-click a window | Focus it and collapse its display to one tiling zone |
 | Drag resize bar between tiling zones (appears on hover) | Adjust zone proportions live |
 | Drag window → tiling zone | Move it there, swapping if occupied |
 | Drag window → New Zone Bar | Add a tiling zone and place the window in it |
@@ -111,7 +112,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 | --- | --- |
 | `Control-Cmd-=` | Add a tiling zone |
 | `Control-Cmd--` | Remove a tiling zone (preferring empty ones, keeping the focused window open) |
-| `Control-Cmd-0` | Collapse to one tiling zone, keeping the focused window and minimizing the others on that display. Zooming a window to fill the display does the same |
+| `Control-Cmd-0` | Collapse to one tiling zone, keeping the focused window and minimizing the others on that display. Zooming a window to fill the display, or `Control-Cmd`-double-clicking it, does the same |
 | `Cmd-M` | Minimize active window (hold to also remove the tiling zone it emptied); with Launcher open, `Cmd-M` or `Cmd-W` removes the zone (so `Cmd-M` twice = minimize + remove zone, and `Cmd-W` twice = close + remove zone) |
 | `Cmd-Tab` | CmdTab window switcher (<code>Cmd-\`</code> cycles current app's windows) |
 | `Control-Cmd-/` | Save WinShot snapshot |

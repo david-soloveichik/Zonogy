@@ -429,7 +429,7 @@ extension AppController {
     }
 
     /// Target the selected zone — occupied or not — and open the Launcher anchored there, via the
-    /// same explicit-gesture path as Control-Command-double-click.
+    /// same explicit-gesture path as a click on a zone indicator.
     private func performZoneNavigationLauncherShow(at destination: TargetedZoneManager.TargetedDestination) {
         guard destinationExists(destination) else {
             Logger.debug("Zone navigation launcher-show: destination \(destination) vanished; ignoring")

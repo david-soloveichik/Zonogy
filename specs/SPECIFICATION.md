@@ -145,6 +145,8 @@ If the currently active (key) managed window is a floating-zone occupant, Contro
 
 A window in any zone that comes to fill its display's visible area (the display minus the menu bar and Dock, give or take 20 points at each edge), for example through its zoom button, behaves as if Control-Cmd-0 was pressed with that window active.
 
+Control-Command + left-double-clicking a managed window is a mouse shortcut for focusing it and pressing Control-Cmd-0.
+
 The minimum number of zones is 1. In other words, we cannot remove the last zone. The maximum number of zones is 3 in the single-bar layouts and 4 in the both-sides layout.
 
 **Example:** Suppose the user has 2 zones—zone 1 with window A and zone 2 with window B—and wants to remove zone 1. They minimize window A (causing a placeholder to appear in zone 1), then click the blue "×" on that placeholder. Zone 2 becomes zone 1, and window B shifts to fill the left side of the display.
@@ -204,7 +206,7 @@ README and Preferences present a simpler user mental model: an implicitly target
 **Target selection:**
 
 - Clicking a tiling zone placeholder window: target that tiling zone. Double-clicking also opens the Launcher. (Within a placeholder's click-through region, clicks go to the window or desktop icon beneath instead; see **Placeholders**.)
-- Control-Command + left-click any point within a tiling zone's bounds targets that tiling zone (showing the target change flash described above), and a click landing on a floating window targets its floating zone explicitly; the gesture is consumed before it reaches the underlying window (dragging instead moves the window; see **Dragging Windows Between Zones**). Control-Command + left-double-click also opens the Launcher. Exception: if the topmost window under the click belongs to an app with `disableMouseGestures`, Zonogy does not intercept the click or drag; Zonogy-owned UI (placeholders and indicators) still behaves normally.
+- Control-Command + left-click any point within a tiling zone's bounds targets that tiling zone (showing the target change flash described above), and a click landing on a floating window targets its floating zone explicitly; the gesture is consumed before it reaches the underlying window (dragging instead moves the window; see **Dragging Windows Between Zones**). Double-clicking a managed window this way also collapses its display to one tiling zone (see **Adding and Removing Zones**). Exception: if the topmost window under the click belongs to an app with `disableMouseGestures`, Zonogy does not intercept the click or drag; Zonogy-owned UI (placeholders and indicators) still behaves normally.
 - Whenever a tiling zone becomes empty because its window disappears (minimize, close, crash, etc), target that zone. When the window was instead moved into another zone, the move rule below decides targeting; the emptying itself never retargets to the source zone.
 - When a new tiling zone is created on a display (including when the display connects or reconnects): always target the lowest-index empty tiling zone on that display.
 - Whenever a window is placed into the targeted zone (tiling or floating): retarget using this priority:

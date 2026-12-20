@@ -29,7 +29,7 @@ The Launcher opens via:
   Popovers and other unmanaged windows attached directly to a managed window count as part of it, and they neither block an auto-show nor dismiss the Launcher. This is because Cmd-M and Clear Zones try to show the Launcher immediately and the unmanaged popover would otherwise trigger the above rule.
 - **Zone removal behavior:** When Launcher is open and the zone is removed: If another empty, tiling zone becomes targeted, then keep the Launcher open. Otherwise, dismiss the Launcher.
 - **Targeting invariant:** If the Launcher is visible, it is always anchored to the *current* targeted destination. On target changes it re-centers to the new target when it is an empty tiling zone or the floating target; otherwise it dismisses. A floating zone it is shown at is always explicitly targeted (see **Implicit and explicit floating targets** in [SPECIFICATION.md](SPECIFICATION.md)).
-  Exceptions to dismissal on occupied-target: the Launcher shortcut's toggle retarget (above), and gestures that explicitly open the Launcher on a zone of the user's choosing even when it is occupied (Control-Command-double-click, zone navigation's Show Launcher key).
+  Exceptions to dismissal on occupied-target: the Launcher shortcut's toggle retarget (above), and gestures that explicitly open the Launcher on a zone of the user's choosing even when it is occupied (such as zone navigation's Show Launcher key).
 
 ## Dismissal
 

@@ -213,14 +213,21 @@ extension AppController {
     // MARK: - Shortcut Collapse To One Zone (Control-Cmd-0)
 
     private func collapseToOneZoneShortcut() {
-        let focused = managedWindowForFrontmostApplication(logPrefix: "collapseToOneZone")?.window
+        collapseToOneZone(
+            withActiveWindow: managedWindowForFrontmostApplication(logPrefix: "collapseToOneZone")?.window,
+            on: activeScreenId()
+        )
+    }
+
+    /// Control-Cmd-0 with `focused` as the active managed window, if any: collapses `screenId` to
+    /// one tiling zone, or, when `focused` floats, its own display, promoting it.
+    internal func collapseToOneZone(withActiveWindow focused: ManagedWindow?, on screenId: CGDirectDisplayID) {
         if let focused, focused.isInFloatingZone,
-           let screenId = screenOrder.first(where: { floatingZoneOccupant(on: $0)?.windowId == focused.windowId }) {
-            collapseToOneZone(promoting: focused, on: screenId, reason: "collapse-floating-active")
+           let floatingScreenId = screenOrder.first(where: { floatingZoneOccupant(on: $0)?.windowId == focused.windowId }) {
+            collapseToOneZone(promoting: focused, on: floatingScreenId, reason: "collapse-floating-active")
             return
         }
 
-        let screenId = activeScreenId()
         guard let context = screenContexts[screenId] else {
             return
         }

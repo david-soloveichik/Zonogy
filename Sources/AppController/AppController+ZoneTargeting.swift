@@ -344,10 +344,33 @@ extension AppController {
         // display.
         let grabbedWindowId = windowController.allWindows.first { $0.backing.cgWindowId == topmostNumber }?.windowId
         return MouseGesturePress(location: location, grabbedWindowId: grabbedWindowId) { [weak self] in
-            let trigger: String? = clickCount >= 2 ? "control-command-double-click" : nil
+            guard let self else { return }
+            if clickCount >= 2, let grabbedWindowId, let managed = self.windowController.window(withId: grabbedWindowId) {
+                self.focusAndCollapseToOneZone(managed)
+                return
+            }
             // The border flash is driven by the retarget itself (see `retargetForUserGesture`). The
             // second click of a double-click skips the flash so the gesture confirms the target once.
-            self?.retargetForUserGesture(destination, reason: "control-command-click", openingLauncherWith: trigger, flashTarget: clickCount < 2)
+            self.retargetForUserGesture(destination, reason: "control-command-click", flashTarget: clickCount < 2)
+        }
+    }
+
+    /// A gesture-modifier double-click on a managed window: focuses it, then collapses its display
+    /// as Control-Cmd-0 does. The double-click's first click targeted the window's zone, which would
+    /// leave the next window to replace this one, so the target settles on that display's floating
+    /// zone instead, as when Control-Cmd-0 promotes a floating window.
+    private func focusAndCollapseToOneZone(_ managed: ManagedWindow) {
+        Logger.debug("Control-Command double-click on window \(managed.windowId): focusing it and collapsing to one zone")
+        // Focusing hands the user to the window, as zone navigation's focus commit does: no target
+        // change hides the Launcher here, and the final retarget would move it instead.
+        launcherController.cancel()
+        // Collapsing after the activation keeps the frontmost application from fronting another
+        // of its windows when the collapse minimizes its key window.
+        raiseWindow(managed) { [weak self] in
+            // Only while the window still holds its zone: it may have closed meanwhile.
+            guard let self, let destination = managed.zoneDestination, self.occupant(of: destination) === managed else { return }
+            self.collapseToOneZone(withActiveWindow: managed, on: destination.screenId)
+            self.targetedZoneManager.setFloatingTarget(on: destination.screenId, reason: "control-command-double-click")
         }
     }
 

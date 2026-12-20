@@ -1,7 +1,8 @@
 /// Takes over the left-button gestures that are Zonogy's although they begin on other applications'
 /// windows: while CmdTab shows, a click retargets a zone; while the gesture modifiers (Control-Command
-/// by default) are held, a click targets a zone and a drag moves the managed window pressed, as if by
-/// its title bar (a grab, see `WindowGrabDrag`). The delegate decides at the press whether it is
+/// by default) are held, a click targets a zone, a double-click on a managed window collapses its
+/// display to one tiling zone (as Control-Cmd-0 does), and a drag moves the managed window pressed, as
+/// if by its title bar (a grab, see `WindowGrabDrag`). The delegate decides at the press whether it is
 /// Zonogy's, and the whole gesture is then swallowed (see `PressGestureInterceptor`).
 ///
 /// The press tap is serviced by its own thread. Nearly every press concerns only the app under the

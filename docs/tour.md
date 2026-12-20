@@ -90,7 +90,7 @@ Press `⌘M` to minimize the focused window. Its zone stays, with the Launcher o
 
 <img src="images/tour/keyboard-one-zone.svg" alt="Keeping one zone with the keyboard in Zonogy. A shortcut keeps only the focused window&#x27;s zone: the window fills the display, and the other windows are minimized." width="580" />
 
-Press `⌃⌘0` to keep only the focused window's zone. The window fills the display, and the other windows are minimized.
+Press `⌃⌘0` to keep only the focused window's zone, or hold `⌃⌘` and double-click a window. The window fills the display, and the other windows are minimized.
 
 > **Try it:** Click a window, then press `⌃⌘0`.
 

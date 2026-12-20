@@ -9,6 +9,7 @@ extension TourPage {
         let addZone = shortcutKeys(.addZone)
         let minimize = shortcutKeys(.minimizeActiveWindow)
         let oneZone = shortcutKeys(.collapseToOneZone)
+        let gestureKeys = keys(ModifierCombinationPreferences.mouseGestures.modifiers.displayString)
         let clear = shortcutKeys(.clearOrResetZones)
         let hold = keys(ModifierCombinationPreferences.zoneNavigation.modifiers.displayString)
         // An action inside the gesture borrows the key of its shortcut.
@@ -24,7 +25,7 @@ extension TourPage {
                 .tryIt("Press \(addZone), pick a window in the Launcher, then press \(minimize) twice."),
             ]),
             TourPage(title: "One zone", scene: "keyboard-one-zone", blocks: [
-                .paragraph("Press \(oneZone) to keep only the focused window's zone. The window fills the display, and the other windows are minimized."),
+                .paragraph("Press \(oneZone) to keep only the focused window's zone, or hold \(gestureKeys) and double-click a window. The window fills the display, and the other windows are minimized."),
                 .tryIt("Click a window, then press \(oneZone)."),
             ]),
             TourPage(title: "Clearing the display", scene: "keyboard-clear", blocks: [
