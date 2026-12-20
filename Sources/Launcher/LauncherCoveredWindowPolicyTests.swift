@@ -27,13 +27,19 @@ enum LauncherCoveredWindowPolicyTests {
         let floatingPanel = row(14, CGRect(x: 600, y: 400, width: 300, height: 300), layer: 3)
         let sliver = row(15, CGRect(x: 899.5, y: 100, width: 300, height: 400))
 
-        func covered(_ rows: [WindowServerWindowRow], zones: [CGRect] = [leftZone, rightZone], managed: Set<Int> = []) -> Set<Int> {
+        func covered(
+            _ rows: [WindowServerWindowRow],
+            zones: [CGRect] = [leftZone, rightZone],
+            managed: Set<Int> = [],
+            parents: [Int: Int] = [:]
+        ) -> Set<Int> {
             LauncherCoveredWindowPolicy.coveredUnmanagedWindowNumbers(
                 launcherFrame: launcher,
                 zoneFrames: zones,
                 rows: rows,
                 zonogyPid: zonogyPid,
-                managedWindowNumbers: managed
+                managedWindowNumbers: managed,
+                parentWindowNumber: { parents[$0] }
             )
         }
 
@@ -47,6 +53,16 @@ enum LauncherCoveredWindowPolicyTests {
 
         // Managed windows never count.
         expect(covered([under], managed: [10]), [], "managed-ignored")
+
+        // A window attached to a managed window (its popover) counts as part of it; one attached
+        // to an unmanaged window still counts, as does one whose parent is unknown.
+        let popover = row(16, CGRect(x: 600, y: 300, width: 200, height: 200))
+        let parents = [16: 30, 10: 31]
+        expect(covered([under, popover], managed: [30], parents: parents), [10], "attached-to-managed-ignored")
+        expect(covered([popover], parents: parents), [16], "attached-to-unmanaged-counts")
+        expect(covered([popover], managed: [30]), [16], "parent-unknown-counts")
+        // Only the direct parent is checked: a popover opened from another popover still counts.
+        expect(covered([popover], managed: [30], parents: [16: 31, 31: 30]), [16], "nested-attachment-counts")
 
         // Overhang into a neighboring zone counts only when that zone is among the frames.
         expect(covered([inLeftOverhang]), [12], "overhang-into-empty-zone")

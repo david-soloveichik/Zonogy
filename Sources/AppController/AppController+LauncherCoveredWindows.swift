@@ -13,7 +13,10 @@ extension AppController {
     /// window server still lists it (see `managedOrPendingPruneCgWindowIds`) — either would
     /// otherwise veto the very auto-show its departure triggers. The price is that a window
     /// whose element vanished spuriously while it stays on screen is likewise passed over,
-    /// so the Launcher may cover it until it is re-adopted.
+    /// so the Launcher may cover it until it is re-adopted. A window attached directly to a
+    /// managed window, such as its popover, counts as part of that window: it is reachable
+    /// through it and leaves with it, though often only after the minimize or close that
+    /// triggered an auto-show.
     internal func unmanagedWindowsCoveredByLauncher(at cocoaFrame: CGRect, rows: [WindowServerWindowRow]) -> Set<Int> {
         guard let screenId = targetedScreenId(),
               let context = screenContexts[screenId] else {
@@ -32,17 +35,19 @@ extension AppController {
             rows: rows,
             zonogyPid: getpid(),
             ownContentWindowNumbers: OwnContentWindows.visibleWindowNumbers,
-            managedWindowNumbers: windowController.managedOrPendingPruneCgWindowIds
+            managedWindowNumbers: windowController.managedOrPendingPruneCgWindowIds,
+            parentWindowNumber: WindowServerWindowParents.parentWindowNumber(of:)
         )
     }
 
-    /// Whether a Launcher auto-shown at `cocoaFrame` would cover an unmanaged window. An
-    /// unreadable window list does not hold the Launcher back: the rule is a courtesy.
-    internal func autoShownLauncherWouldCoverUnmanagedWindow(at cocoaFrame: CGRect) -> Bool {
+    /// The unmanaged windows a Launcher auto-shown at `cocoaFrame` would cover. An unreadable
+    /// window list holds nothing back: the rule is a courtesy.
+    internal func unmanagedWindowsAutoShownLauncherWouldCover(at cocoaFrame: CGRect) -> [WindowServerWindowRow] {
         guard let rows = WindowServerWindowList.onScreenWindowRowsFrontToBack() else {
-            return false
+            return []
         }
-        return !unmanagedWindowsCoveredByLauncher(at: cocoaFrame, rows: rows).isEmpty
+        let covered = unmanagedWindowsCoveredByLauncher(at: cocoaFrame, rows: rows)
+        return rows.filter { covered.contains($0.windowNumber) }
     }
 
     /// Dismiss the open Launcher if an unmanaged window it was not placed over now lies beneath it.

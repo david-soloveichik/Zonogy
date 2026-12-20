@@ -222,6 +222,10 @@ This attribution work is used by:
 
 While a sheet (such as a save dialog) is open, the Accessibility API reports the sheet, not its window, as the application's focused window, and the sheet's role is `AXSheet`. Zonogy resolves a focused sheet to its containing window by walking up the sheet's parent chain, so focus-driven behavior (ActiveFit, frontmost-window tracking, the focused-window check, recency ordering, WinShot active-window resolution) applies to the managed window underneath. For the ActiveFit reveal itself, Zonogy also measures the frames of the window's attached sheets so the shift accounts for a sheet that extends past the window's frame (see ActiveFit in `SPECIFICATION.md`).
 
+### Popovers and other attached windows
+
+A popover is its own window to the window server. The Accessibility API can leave popovers out of an application's window list and send no window-creation notification when they appear. For the Launcher's covered-window rule (see **Covered unmanaged windows** in [SPECIFICATION-LAUNCHER.md](SPECIFICATION-LAUNCHER.md)), Zonogy asks the window server for each window's direct parent, using the private `SLSWindowQueryWindows` and `SLSWindowIteratorGetParentID` calls. If the parent cannot be determined, Zonogy treats the window as independent.
+
 ### Window subrole for minimized windows and windows of hidden applications
 
 Some applications report the subrole for their minimized windows as AXDialogSubrole even if it later becomes kAXStandardWindowSubrole upon un-minimization, and some do the same for every window while they are hidden. So for enumeration of windows to manage, we don't check subrole for minimized windows or for windows of hidden applications.

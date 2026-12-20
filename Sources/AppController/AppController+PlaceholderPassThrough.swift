@@ -36,11 +36,14 @@ extension AppController {
         }
     }
 
-    /// Recompute the pass-through regions on every active placeholder from the current
-    /// WindowServer snapshot, then let the Launcher yield to unmanaged windows that the same
-    /// snapshot shows beneath it (see `AppController+LauncherCoveredWindows`). The refresh
-    /// triggers are the events that can put a window there, so the open Launcher keeps the
-    /// refresh running even with no placeholder to punch.
+    /// Take a WindowServer snapshot, let the Launcher yield to unmanaged windows it shows
+    /// beneath it (see `AppController+LauncherCoveredWindows`), then recompute the pass-through
+    /// regions on every active placeholder from the same snapshot. The refresh triggers are the
+    /// events that can put a window there, so the open Launcher keeps the refresh running even
+    /// with no placeholder to punch. The Launcher is judged first, while the snapshot is fresh:
+    /// its check asks the window server live which window each covered window is attached to,
+    /// and a popover that leaves with its minimizing window during the slower hole work would
+    /// read as unattached and look like a newcomer.
     private func refreshPlaceholderPassThrough(reason: String) {
         // Desktop events (volume unmounts, folder writes) can arrive around sleep, and the
         // refresh performs synchronous AX calls into Finder, which can hang until the session
@@ -56,6 +59,7 @@ extension AppController {
         guard let rows = WindowServerWindowList.onScreenWindowRowsFrontToBack() else {
             return
         }
+        yieldLauncherToUnmanagedWindows(rows: rows)
 
         let zonogyPid = getpid()
         let ownContentWindowNumbers = OwnContentWindows.visibleWindowNumbers
@@ -81,8 +85,6 @@ extension AppController {
             }
         }
         placeholderPassThroughHasHoles = anyHoles
-
-        yieldLauncherToUnmanagedWindows(rows: rows)
     }
 
     /// How long a successful desktop-icon read stays fresh. Icon-frame invalidation is

@@ -118,8 +118,10 @@ extension AppController {
 
         // An auto-shown Launcher yields to an unmanaged window that shows through a placeholder
         // beneath it; explicit opens are honored regardless (see `LauncherCoveredWindowPolicy`).
-        if autoShow, autoShownLauncherWouldCoverUnmanagedWindow(at: launcherController.frameForCurrentTarget()) {
-            Logger.debug("Launcher: Auto-show suppressed because it would cover an unmanaged window (trigger: \(trigger))")
+        let covered = autoShow ? unmanagedWindowsAutoShownLauncherWouldCover(at: launcherController.frameForCurrentTarget()) : []
+        if !covered.isEmpty {
+            let windows = covered.map { "\($0.windowNumber) (pid \($0.ownerPid))" }.joined(separator: ", ")
+            Logger.debug("Launcher: Auto-show suppressed because it would cover unmanaged window(s) \(windows) (trigger: \(trigger))")
             return false
         }
 

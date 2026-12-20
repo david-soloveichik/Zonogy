@@ -5,7 +5,9 @@ import Foundation
 /// their way: it does not auto-show over one, and yields to one that appears beneath it later.
 ///
 /// Managed windows are reachable through the Launcher's own window list, so covering one is no
-/// dead end; an unmanaged window is not, so the Launcher yields to it. Desktop icons never count.
+/// dead end; an unmanaged window is not, so the Launcher yields to it. A window attached directly
+/// to a managed window, such as its popover, counts as part of that window. Desktop icons never
+/// count.
 ///
 /// Windows count within the given zone frames (empty tiling zones, whose placeholders let clicks
 /// through to such windows — see `PlaceholderPassThroughPolicy`), using that policy's geometry
@@ -47,7 +49,9 @@ enum LauncherCoveredWindowPolicy {
 
     /// Window numbers of the unmanaged windows within `zoneFrames` that overlap `launcherFrame`
     /// (all in the rows' coordinate space). Slivers no wider or taller than `minOverlapDimension`
-    /// are ignored.
+    /// are ignored. `parentWindowNumber` gives the window a window is attached to: one attached
+    /// directly to a managed window (a popover or child panel) counts as part of it, so it is
+    /// ignored too.
     static func coveredUnmanagedWindowNumbers(
         launcherFrame: CGRect,
         zoneFrames: [CGRect],
@@ -55,6 +59,7 @@ enum LauncherCoveredWindowPolicy {
         zonogyPid: pid_t,
         ownContentWindowNumbers: Set<Int> = [],
         managedWindowNumbers: Set<Int>,
+        parentWindowNumber: (Int) -> Int?,
         minOverlapDimension: CGFloat = 1
     ) -> Set<Int> {
         var covered = Set<Int>()
@@ -72,6 +77,11 @@ enum LauncherCoveredWindowPolicy {
                 }
             }
         }
-        return covered
+        return covered.filter { windowNumber in
+            guard let parent = parentWindowNumber(windowNumber) else {
+                return true
+            }
+            return !managedWindowNumbers.contains(parent)
+        }
     }
 }
