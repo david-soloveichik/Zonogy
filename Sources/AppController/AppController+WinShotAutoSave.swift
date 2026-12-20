@@ -121,11 +121,13 @@ extension AppController {
               screenContexts[screenId] != nil else {
             return
         }
-        // A delay can end during a drag, while windows cannot be read reliably (sleep/wake
+        // A delay can end during a window drag or a drag of this display's zone dividers (which
+        // passes through intermediate zone sizes), while windows cannot be read reliably (sleep/wake
         // protection), or while the screen model is out of date (a display change is pending):
         // capture nothing, and let the re-check when the drag ends, or the sync after wake or the
         // display change, arm this display afresh.
-        if isWindowDragHeld || sleepWakeProtectionActive || pendingScreenChangeWorkItem != nil {
+        if isWindowDragHeld || zoneResizeDragScreenId == screenId
+            || sleepWakeProtectionActive || pendingScreenChangeWorkItem != nil {
             winShotAutoSaveScheduler.forget(screenId)
             return
         }

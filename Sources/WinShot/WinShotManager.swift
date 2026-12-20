@@ -3,9 +3,10 @@ import AppKit
 import OSLog
 
 final class WinShotManager {
-    /// Each display's snapshots, newest-first, keyed by the display whose chooser lists them. That is
-    /// the display a snapshot was captured on (`WinShotSnapshot.screenId`) except while that display is
-    /// disconnected, when its snapshots are hosted on a neighboring display's list instead.
+    /// Each display's snapshots, most recently on screen first (see `WinShotSnapshot.lastActiveAt`),
+    /// keyed by the display whose chooser lists them. That is the display a snapshot was captured on
+    /// (`WinShotSnapshot.screenId`) except while that display is disconnected, when its snapshots are
+    /// hosted on a neighboring display's list instead.
     private var snapshots: [CGDirectDisplayID: [WinShotSnapshot]] = [:]
 
     /// Invoked on the main queue with a stored snapshot whose thumbnail has just been redrawn from
@@ -18,7 +19,7 @@ final class WinShotManager {
 
     // MARK: - Snapshot Access
 
-    /// Get all snapshots for a screen, ordered by creation time (newest first)
+    /// Get all snapshots for a screen, most recently on screen first
     func snapshots(for screenId: CGDirectDisplayID) -> [WinShotSnapshot] {
         return snapshots[screenId] ?? []
     }
@@ -32,7 +33,9 @@ final class WinShotManager {
     // MARK: - Snapshot Creation
 
     /// Creates a snapshot for the given screen if eligible. `floatingZoneFrame` is the floating
-    /// occupant's current frame in screen coordinates, or nil when unknown (restoring then centers it).
+    /// occupant's current frame in screen coordinates, or nil when unknown: the arrangement then keeps
+    /// the frame its previous snapshot had, fitted to the current visible bounds (restoring centers a
+    /// window with none).
     /// `windowSizes` holds each window's current size where that is its size in the arrangement
     /// (see `WinShotSnapshot.windowSizes`).
     /// Returns the created snapshot, or nil if creation failed or was skipped
@@ -102,7 +105,6 @@ final class WinShotManager {
         let snapshot = WinShotSnapshot(
             id: replaced?.id ?? UUID(),
             screenId: screenId,
-            createdAt: Date(),
             supersededAt: nil,
             layoutBounds: zoneController.layoutBounds,
             zoneCount: zones.count,
@@ -110,7 +112,8 @@ final class WinShotManager {
             rememberedTiledWindowSizesByZoneIndex: rememberedTiledWindowSizesByZoneIndex,
             zoneAssignments: zoneAssignments,
             floatingZoneOccupant: floatingIdentity,
-            floatingZoneFrame: floatingZoneFrame,
+            floatingZoneFrame: floatingZoneFrame
+                ?? replaced?.retargeted(to: screenId, layoutBounds: zoneController.layoutBounds).floatingZoneFrame,
             activeWindowId: activeWindowId,
             displaySize: screenDescriptor.cocoaBounds.size,
             windowSizes: windowSizes.merging(replaced?.windowSizes ?? [:]) { current, _ in current },
@@ -178,15 +181,13 @@ final class WinShotManager {
     /// the live one again, as a fresh capture of the arrangement would be.
     func markLive(snapshotMatching signature: WinShotSnapshotOccupancySignature, on screenId: CGDirectDisplayID) {
         // Nothing to do while the list has a live snapshot: it is of this arrangement, since one of
-        // another arrangement was left when the display's arrangement changed. (A list holding
-        // snapshots merged from a disconnected display can have a second, superseded one of it.)
+        // another arrangement was left when the display's arrangement changed.
         guard let list = snapshots[screenId],
               list.first(where: { !$0.hasBeenSuperseded }) == nil,
               let index = list.firstIndex(where: { WinShotSnapshotOccupancySignature(snapshot: $0) == signature }),
               var snapshot = snapshots[screenId]?.remove(at: index) else {
             return
         }
-        snapshot.createdAt = Date()
         snapshot.supersededAt = nil
         snapshots[screenId]?.insert(snapshot, at: 0)
         Logger.debug("WinShot: Snapshot \(snapshot.id) is live again on \(ScreenContextStore.logDescription(for: screenId))")
@@ -217,11 +218,6 @@ final class WinShotManager {
         }
     }
 
-    /// Remove all snapshots containing a window matching the given identity
-    func removeSnapshotsContaining(identity: WindowIdentity) {
-        removeSnapshotsContaining(windowId: identity.windowId)
-    }
-
     /// Clear all snapshots
     func clearAllSnapshots() {
         let totalCount = snapshots.values.reduce(0) { $0 + $1.count }
@@ -245,8 +241,8 @@ final class WinShotManager {
     /// arrangement, whose windows are captured once more as for any arrangement leaving the screen.
     /// Its snapshots move onto `hostScreenId`, whose chooser shows them alongside the host's own
     /// (opening there, fitted) until the display returns; the host's limit applies to the merged
-    /// list right away, so the oldest snapshots of either display may be dropped. With no host (no
-    /// display remains) they stay put for the display's return.
+    /// list right away, so the snapshots of either display least recently on screen may be dropped.
+    /// With no host (no display remains) they stay put for the display's return.
     func handleScreenDisconnected(
         _ removedScreenId: CGDirectDisplayID,
         hostScreenId: CGDirectDisplayID?,

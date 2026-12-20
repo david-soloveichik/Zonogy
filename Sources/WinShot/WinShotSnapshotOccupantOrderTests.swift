@@ -8,7 +8,6 @@ enum WinShotSnapshotOccupantOrderTests {
         func identity(_ windowId: Int) -> WindowIdentity {
             WindowIdentity(
                 windowId: windowId,
-                externalIdentifier: ExternalWindowIdentifier(pid: 0, cgWindowId: windowId),
                 bundleIdentifier: "app.\(windowId)",
                 windowTitle: nil
             )
@@ -18,7 +17,6 @@ enum WinShotSnapshotOccupantOrderTests {
             WinShotSnapshot(
                 id: UUID(),
                 screenId: 0,
-                createdAt: Date(timeIntervalSinceReferenceDate: 0),
                 supersededAt: nil,
                 layoutBounds: .zero,
                 zoneCount: zones.count,

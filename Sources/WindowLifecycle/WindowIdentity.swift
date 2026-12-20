@@ -2,10 +2,10 @@ import Foundation
 import AppKit
 import ApplicationServices
 
-/// Snapshot of a window's identifying information for logging and debugging.
+/// A window as a WinShot snapshot records it: its managed window id, which restores it, and its
+/// application and title, which the chooser and the log show.
 struct WindowIdentity {
     let windowId: Int
-    let externalIdentifier: ExternalWindowIdentifier
     let bundleIdentifier: String?
     let windowTitle: String?
 
@@ -26,39 +26,8 @@ struct WindowIdentity {
 
         return WindowIdentity(
             windowId: managed.windowId,
-            externalIdentifier: managed.externalIdentifier,
             bundleIdentifier: bundle,
             windowTitle: title
         )
-    }
-
-    func matches(_ managed: ManagedWindow) -> Bool {
-        if managed.windowId == windowId {
-            return true
-        }
-        if managed.externalIdentifier == externalIdentifier {
-            return true
-        }
-        let candidateBundle = NSRunningApplication(processIdentifier: managed.backing.pid)?.bundleIdentifier
-        if let bundleIdentifier,
-           let candidateBundle,
-           bundleIdentifier == candidateBundle,
-           let windowTitle,
-           let candidateTitle = currentTitle(for: managed),
-           windowTitle == candidateTitle {
-            return true
-        }
-        return false
-    }
-
-    private func currentTitle(for managed: ManagedWindow) -> String? {
-        let element = managed.backing.element
-        var value: CFTypeRef?
-        if AXCall.copyAttribute(element, kAXTitleAttribute as CFString, &value) == .success,
-           let title = value as? String,
-           !title.isEmpty {
-            return title
-        }
-        return nil
     }
 }

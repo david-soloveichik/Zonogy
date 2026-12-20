@@ -48,7 +48,6 @@ extension WinShotSnapshot {
         return WinShotSnapshot(
             id: id,
             screenId: screenId,
-            createdAt: createdAt,
             supersededAt: supersededAt,
             layoutBounds: isUnchanged ? source : destination,
             zoneCount: zoneCount,

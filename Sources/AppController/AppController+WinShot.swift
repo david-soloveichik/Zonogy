@@ -120,13 +120,13 @@ extension AppController {
         // Get floating zone occupant for this screen
         let floatingOccupant = floatingZoneCoordinator.occupant(on: screenId)
 
-        // The floating window's live frame. Unknown for a display that has left the screen-context
+        // The floating window's live frame, or nil when it cannot be read (the arrangement then keeps
+        // the frame its previous snapshot had). Unknown for a display that has left the screen-context
         // store (display removal): macOS has already moved its windows elsewhere, so a read now would
-        // capture a stray position (restoring then centers the window instead).
+        // capture a stray position.
         let floatingFrame: CGRect? = {
             guard let floatingOccupant, screenContexts[screenId] != nil else { return nil }
-            // A floating occupant currently in full screen is at macOS's frame, not its floating
-            // one; with no frame recorded, restoring falls back to its remembered floating size.
+            // A floating occupant currently in full screen is at macOS's frame, not its floating one.
             guard !isTrackedFullScreenWindow(floatingOccupant) else { return nil }
             let frame = windowController.actualFrameInScreenCoordinates(for: floatingOccupant, on: context.descriptor)
             // actualFrameInScreenCoordinates returns .zero on AX read failure; treat as no frame.

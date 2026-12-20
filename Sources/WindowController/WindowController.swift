@@ -657,7 +657,9 @@ protocol WindowControllerDelegate: AnyObject {
     /// by another placed same-process managed window.
     func windowController(_ controller: WindowController, didCollapseNativeTabSourceWindow sourceWindowId: Int, into destinationWindowId: Int)
     /// Called after a managed window takes over another native tab's window (its CGWindowID changes).
-    func windowDidReplaceNativeTabBacking(windowId: Int)
+    /// `droppedWindowId` is the unplaced managed window that tracked that tab until then, if any; it
+    /// is no longer tracked.
+    func windowDidReplaceNativeTabBacking(windowId: Int, droppedWindowId: Int?)
     func windowDidResize(windowId: Int)
     /// A managed window's recorded frame (`cachedFrame`) changed, whoever moved or resized it.
     func windowCachedFrameDidChange(windowId: Int)

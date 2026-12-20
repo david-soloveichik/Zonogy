@@ -10,7 +10,7 @@ WinShot allows users to save and restore window arrangement snapshots. Unlike vi
   - The thumbnail is an abstract composite — each window in the snapshot is captured individually and drawn at its zone position on a plain background, with no desktop, other windows, or Zonogy interface shown.
   - We want the thumbnail to show the windows as they looked when the arrangement was last on screen. To achieve this as best as we can: we capture window images when the snapshot is taken and again when the arrangement leaves the screen. The earlier image is taken so that if a window is already resized by the time we take the next image (by more than about 10%), then we keep its earlier image.
 - Snapshots belong to the display they were captured on (the chooser shows one display's snapshots), but an arrangement can be opened on another display by dragging its thumbnail there (see **Chooser Window**). While a display is disconnected, its snapshots are kept on a neighboring display (see **Disconnected Displays**).
-- Max snapshots per display is configured in Preferences; oldest removed when limit exceeded.
+- Max snapshots per display is configured in Preferences; oldest removed when limit exceeded ("oldest" meaning least recently on screen, here and below).
 - A snapshot is removed when any window in it is closed.
 - If creating a snapshot with the same zone occupancy signature as an existing one, the old snapshot is replaced. The signature includes each window's zone assignment, the floating-zone occupant, and which tiling zones are present even when empty.
 
@@ -32,7 +32,7 @@ Opening the chooser captures the current arrangement immediately, and a snapshot
 
 ## Disconnected Displays
 
-When a display is disconnected, its snapshots move to the neighboring display: the remaining display it touched along the longest edge. The merged list is subject to the neighbor's snapshot limit, so the oldest snapshots of either display may be dropped. When the display is reconnected, its surviving snapshots return to it.
+When a display is disconnected, its snapshots move to the neighboring display: the remaining display it touched along the longest edge. If both displays have a snapshot of the same arrangement (it was opened on the other display, say), only the newer one is kept. The merged list is subject to the neighbor's snapshot limit, so the oldest snapshots of either display may be dropped. When the display is reconnected, its surviving snapshots return to it.
 
 ## Chooser Window
 

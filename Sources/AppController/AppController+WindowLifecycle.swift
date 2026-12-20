@@ -114,7 +114,12 @@ extension AppController: WindowControllerDelegate, ValidationRetryManagerDelegat
         handleDestroyedWindows([windowId], reason: "delegate-will-close", retarget: true)
     }
 
-    func windowDidReplaceNativeTabBacking(windowId: Int) {
+    func windowDidReplaceNativeTabBacking(windowId: Int, droppedWindowId: Int?) {
+        // A dropped window's snapshots go, as a closed window's do: no window has its id any more.
+        if let droppedWindowId {
+            winShotManager.removeSnapshotsContaining(windowId: droppedWindowId)
+            refreshOpenWinShotChooser()
+        }
         // The tab now shown is a different window: it joins the tiling layer at once.
         reconcileTilingLayer()
     }

@@ -41,10 +41,11 @@ enum WinShotDisplayMergePolicy {
     /// The per-display lists (keyed by hosting display, each newest-first) after `removedScreenId`
     /// disconnects. The removed display's live arrangement — its one snapshot not yet superseded, if
     /// any — ended when the display went away, so it is stamped as superseded at `disconnectedAt`.
-    /// Its list then dissolves into `hostScreenId`'s, interleaved newest-first by creation time (the
-    /// order every list keeps, and the order trimming removes from the back of); no merged snapshot
-    /// can be mistaken for the host's live arrangement. With no host (no display remains) the list
-    /// stays in place, stamped, for the display's return.
+    /// Its list then dissolves into `hostScreenId`'s, interleaved most recently on screen first (the
+    /// order every list keeps, and the order trimming removes from the back of), so the host's live
+    /// arrangement stays at the front. A list holds one snapshot per arrangement, so of an arrangement
+    /// both lists have, only the one on screen more recently stays. With no host (no display remains)
+    /// the list stays in place, stamped, for the display's return.
     static func lists(
         afterDisconnecting removedScreenId: CGDirectDisplayID,
         into hostScreenId: CGDirectDisplayID?,
@@ -59,7 +60,7 @@ enum WinShotDisplayMergePolicy {
             removed[liveIndex].supersededAt = disconnectedAt
         }
         if let hostScreenId {
-            lists[hostScreenId] = newestFirst(removed + (lists[hostScreenId] ?? []))
+            lists[hostScreenId] = mostRecentFirstOnePerArrangement(removed + (lists[hostScreenId] ?? []))
         } else {
             lists[removedScreenId] = removed
         }
@@ -69,7 +70,8 @@ enum WinShotDisplayMergePolicy {
     /// The per-display lists after `screenId` connects: every snapshot captured on it returns from
     /// whichever list hosts it (a chain of disconnects can have carried it along more than once), so
     /// the display lists its own snapshots again. Snapshots captured on a host while they were merged
-    /// there belong to the host and stay.
+    /// there belong to the host and stay. As in a merge, only the most recent snapshot of an arrangement
+    /// stays (a display that disconnects in the same refresh can merge onto this one first).
     static func lists(
         afterConnecting screenId: CGDirectDisplayID,
         from lists: [CGDirectDisplayID: [WinShotSnapshot]]
@@ -82,12 +84,17 @@ enum WinShotDisplayMergePolicy {
             lists[hostScreenId] = remaining.isEmpty ? nil : remaining
         }
         if !reclaimed.isEmpty {
-            lists[screenId] = newestFirst(reclaimed)
+            lists[screenId] = mostRecentFirstOnePerArrangement(reclaimed)
         }
         return lists
     }
 
-    private static func newestFirst(_ snapshots: [WinShotSnapshot]) -> [WinShotSnapshot] {
-        snapshots.sorted { $0.createdAt > $1.createdAt }
+    /// Most recently on screen first (a live snapshot leads), keeping only the most recent snapshot of
+    /// each arrangement (see `WinShotSnapshotOccupancySignature`).
+    private static func mostRecentFirstOnePerArrangement(_ snapshots: [WinShotSnapshot]) -> [WinShotSnapshot] {
+        var arrangements: Set<WinShotSnapshotOccupancySignature> = []
+        return snapshots
+            .sorted { $0.lastActiveAt(asOf: .distantFuture) > $1.lastActiveAt(asOf: .distantFuture) }
+            .filter { arrangements.insert(WinShotSnapshotOccupancySignature(snapshot: $0)).inserted }
     }
 }

@@ -13,8 +13,7 @@ enum WinShotLastActivePolicy {
     /// (or being captured), this is the list's live snapshot — but only when it differs from that
     /// arrangement:
     ///
-    /// - The live snapshot is the one not yet superseded; a list holds at most one. It is normally the
-    ///   front, but snapshots merged from a disconnected display (all superseded) can sit ahead of it.
+    /// - The live snapshot is the one not yet superseded; a list holds at most one, at its front.
     ///   There may be none: after the live arrangement's snapshot is removed (e.g. a window in it
     ///   closed; see `WinShotManager.removeSnapshotsContaining`), a stale older snapshot sits at the
     ///   front, and must not be re-stamped as if it had just been on screen.

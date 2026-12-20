@@ -13,6 +13,9 @@ extension AppController {
         }
 
         let snapshot = storedSnapshot.retargeted(to: screenId, layoutBounds: context.zoneController.layoutBounds)
+        // Targeting follows the restore when the target is on this display now, before any zone
+        // changes: a zone the restore removes sends the target elsewhere during the sync.
+        let retargetsHere = targetedZoneManager.targetedDestination?.screenId == screenId
         beginWinShotRestore(storedSnapshot, on: screenId)
         // Tiled windows leave and rejoin zones below: the tiling layer catches up once, at the end,
         // rather than returning them to the normal layer and lowering them again in between.
@@ -99,7 +102,9 @@ extension AppController {
         }
 
         // Step 13: Update targeting for the restored layout.
-        retargetAfterWinShotRestore(on: screenId)
+        if retargetsHere {
+            retargetAfterWinShotRestore(on: screenId)
+        }
         Logger.debug("WinShot: Snapshot restoration complete")
     }
 
@@ -228,15 +233,13 @@ extension AppController {
         }
     }
 
-    /// The window a snapshot identity restores: its live match, unless that window is full screen.
-    /// macOS controls a full-screen window's frame, so it stays where it is and its slot opens empty.
+    /// The window a snapshot identity restores: the window with its id, so a restore places exactly
+    /// the windows `WinShotRestorePlan` keeps, each once. A window in full screen is left out: macOS
+    /// controls a full-screen window's frame, so it stays where it is and its slot opens empty.
     /// (Only a window on another display can be full screen here: a full-screen destination leaves
     /// full screen before the restore opens.)
     private func restorableWindow(matching identity: WindowIdentity) -> ManagedWindow? {
-        // Prefer an exact ID. An app that recreated its window may still match by its
-        // external identifier or by bundle and title.
-        guard let managed = windowController.window(withId: identity.windowId)
-                ?? windowController.allWindows.first(where: identity.matches) else {
+        guard let managed = windowController.window(withId: identity.windowId) else {
             return nil
         }
         guard !isTrackedFullScreenWindow(managed) else {
@@ -369,7 +372,6 @@ extension AppController {
     }
 
     private func retargetAfterWinShotRestore(on screenId: CGDirectDisplayID) {
-        guard targetedZoneManager.targetedDestination?.screenId == screenId else { return }
         if let emptyZone = targetedZoneManager.lowestIndexEmptyZoneOnSameScreen(screenId: screenId, excluding: nil) {
             targetedZoneManager.setTargetedZone(emptyZone, reason: "winshot-restore")
         } else {

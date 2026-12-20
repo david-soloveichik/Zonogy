@@ -36,7 +36,6 @@ enum WinShotThumbnailTests {
         func identity(_ windowId: Int) -> WindowIdentity {
             WindowIdentity(
                 windowId: windowId,
-                externalIdentifier: ExternalWindowIdentifier(pid: 0, cgWindowId: windowId),
                 bundleIdentifier: nil,
                 windowTitle: nil
             )
@@ -45,7 +44,6 @@ enum WinShotThumbnailTests {
             WinShotSnapshot(
                 id: UUID(),
                 screenId: 0,
-                createdAt: Date(timeIntervalSinceReferenceDate: 0),
                 supersededAt: nil,
                 layoutBounds: CGRect(x: 0, y: 0, width: 2000, height: 1000),
                 zoneCount: 3,

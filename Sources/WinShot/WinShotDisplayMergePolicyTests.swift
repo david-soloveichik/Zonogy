@@ -63,18 +63,25 @@ enum WinShotDisplayMergePolicyTests {
 
         // MARK: Merging the lists
 
-        func snapshot(screenId: CGDirectDisplayID, createdAt: Date, supersededAt: Date? = nil) -> WinShotSnapshot {
-            WinShotSnapshot(
+        // Each snapshot is of its own arrangement (its own floating window) unless given `windowId`.
+        // A nil `supersededAt` marks a display's live snapshot.
+        var nextWindowId = 0
+        func snapshot(
+            screenId: CGDirectDisplayID,
+            supersededAt: Date? = nil,
+            windowId: Int? = nil
+        ) -> WinShotSnapshot {
+            nextWindowId += 1
+            return WinShotSnapshot(
                 id: UUID(),
                 screenId: screenId,
-                createdAt: createdAt,
                 supersededAt: supersededAt,
                 layoutBounds: .zero,
                 zoneCount: 0,
                 zoneFrames: [:],
                 rememberedTiledWindowSizesByZoneIndex: [:],
                 zoneAssignments: [:],
-                floatingZoneOccupant: nil,
+                floatingZoneOccupant: WindowIdentity(windowId: windowId ?? nextWindowId, bundleIdentifier: nil, windowTitle: nil),
                 floatingZoneFrame: nil,
                 activeWindowId: nil,
                 thumbnail: nil
@@ -83,17 +90,12 @@ enum WinShotDisplayMergePolicyTests {
 
         let base = Date(timeIntervalSinceReferenceDate: 1_000_000)
         let disconnectedAt = base.addingTimeInterval(500)
-        // Removed display 2: live front (created at +450) over a superseded older one (+100).
-        let removedLive = snapshot(screenId: 2, createdAt: base.addingTimeInterval(450))
-        let removedOlder = snapshot(screenId: 2, createdAt: base.addingTimeInterval(100), supersededAt: base.addingTimeInterval(450))
-        // Host display 1: live front (+400, older than the removed display's) over a superseded one (+200).
-        let hostLive = snapshot(screenId: 1, createdAt: base.addingTimeInterval(400))
-        let hostOlder = snapshot(screenId: 1, createdAt: base.addingTimeInterval(200), supersededAt: base.addingTimeInterval(400))
-
-        check(
-            snapshot(screenId: 1, createdAt: base, supersededAt: base).hasBeenSuperseded,
-            "a snapshot superseded the instant it was created reads as superseded"
-        )
+        // Removed display 2: its live arrangement over one that left the screen at +450.
+        let removedLive = snapshot(screenId: 2)
+        let removedOlder = snapshot(screenId: 2, supersededAt: base.addingTimeInterval(450))
+        // Host display 1: its live arrangement over one that left the screen at +400.
+        let hostLive = snapshot(screenId: 1)
+        let hostOlder = snapshot(screenId: 1, supersededAt: base.addingTimeInterval(400))
 
         let afterRemoval = WinShotDisplayMergePolicy.lists(
             afterDisconnecting: 2,
@@ -104,8 +106,8 @@ enum WinShotDisplayMergePolicyTests {
         let merged = afterRemoval[1] ?? []
         check(afterRemoval[2] == nil, "the removed display no longer has a list of its own")
         check(
-            merged.map(\.id) == [removedLive.id, hostLive.id, hostOlder.id, removedOlder.id],
-            "merged list interleaves both displays newest-first by creation time"
+            merged.map(\.id) == [hostLive.id, removedLive.id, removedOlder.id, hostOlder.id],
+            "merged list interleaves both displays most recently on screen first, so the limit trims the least recently used"
         )
         check(
             merged.first(where: { $0.id == removedLive.id })?.supersededAt == disconnectedAt,
@@ -116,12 +118,44 @@ enum WinShotDisplayMergePolicyTests {
             "an already superseded snapshot keeps its last-on-screen time"
         )
         check(
-            merged.first(where: { !$0.hasBeenSuperseded })?.id == hostLive.id && merged.first?.screenId == 2,
-            "the host's live arrangement stays live behind the newer merged snapshot"
+            merged.filter { !$0.hasBeenSuperseded }.map(\.id) == [hostLive.id],
+            "the host's live arrangement leads the merged list and is the only one that reads as live"
         )
+
+        // Both displays have a snapshot of one arrangement (it was opened on the other display, say):
+        // only the one on screen more recently stays, whichever display it came from.
+        let removedShared = snapshot(screenId: 2, supersededAt: base.addingTimeInterval(300), windowId: 99)
+        let hostShared = snapshot(screenId: 1, supersededAt: base.addingTimeInterval(200), windowId: 99)
+        let mergedShared = WinShotDisplayMergePolicy.lists(
+            afterDisconnecting: 2,
+            into: 1,
+            disconnectedAt: disconnectedAt,
+            from: [1: [hostLive, hostShared], 2: [removedLive, removedShared]]
+        )[1] ?? []
         check(
-            merged.filter { $0.screenId == 2 }.allSatisfy(\.hasBeenSuperseded),
-            "no merged snapshot reads as live on the host"
+            mergedShared.map(\.id) == [hostLive.id, removedLive.id, removedShared.id]
+                && mergedShared.filter { !$0.hasBeenSuperseded }.map(\.id) == [hostLive.id],
+            "a merged list keeps only the more recent snapshot of an arrangement both displays have"
+        )
+        let mergedSharedHostNewer = WinShotDisplayMergePolicy.lists(
+            afterDisconnecting: 1,
+            into: 2,
+            disconnectedAt: disconnectedAt,
+            from: [1: [hostLive, hostShared], 2: [removedLive, removedShared]]
+        )[2] ?? []
+        check(
+            mergedSharedHostNewer.map(\.id) == [removedLive.id, hostLive.id, removedShared.id]
+                && mergedSharedHostNewer.filter { !$0.hasBeenSuperseded }.map(\.id) == [removedLive.id],
+            "the host's own snapshot of a shared arrangement stays when it was on screen more recently"
+        )
+        // Display 2 reconnects in the refresh that merged display 1 onto it, and takes back its own
+        // snapshots from display 3: one snapshot of an arrangement both displays had stays.
+        check(
+            WinShotDisplayMergePolicy.lists(
+                afterConnecting: 2,
+                from: [2: [hostShared], 3: [removedShared]]
+            )[2]?.map(\.id) == [removedShared.id],
+            "reconnecting keeps only the more recent snapshot of an arrangement merged onto the display meanwhile"
         )
 
         // No display remains to host: the list stays in place, its live arrangement still stamped.
@@ -139,7 +173,7 @@ enum WinShotDisplayMergePolicyTests {
 
         // A removed list whose front was already superseded (its live arrangement's snapshot was
         // removed earlier) is not re-stamped.
-        let staleFront = snapshot(screenId: 2, createdAt: base, supersededAt: base.addingTimeInterval(50))
+        let staleFront = snapshot(screenId: 2, supersededAt: base.addingTimeInterval(50))
         let mergedStale = WinShotDisplayMergePolicy.lists(
             afterDisconnecting: 2, into: 1, disconnectedAt: disconnectedAt, from: [2: [staleFront]]
         )
@@ -154,15 +188,18 @@ enum WinShotDisplayMergePolicyTests {
 
         // MARK: Reconnecting
 
-        // Captured on the host while display 2 was away: belongs to the host and stays there.
-        let hostWhileMerged = snapshot(screenId: 1, createdAt: base.addingTimeInterval(600))
+        // Captured on the host while display 2 was away, when the host's live arrangement left the
+        // screen: belongs to the host and stays there.
+        let hostWhileMerged = snapshot(screenId: 1)
+        var hostList = merged
+        hostList[0].supersededAt = base.addingTimeInterval(600)
         let afterReconnect = WinShotDisplayMergePolicy.lists(
             afterConnecting: 2,
-            from: [1: [hostWhileMerged] + merged]
+            from: [1: [hostWhileMerged] + hostList]
         )
         check(
             afterReconnect[2]?.map(\.id) == [removedLive.id, removedOlder.id],
-            "a reconnected display gets back its own snapshots, newest-first"
+            "a reconnected display gets back its own snapshots, most recent first"
         )
         check(
             afterReconnect[1]?.map(\.id) == [hostWhileMerged.id, hostLive.id, hostOlder.id],
@@ -174,15 +211,15 @@ enum WinShotDisplayMergePolicyTests {
         )
         let scattered = WinShotDisplayMergePolicy.lists(
             afterConnecting: 2,
-            from: [1: [removedOlder], 3: [removedLive]]
+            from: [1: [removedOlder], 3: [merged[1]]]
         )
         check(
             scattered[2]?.map(\.id) == [removedLive.id, removedOlder.id] && scattered[1] == nil && scattered[3] == nil,
             "reconnecting gathers a display's snapshots from every list and drops emptied lists"
         )
 
-        // Cascade: display 2 merged onto 1, then 1 onto 3. Display 1's live arrangement sits behind the
-        // newer merged snapshot, and is still the one stamped. Reconnecting 2 pulls its snapshots out
+        // Cascade: display 2 merged onto 1, then 1 onto 3. Disconnecting display 1 stamps its own live
+        // arrangement and leaves the merged ones as they were. Reconnecting 2 pulls its snapshots out
         // of 3's list; display 1's stay there until 1 itself returns.
         let cascaded = WinShotDisplayMergePolicy.lists(
             afterDisconnecting: 1, into: 3, disconnectedAt: base.addingTimeInterval(700), from: afterRemoval
@@ -190,7 +227,7 @@ enum WinShotDisplayMergePolicyTests {
         check(
             cascaded[3]?.first(where: { $0.id == hostLive.id })?.supersededAt == base.addingTimeInterval(700)
                 && cascaded[3]?.first(where: { $0.id == removedLive.id })?.supersededAt == disconnectedAt,
-            "disconnecting a host stamps its own live arrangement, not the merged snapshot ahead of it"
+            "disconnecting a host stamps its own live arrangement, not the snapshots merged onto it"
         )
         let cascadeReconnect2 = WinShotDisplayMergePolicy.lists(afterConnecting: 2, from: cascaded)
         check(

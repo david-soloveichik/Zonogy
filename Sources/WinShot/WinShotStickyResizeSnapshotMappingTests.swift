@@ -6,7 +6,6 @@ enum WinShotStickyResizeSnapshotMappingTests {
         func identity(_ windowId: Int) -> WindowIdentity {
             WindowIdentity(
                 windowId: windowId,
-                externalIdentifier: ExternalWindowIdentifier(pid: pid_t(windowId), cgWindowId: windowId),
                 bundleIdentifier: "com.example.\(windowId)",
                 windowTitle: "Window \(windowId)"
             )

@@ -223,6 +223,16 @@ extension WindowController {
                 continue
             }
 
+            // A minimized window has no live frame either, but it is no switched-away tab: Zonogy
+            // places a window it unminimizes before the window shows (a WinShot restore, say), while
+            // a window of the same application that it displaced can still show at that frame.
+            if managed.isMinimizedPerAccessibility {
+                Logger.debug(
+                    "Native tab replacement: skipping managed window \(managed.windowId) (\(placement), CGWindowID \(managed.backing.cgWindowId)); minimized"
+                )
+                continue
+            }
+
             let accessibilityFrame = managed.actualFrame
             let candidateFrame: CGRect
             let candidateFrameSource: String
@@ -434,22 +444,24 @@ extension WindowController {
     /// it as its new native-tab backing. The redundant window is always an unplaced duplicate of
     /// the same tab group — the switch path only adopts an unplaced incoming window, and the close
     /// path filters out siblings placed in a zone of their own — so removing it never vacates a zone.
-    private func dropRedundantManagedWindow(for element: AXUIElement, keeping managed: ManagedWindow) {
+    /// Returns the dropped window's id.
+    private func dropRedundantManagedWindow(for element: AXUIElement, keeping managed: ManagedWindow) -> Int? {
         guard let redundant = managedWindow(matching: element),
               redundant.windowId != managed.windowId else {
-            return
+            return nil
         }
         // Defensive: callers only ever route unplaced duplicates here (switch adopts an unplaced
         // incoming window; close filters out siblings placed in a zone). Never vacate a zone.
         guard !redundant.isPlacedInZone else {
             Logger.debug("Native tab replacement: refusing to drop placed managed window \(redundant.windowId) as a redundant backing for window \(managed.windowId)")
-            return
+            return nil
         }
         Logger.debug(
             "Native tab replacement: removing redundant unplaced managed window \(redundant.windowId) " +
             "(pid \(redundant.backing.pid), CGWindowID \(redundant.backing.cgWindowId)) before window \(managed.windowId) adopts its tab"
         )
         removeWindow(redundant)
+        return redundant.windowId
     }
 
     private func replaceTrackedWindowBacking(
@@ -460,7 +472,7 @@ extension WindowController {
     ) {
         // If the new backing element/CGWindowID is itself an already-tracked (unplaced) managed
         // window, drop that duplicate first so we never leave two managed windows sharing a backing.
-        dropRedundantManagedWindow(for: newElement, keeping: managed)
+        let droppedWindowId = dropRedundantManagedWindow(for: newElement, keeping: managed)
 
         let previousIdentifier = managed.externalIdentifier
         removeAccessibilityTracking(for: managed)
@@ -480,6 +492,6 @@ extension WindowController {
         // Refresh the cached frame from the new backing so a later tab-close rebind matches where
         // the window actually sits, even before the next move/resize notification arrives.
         recordCachedFrame(for: managed)
-        delegate?.windowDidReplaceNativeTabBacking(windowId: managed.windowId)
+        delegate?.windowDidReplaceNativeTabBacking(windowId: managed.windowId, droppedWindowId: droppedWindowId)
     }
 }

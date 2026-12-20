@@ -1,6 +1,6 @@
 /// Canonical occupancy signature used to detect duplicate WinShot snapshots.
 
-struct WinShotSnapshotOccupancySignature: Equatable {
+struct WinShotSnapshotOccupancySignature: Hashable {
     /// Zone indices present in the layout (including empty zones).
     let presentZoneIndices: Set<Int>
     /// Tiled-zone occupant window IDs keyed by zone index.

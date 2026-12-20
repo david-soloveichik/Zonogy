@@ -4,14 +4,13 @@ import AppKit
 /// thumbnail tile's proportions.
 enum WinShotChooserViewTests {
     static func run() {
-        // Snapshots that left the screen at `createdAt`, so their timeline does not depend on the
+        // Snapshots that left the screen at `lastOnScreen`, so their timeline does not depend on the
         // current time (a live snapshot counts as on screen up to the present).
-        func snapshot(createdAt: Date) -> WinShotSnapshot {
+        func snapshot(lastOnScreen: Date) -> WinShotSnapshot {
             WinShotSnapshot(
                 id: UUID(),
                 screenId: 0,
-                createdAt: createdAt,
-                supersededAt: createdAt,
+                supersededAt: lastOnScreen,
                 layoutBounds: .zero,
                 zoneCount: 1,
                 zoneFrames: [:],
@@ -30,7 +29,7 @@ enum WinShotChooserViewTests {
         do {
             // A single snapshot still respects the minimum window width.
             let size = WinShotChooserView.preferredWindowSize(
-                for: [snapshot(createdAt: base)],
+                for: [snapshot(lastOnScreen: base)],
                 imageSize: imageSize,
                 screenVisibleWidth: 1600
             )
@@ -42,14 +41,14 @@ enum WinShotChooserViewTests {
             // (wider window); a set of near-equal intervals stays tight. Absolute magnitude
             // does not matter — only the spread of intervals within the set does.
             let varied = [
-                snapshot(createdAt: base),
-                snapshot(createdAt: base.addingTimeInterval(-10)),
-                snapshot(createdAt: base.addingTimeInterval(-1_010)),
+                snapshot(lastOnScreen: base),
+                snapshot(lastOnScreen: base.addingTimeInterval(-10)),
+                snapshot(lastOnScreen: base.addingTimeInterval(-1_010)),
             ]
             let uniform = [
-                snapshot(createdAt: base),
-                snapshot(createdAt: base.addingTimeInterval(-40)),
-                snapshot(createdAt: base.addingTimeInterval(-80)),
+                snapshot(lastOnScreen: base),
+                snapshot(lastOnScreen: base.addingTimeInterval(-40)),
+                snapshot(lastOnScreen: base.addingTimeInterval(-80)),
             ]
             let variedSize = WinShotChooserView.preferredWindowSize(for: varied, imageSize: imageSize, screenVisibleWidth: 6000)
             let uniformSize = WinShotChooserView.preferredWindowSize(for: uniform, imageSize: imageSize, screenVisibleWidth: 6000)
@@ -58,7 +57,7 @@ enum WinShotChooserViewTests {
 
         do {
             // Window width is capped to a fraction of the screen (content scrolls beyond).
-            let many = (0..<20).map { snapshot(createdAt: base.addingTimeInterval(Double(-$0) * 86_400)) }
+            let many = (0..<20).map { snapshot(lastOnScreen: base.addingTimeInterval(Double(-$0) * 86_400)) }
             let narrow = WinShotChooserView.preferredWindowSize(for: many, imageSize: imageSize, screenVisibleWidth: 1280)
             let wide = WinShotChooserView.preferredWindowSize(for: many, imageSize: imageSize, screenVisibleWidth: 1920)
             check(narrow.width <= 1280 * 0.9 + 0.5, "window should not exceed the screen-width cap")

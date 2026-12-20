@@ -7,7 +7,6 @@ enum WinShotSnapshotRetargetingTests {
         func identity(_ windowId: Int) -> WindowIdentity {
             WindowIdentity(
                 windowId: windowId,
-                externalIdentifier: ExternalWindowIdentifier(pid: pid_t(windowId), cgWindowId: windowId),
                 bundleIdentifier: "com.example.\(windowId)",
                 windowTitle: "Window \(windowId)"
             )
@@ -16,11 +15,9 @@ enum WinShotSnapshotRetargetingTests {
         // Captured on 1000x500 visible bounds that start below a 25pt menu bar.
         let source = CGRect(x: 0, y: 25, width: 1000, height: 500)
         let floatingFrame = CGRect(x: 100, y: 125, width: 400, height: 300)
-        let createdAt = Date(timeIntervalSinceReferenceDate: 1_000)
         let snapshot = WinShotSnapshot(
             id: UUID(),
             screenId: 1,
-            createdAt: createdAt,
             supersededAt: nil,
             layoutBounds: source,
             zoneCount: 2,
@@ -88,7 +85,6 @@ enum WinShotSnapshotRetargetingTests {
             let offscreen = WinShotSnapshot(
                 id: snapshot.id,
                 screenId: 1,
-                createdAt: createdAt,
                 supersededAt: nil,
                 layoutBounds: source,
                 zoneCount: 1,

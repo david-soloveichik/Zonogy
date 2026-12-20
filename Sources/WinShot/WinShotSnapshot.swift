@@ -7,20 +7,15 @@ struct WinShotSnapshot {
     /// display is disconnected, WinShotManager hosts the snapshot on a neighboring display's list
     /// instead (see `WinShotDisplayMergePolicy`); this field is how it finds its way back.
     let screenId: CGDirectDisplayID
-    /// When this arrangement last became the live on-screen layout: when it was captured, or when
-    /// it settled on screen again without being captured. Lists keep their snapshots newest-first
-    /// by this.
-    var createdAt: Date
-
     /// When this arrangement stopped being the live on-screen layout: the moment the display's
     /// arrangement changed to a different one, or the moment its display was disconnected (maintained
     /// in WinShotManager). Nil while it still represents the arrangement live up to the present.
     var supersededAt: Date?
 
     /// The most recent time this arrangement was the live on-screen layout, as of `now`: the live
-    /// arrangement is on screen up to the present. The chooser spaces its timeline by this, not by
-    /// `createdAt`, so an arrangement that stayed on screen a long time sits near the front (when
-    /// it was last used) instead of back when it was first established.
+    /// arrangement is on screen up to the present. Lists keep their snapshots most recent first by
+    /// this, and the chooser spaces its timeline by it, so an arrangement that stayed on screen a long
+    /// time sits near the front (when it was last used) instead of back when it was first established.
     func lastActiveAt(asOf now: Date) -> Date {
         supersededAt ?? now
     }
@@ -74,7 +69,7 @@ struct WinShotSnapshot {
     /// snapshot still represents the arrangement that was live up to the present; a display's list
     /// holds at most one such snapshot. Distinguishes the live snapshot from one that merely sits at
     /// the front of the list: a stale one that floated there after the live arrangement's snapshot was
-    /// removed (e.g. a window in it closed), or a newer one merged from a disconnected display.
+    /// removed (e.g. a window in it closed).
     var hasBeenSuperseded: Bool {
         supersededAt != nil
     }
@@ -92,17 +87,6 @@ struct WinShotSnapshot {
             return true
         }
         if floatingZoneOccupant?.windowId == windowId {
-            return true
-        }
-        return false
-    }
-
-    /// Check if this snapshot contains a window matching the given identity
-    func contains(identity: WindowIdentity) -> Bool {
-        if zoneAssignments.values.contains(where: { $0.windowId == identity.windowId }) {
-            return true
-        }
-        if floatingZoneOccupant?.windowId == identity.windowId {
             return true
         }
         return false
