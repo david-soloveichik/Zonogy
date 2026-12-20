@@ -129,15 +129,17 @@ There are several ways to remove a zone, the main ones being:
 - By pressing a keyboard shortcut Control-Cmd-[minus].
 - By pressing the Remove Zone key during **Zone Navigation**, which removes the selected zone (see that section).
 
-When invoking Control-Cmd-[minus], never remove the zone containing the currently active (aka key) window. Among the remaining zones, remove one using this priority:
+When the active display has more than one tiling zone, Control-Cmd-[minus] removes one of them. Never remove the zone containing the active (key) window. Among the others, choose one using this priority:
 
 1. Prefer empty zones over occupied zones.
 2. Prefer non-targeted zones over the targeted zone.
 3. Break any remaining ties by choosing the zone with the highest index.
 
+With just one tiling zone, if the tiled window is active, Control-Cmd-[minus] empties the floating zone on that display.
+
 Removing a zone reindexes the survivors sequentially and re-tiles them. In the single-bar layouts, the survivors take the layout's shape for the new count (higher-index survivors collapse inward). In the both-sides layout, each survivor keeps its side — a zone left alone on its side expands to the full column — except that when a removal leaves both survivors stacked on one side, they re-tile to one per side, lower zone number on the left. If the removed zone contained a window, if no tiling zone remains for it on that display after the collapse, minimize it instead.
 
-Pressing Control-Cmd-0 effectively performs that same shortcut-removal action repeatedly on the active display until only one tiling zone remains. On a display that already has a single zone, the shortcut simply snaps its window back to the full zone.
+Control-Cmd-0 collapses the active display to one tiling zone, as if pressing Control-Cmd-[minus] repeatedly. With a tiled window active, this minimizes every other managed window on that display, including the floating window. (If there is already just one tiling zone, its window also snaps back to the full zone.)
 
 If the currently active (key) managed window is a floating-zone occupant, Control-Cmd-0 collapses that window's display to a single tiling zone (minimizing every tiled occupant on that display) and promotes the floating window into tiling zone 1 on that display. Collapsing expresses focus on this display, so a target that was on it settles on its now-empty floating zone instead of following the move rule to another display; a target elsewhere stays put.
 

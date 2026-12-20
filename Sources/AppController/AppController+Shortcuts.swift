@@ -23,7 +23,7 @@ extension AppController {
             case .addZone:
                 self.addZone()
             case .removeZone:
-                _ = self.performShortcutZoneRemoval(on: self.activeScreenId())
+                self.performShortcutZoneRemoval(on: self.activeScreenId())
             case .collapseToOneZone:
                 self.collapseToOneZoneShortcut()
             case .captureTimeTravelLogs:
@@ -95,13 +95,42 @@ extension AppController {
 
     // MARK: - Shortcut Zone Removal (Control-Cmd-[minus])
 
-    private func performShortcutZoneRemoval(on screenId: CGDirectDisplayID) -> Bool {
-        guard let removalIndex = zoneIndexForShortcutRemoval(on: screenId) else {
-            return false
+    private func performShortcutZoneRemoval(on screenId: CGDirectDisplayID) {
+        guard let context = screenContexts[screenId] else { return }
+        let zones = context.zoneController.allZones
+        guard zones.count > 1 || floatingZoneOccupant(on: screenId) != nil else { return }
+
+        let focusedWindowId = managedWindowForFrontmostApplication(logPrefix: "remove zone")?.window.windowId
+        if minimizeFloatingWindowIfNeeded(
+            on: screenId,
+            tiledOccupants: zones.map(\.occupantWindowId),
+            focusedWindowId: focusedWindowId
+        ) {
+            syncWindowsToZones()
+            return
         }
 
+        guard zones.count > 1,
+              let removalIndex = zoneIndexForShortcutRemoval(in: context, focusedWindowId: focusedWindowId) else { return }
         logShortcutZoneRemoval(screenId: screenId, removalIndex: removalIndex)
-        return performRemoveZone(at: removalIndex, on: screenId, announce: true) != nil
+        _ = performRemoveZone(at: removalIndex, on: screenId, announce: true)
+    }
+
+    /// Minus checks the current layout. Collapse checks the final layout, so it includes
+    /// that last press of minus. The caller syncs after any tiling changes.
+    private func minimizeFloatingWindowIfNeeded(
+        on screenId: CGDirectDisplayID,
+        tiledOccupants: [Int?],
+        focusedWindowId: Int?
+    ) -> Bool {
+        guard let focusedWindowId,
+              tiledOccupants == [focusedWindowId],
+              let floating = floatingZoneOccupant(on: screenId) else { return false }
+
+        let reason = "empty-floating-zone"
+        performProgrammaticMinimizeCleanup(floating, reason: reason)
+        scheduleMinimizeVerification(windowId: floating.windowId, reason: reason)
+        return true
     }
 
     private func logShortcutZoneRemoval(screenId: CGDirectDisplayID, removalIndex: Int) {
@@ -119,17 +148,10 @@ extension AppController {
         }
     }
 
-    private func zoneIndexForShortcutRemoval(on screenId: CGDirectDisplayID) -> Int? {
-        guard let context = screenContexts[screenId] else {
-            return nil
-        }
-
+    private func zoneIndexForShortcutRemoval(in context: ScreenContext, focusedWindowId: Int?) -> Int? {
+        let screenId = context.descriptor.displayId
         let zones = context.zoneController.allZones
-        guard zones.count > 1 else {
-            return nil
-        }
-
-        let activeIndices = activeZoneIndices(on: screenId)
+        let activeIndices = activeZoneIndices(in: context, focusedWindowId: focusedWindowId)
         let activeList = activeIndices.sorted()
         Logger.debug(
             "Shortcut remove evaluating screen \(context.descriptor.localizedName) [screen \(screenContextStore.loggingIndex(for: screenId))] " +
@@ -188,8 +210,10 @@ extension AppController {
     // MARK: - Shortcut Collapse To One Zone (Control-Cmd-0)
 
     private func collapseToOneZoneShortcut() {
-        if let (screenId, floatingWindow) = floatingActiveCollapseContext() {
-            collapseToOneZone(promoting: floatingWindow, on: screenId, reason: "collapse-floating-active")
+        let focused = managedWindowForFrontmostApplication(logPrefix: "collapseToOneZone")?.window
+        if let focused, focused.isInFloatingZone,
+           let screenId = screenOrder.first(where: { floatingZoneOccupant(on: $0)?.windowId == focused.windowId }) {
+            collapseToOneZone(promoting: focused, on: screenId, reason: "collapse-floating-active")
             return
         }
 
@@ -198,12 +222,10 @@ extension AppController {
             return
         }
 
-        let zones = context.zoneController.allZones.sorted { $0.index < $1.index }
         let screenIndex = screenContextStore.loggingIndex(for: screenId)
         Logger.debug("Shortcut collapse to one zone started on screen \(screenIndex)")
 
-        let protectedWindowIds = protectedWindowIdsForShortcutCollapse(on: screenId, zones: zones)
-        guard collapseToOneZone(on: screenId, protecting: protectedWindowIds) else {
+        guard collapseToOneZone(on: screenId, focusedWindowId: focused?.windowId) else {
             // Already collapsed as far as policy allows (typically a single zone). The press still
             // reads as "reset this display's tiling", so perform the part of a collapse that remains
             // meaningful: return this display's manually resized windows to their zone frames,
@@ -214,7 +236,7 @@ extension AppController {
                 "Shortcut collapse to one zone on screen \(screenIndex): no removable zone; " +
                 "snapping manually resized windows back to their zone frames"
             )
-            for windowId in zones.compactMap(\.occupantWindowId) {
+            for windowId in context.zoneController.allZones.compactMap(\.occupantWindowId) {
                 snapManuallyResizedWindowBackToZoneIfNeeded(windowId: windowId, reason: "collapse-to-one-zone")
             }
             clearRememberedManualResizeSizes(on: screenId, reason: "collapse-to-one-zone")
@@ -223,41 +245,35 @@ extension AppController {
         }
     }
 
-    /// Collapses `screenId` to a single tiling zone as far as shortcut policy allows, never removing
-    /// a zone holding one of `protectedWindowIds`, and minimizes the windows of removed zones.
-    /// Returns false, changing nothing, when no zone can be removed.
+    /// Returns whether the tiling layout changed. Minimizing just the floating window still
+    /// leaves the shortcut's single-zone size reset to the caller.
     @discardableResult
-    internal func collapseToOneZone(on screenId: CGDirectDisplayID, protecting protectedWindowIds: Set<Int>) -> Bool {
+    internal func collapseToOneZone(on screenId: CGDirectDisplayID, focusedWindowId: Int?) -> Bool {
         guard let context = screenContexts[screenId] else {
             return false
         }
         let zones = context.zoneController.allZones.sorted { $0.index < $1.index }
+        let protectedIndices = activeZoneIndices(in: context, focusedWindowId: focusedWindowId)
+        let protectedWindowIds = Set(zones.compactMap { zone in
+            protectedIndices.contains(zone.index) ? zone.occupantWindowId : nil
+        })
         let targetedIndex = targetedZoneKey?.screenId == screenId ? targetedZoneKey?.index : nil
         let plan = ZoneCollapsePlanner.plan(
             zones: zones.map { ZoneCollapsePlanner.ZoneSnapshot(index: $0.index, occupantWindowId: $0.occupantWindowId) },
             protectedWindowIds: protectedWindowIds,
             targetedIndex: targetedIndex
         )
+        let minimizedFloating = minimizeFloatingWindowIfNeeded(
+            on: screenId,
+            tiledOccupants: plan.finalZones.map(\.occupantWindowId),
+            focusedWindowId: focusedWindowId
+        )
         guard plan.finalZones.count < zones.count else {
+            if minimizedFloating { syncWindowsToZones() }
             return false
         }
         applyShortcutCollapsePlan(plan, on: screenId, initialTargetedIndex: targetedIndex)
         return true
-    }
-
-    private func protectedWindowIdsForShortcutCollapse(
-        on screenId: CGDirectDisplayID,
-        zones: [Zone]
-    ) -> Set<Int> {
-        let protectedIndices = activeZoneIndices(on: screenId)
-        return Set(
-            zones.compactMap { zone in
-                guard protectedIndices.contains(zone.index) else {
-                    return nil
-                }
-                return zone.occupantWindowId
-            }
-        )
     }
 
     private func applyShortcutCollapsePlan(
@@ -353,22 +369,6 @@ extension AppController {
 
     // MARK: - Collapse Promoting a Floating Window (Control-Cmd-0 variant)
 
-    /// Returns the screen and floating-zone window when the frontmost managed window is that screen's floating occupant.
-    private func floatingActiveCollapseContext() -> (screenId: CGDirectDisplayID, window: ManagedWindow)? {
-        guard let (managed, _) = managedWindowForFrontmostApplication(logPrefix: "collapseToOneZone floating check") else {
-            return nil
-        }
-        guard managed.isInFloatingZone else {
-            return nil
-        }
-        for screenId in screenOrder {
-            if floatingZoneOccupant(on: screenId)?.windowId == managed.windowId {
-                return (screenId, managed)
-            }
-        }
-        return nil
-    }
-
     /// Collapses `screenId` to a single tiling zone holding `floatingWindow`, that display's
     /// floating-zone occupant, and minimizes its tiled windows: Control-Cmd-0 with the floating
     /// window active, and the reaction to a floating window filling its display.
@@ -444,17 +444,15 @@ extension AppController {
 
     // MARK: - Active Zone Detection (used by shortcut removal/collapse)
 
-    private func activeZoneIndices(on screenId: CGDirectDisplayID) -> Set<Int> {
-        let screenName = screenContexts[screenId]?.descriptor.localizedName ?? "Unknown Screen"
+    private func activeZoneIndices(in context: ScreenContext, focusedWindowId: Int?) -> Set<Int> {
+        let screenId = context.descriptor.displayId
+        let screenName = context.descriptor.localizedName
 
-        if let (managed, pid) = managedWindowForFrontmostApplication(logPrefix: "activeZoneIndices frontmost"),
-           let zoneIndex = managed.zoneIndex,
-           let managedScreenId = managed.screenDisplayId ?? detectScreenId(for: managed),
-           managedScreenId == screenId {
+        if let focusedWindowId, let zone = context.zoneController.zoneForWindow(windowId: focusedWindowId) {
             Logger.debug(
-                "activeZoneIndices: using frontmost pid \(pid) -> zone \(zoneIndex) on \(screenName) [screen \(screenContextStore.loggingIndex(for: screenId))]"
+                "activeZoneIndices: using focused window \(focusedWindowId) -> zone \(zone.index) on \(screenName) [screen \(screenContextStore.loggingIndex(for: screenId))]"
             )
-            return [zoneIndex]
+            return [zone.index]
         }
 
         if let lastPid = lastActiveApplicationPid,
@@ -466,10 +464,6 @@ extension AppController {
                 "activeZoneIndices: using last active pid \(lastPid) -> zone \(zoneIndex) on \(screenName) [screen \(screenContextStore.loggingIndex(for: screenId))]"
             )
             return [zoneIndex]
-        }
-
-        guard let context = screenContexts[screenId] else {
-            return []
         }
 
         var candidatePids: Set<pid_t> = []

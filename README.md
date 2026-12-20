@@ -51,7 +51,7 @@ Zonogy lives in the macOS menu bar. Click the Zonogy icon <picture><source media
 
 ### Zones
 
-Each display has 1–4 **tiling zones** that form the main layout, plus a **floating zone** for floating a single window above the tiles. Empty tiling zones show a "placeholder" so you can see the structure of your layout and drag content into them. Zones can be resized by dragging the separator between them (which appears on mouse hover), and the windows adjust automatically. See [Resizing Zones vs. Windows](docs/resizing-zones-vs-windows.md) for more detail.
+Each display has 1–4 **tiling zones** that form the main layout, plus a **floating zone** for floating a single window above the tiles. Empty tiling zones show a "placeholder" so you can see the structure of your layout and drag content into them. Tiling zones can be resized by dragging the separator between them (which appears on mouse hover), and the windows adjust automatically. See [Resizing Zones vs. Windows](docs/resizing-zones-vs-windows.md) for more detail.
 
 At most one zone is the **destination** at any moment, indicated by a glowing indicator. New or unminimized windows are placed into the destination zone. When no zone is the destination, they go into the floating zone of the display with the focused window.
 
@@ -61,7 +61,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 
 ## Features
 
-- **Launcher** (`Control-Cmd-Space`) — a searchable overlay for switching windows, launching apps, and opening folders or documents. Fuzzy matching with smart ranking: it learns which items you pick for each query and prioritizes them next time. Supports optional short aliases for quick access. The Launcher appears directly in the destination zone where the window will appear — including automatically when a zone is emptied, so you can immediately place the next window there. Hold `Option` while selecting an app row to open a new window of that app instead of activating the existing one.
+- **Launcher** (`Control-Cmd-Space`) — a searchable overlay for switching windows, launching apps, and opening folders or documents. Fuzzy matching with smart ranking: it learns which items you pick for each query and prioritizes them next time. Supports optional short aliases for quick access. The Launcher appears directly in the destination zone where the window will appear — including automatically when a tiling zone is emptied, so you can immediately place the next window there. Hold `Option` while selecting an app row to open a new window of that app instead of activating the existing one.
 
 <img src="docs/images/launcher.png" alt="Launcher" width="499" /><img src="docs/images/launcher-preferences.png" alt="Launcher Preferences window" width="580" />
 
@@ -77,7 +77,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 
 <img src="docs/images/dockmenus.png" alt="DockMenus" width="356" />
 
-- **ActiveFit** — windows that can't shrink to fit their zone are automatically shifted into view when focused (outside of their zone's bounds), then slide back when you move on.
+- **ActiveFit** — windows that can't shrink to fit their tiling zone are automatically shifted into view when focused (outside of their zone's bounds), then slide back when you move on.
 - **Floating zones** — a window in the floating zone stays on top of tiling zone windows: it auto-minimizes when a tiling window it overlaps is focused. If an overlapping tiling zone empties, the floating window is promoted into it. Drop a window onto the floating zone to put it in that spot.
 - **UnderCovers mode** — reveal the desktop and unmanaged windows.
 - **Keyboard Zone Navigation** — the geometric arrangement of zones makes navigation of zones and windows unambiguous via keyboard.
@@ -91,14 +91,14 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 | Click New Zone Bar (on the left or right display edge, per the zone layout) | Add a tiling zone on that side |
 | Click Floating Zone Bar (on bottom edge of each display) | Set the floating zone as destination; click again (or double-click) to open the Launcher there |
 | `Control-Cmd`-click anywhere in a tiling zone (even if occupied) or on a floating window | Set that zone as destination; double-click also opens the Launcher |
-| Drag resize bar between zones (appears on hover) | Adjust zone proportions live |
+| Drag resize bar between tiling zones (appears on hover) | Adjust zone proportions live |
 | Drag window → tiling zone | Move it there, swapping if occupied |
-| Drag window → New Zone Bar | Add a zone and place the window in it |
+| Drag window → New Zone Bar | Add a tiling zone and place the window in it |
 | Drag window → floating zone (its window or bar) | Float it there, swapping if occupied |
-| Hold `Control-Cmd` during window drag | Promote between tiled and floating zone |
-| Drag file or URL → empty zone, New Zone Bar, or Floating Zone Bar | Open it there in the default app |
+| Hold `Control-Cmd` during window drag | Move between tiling and floating zones |
+| Drag file or URL → empty tiling zone, New Zone Bar, or Floating Zone Bar | Open it there in the default app |
 | Hold `Control-Cmd` during file or URL drag | Replace zone occupant with the dragged item opened in default app |
-| Hold `Shift` during file or URL drag | Drop onto the desktop behind an empty zone (e.g. to move a desktop icon) |
+| Hold `Shift` during file or URL drag | Drop onto the desktop behind an empty tiling zone (e.g. to move a desktop icon) |
 | Drag Dock icon or DockMenu window → zone | Place that window there (or launch the app) |
 | Hold `Option` while dragging a Dock icon, DockMenu window, or Launcher app row | Drop on a zone opens a new document/window of that app there (as if `Cmd-N` pressed) |
 
@@ -108,20 +108,20 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 
 | Shortcut | Action |
 | --- | --- |
-| `Control-Cmd-=` | Add a zone |
-| `Control-Cmd--` | Remove zone (preferring empty, keeping current window open) |
-| `Control-Cmd-0` | Collapse to one zone (same as pressing remove zone repeatedly until one tiling zone remains); zooming a window to fill the display does the same |
-| `Cmd-M` | Minimize active window (hold to also remove the zone it emptied); with Launcher open, `Cmd-M` or `Cmd-W` removes the zone (so `Cmd-M` twice = minimize + remove zone, and `Cmd-W` twice = close + remove zone) |
+| `Control-Cmd-=` | Add a tiling zone |
+| `Control-Cmd--` | Remove a tiling zone (preferring empty ones, keeping the focused window open) |
+| `Control-Cmd-0` | Collapse to one tiling zone, keeping the focused window and minimizing the others on that display. Zooming a window to fill the display does the same |
+| `Cmd-M` | Minimize active window (hold to also remove the tiling zone it emptied); with Launcher open, `Cmd-M` or `Cmd-W` removes the zone (so `Cmd-M` twice = minimize + remove zone, and `Cmd-W` twice = close + remove zone) |
 | `Cmd-Tab` | CmdTab window switcher (<code>Cmd-\`</code> cycles current app's windows) |
 | `Control-Cmd-/` | Save WinShot snapshot |
 | `Control-Cmd-Tab` | Browse WinShot snapshots |
 | `Control-Cmd-Arrows` (hold) | Zone navigation: arrows move a blue circle selecting a zone. Release to focus the zone's window, or to make an empty zone the destination. While holding: `Return` moves the focused window into the selected zone (swapping if occupied); `Space` makes the selected zone the destination and opens the Launcher there |
-| `Control-Cmd-A/S/D/F/G` (hold) | Zone navigation: jump the circle straight to the top-left/top-right/bottom-left/bottom-right zone (adding it if it doesn't exist), or to the floating zone with `G` |
+| `Control-Cmd-A/S/D/F/G` (hold) | Zone navigation: jump the circle straight to the top-left/top-right/bottom-left/bottom-right tiling zone (adding it if it doesn't exist), or to the floating zone with `G` |
 | `Control-Cmd-J/K/L` (hold) | Zone navigation: jump the circle to the 1st/2nd/3rd display, onto its last-used window |
 | `Control-Cmd-Return` | Move focused window to destination (swapping if occupied) |
-| `Control-Cmd-\` | Toggle destination with the focused window's tiling zone |
+| `Control-Cmd-\` | Toggle destination with the focused window's zone |
 | `Control-Cmd-Space` | Open Launcher in destination zone |
-| `Control-Cmd-Escape` | Clear zones on active display (optionally automatically saving snapshot). Pressing twice (or holding once) resets to single-zone layout. |
+| `Control-Cmd-Escape` | Clear zones on active display (optionally automatically saving snapshot). Pressing twice (or holding once) resets to one tiling zone. |
 
 ## Installation
 

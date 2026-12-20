@@ -48,6 +48,6 @@ extension AppController {
             collapseToOneZone(promoting: managed, on: screenId, reason: "window-fills-display")
             return true
         }
-        return collapseToOneZone(on: screenId, protecting: [windowId])
+        return collapseToOneZone(on: screenId, focusedWindowId: windowId)
     }
 }
