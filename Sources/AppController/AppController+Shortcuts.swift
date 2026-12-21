@@ -8,6 +8,12 @@ extension AppController {
         // actions, so a hotkey and a chooser chord pressed in quick succession act in that order.
         MainRunLoop.perform { [weak self] in
             guard let self = self else { return }
+            // Toggle Destination does nothing during a window drag, whose drop decides the target. (A
+            // Caps Lock tap mapped as docs/karabiner-elements.md suggests sends a tap of the gesture
+            // modifiers, which switches the drag mode, and then this shortcut.)
+            if action == .toggleTargetZoneWithFocusedWindow, self.windowController.currentDraggingWindowId != nil {
+                return
+            }
             // Any global shortcut firing mid zone-navigation (zone add/remove/clear, retargeting,
             // etc.) can invalidate the snapshot the circle is navigating; drop the gesture rather
             // than let a later commit act on stale zones. (The gesture's own keys are swallowed by
@@ -33,10 +39,7 @@ extension AppController {
             case .clearOrResetZonesAtCursor:
                 self.armShortcutHoldFollowUp(action: action, outcome: self.clearOrResetZonesAtCursor())
             case .toggleTargetZoneWithFocusedWindow:
-                // During a window drag, the shortcut switches the drag instead.
-                if !self.windowController.toggleDragPromotion() {
-                    self.toggleTargetZoneWithFocusedWindow()
-                }
+                self.toggleTargetZoneWithFocusedWindow()
             case .moveFocusedWindowToTargetZone:
                 self.moveFocusedWindowToTargetZone()
             case .minimizeActiveWindow:

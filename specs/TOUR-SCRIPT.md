@@ -166,14 +166,14 @@ Hold {gesture keys} and click a zone to make it the destination, even if a windo
 Scene captions (`modifier-drag`):
 - Keycap: {gesture keys}
 - Caption: Hold the modifier keys and drag a window by any part
-- Caption: Release them and hold them again: the window floats
+- Caption: Release them, then tap them: the window floats
 - Caption: Do the same with a floating window to drop it onto a full zone
 
 Hold {gesture keys} and drag any part of a window to move it, as if by its title bar.
 
-While dragging, release {gesture keys} and hold it again to switch between tiling and floating.
+While dragging, each tap of {gesture keys} switches between tiling and floating.
 
-> Try it: Hold {gesture keys} and drag a window by its middle, then release {gesture keys} and hold it again.
+> Try it: Hold {gesture keys} and drag a window by its middle, then release {gesture keys} and tap it.
 
 ---
 
@@ -341,7 +341,7 @@ Hold {chooser hold} and tap {chooser tap} to open the chooser on the active disp
 - `replace`: Making an occupied zone the destination in Zonogy. With every zone full, holding the modifier keys and clicking a window makes its zone the destination, marked by a glow. Replying to an email in Mail then opens the reply there, and the window it replaces is minimized. Doing the same on Mail itself makes the next reply take Mail's place.
 - `finding`: Finding windows in Zonogy. CmdTab lists windows, most recent first, and the one chosen fills the empty destination zone. Hovering over a Dock icon lists that app's windows, and the one clicked fills the zone.
 - `moving`: Moving and resizing in Zonogy. Dragging a window onto another zone moves it there, and the window in that zone takes its place. Dragging the bar between two zones resizes them, and their windows follow. A window that can't shrink to its zone runs off the display's edge, and slides fully into view while it is in use.
-- `modifier-drag`: Dragging with the modifier keys in Zonogy. While the modifier keys are held, a window can be dragged by any part, as if by its title bar. Releasing them and holding them again mid-drag floats a tiled window, and its zone is left empty. A floating window dragged the same way can be dropped onto a full zone, whose window is minimized.
+- `modifier-drag`: Dragging with the modifier keys in Zonogy. While the modifier keys are held, a window can be dragged by any part, as if by its title bar. Releasing them and tapping them mid-drag floats a tiled window, and its zone is left empty. A floating window dragged the same way can be dropped onto a full zone, whose window is minimized.
 - `zonogy-menu` (the picture in the Zonogy menu part of More to discover): The Zonogy menu, opened from Zonogy's icon in the menu bar.
 - `keyboard-zones`: Adding and removing zones with the keyboard in Zonogy. A shortcut adds a zone, which opens empty, with the Launcher in it. Minimizing a window leaves its zone in place, empty, with the Launcher open; minimizing again removes the zone.
 - `keyboard-one-zone`: Keeping one zone with the keyboard in Zonogy. A shortcut keeps only the focused window's zone: the window fills the display, and the other windows are minimized.

@@ -1,18 +1,15 @@
 import AppKit
 import Foundation
 
-/// Whether the gesture modifiers are held, and per-app mouse-gesture exceptions (gesture-modifier
-/// presses and external-drag interception).
+/// Whether the gesture modifiers switch a drag's mode, and per-app mouse-gesture exceptions
+/// (gesture-modifier presses and external-drag interception).
 extension AppController {
-    /// True while the configured gesture modifiers (Control-Command by default) are all held,
-    /// except while they are still the hold that grabbed the window being dragged (see
-    /// `WindowGrabDrag`). Once the Toggle Destination w/ Focused Window shortcut has been pressed
-    /// during a drag, the shortcut decides instead until the drop: they count as held while it has
-    /// the drag promoted (see `WindowController.toggleDragPromotion`).
-    internal var areGestureModifiersHeld: Bool {
-        windowController.shortcutPromotesDrag
-            ?? (NSEvent.modifierFlags.contains(ModifierCombinationPreferences.mouseGestures.modifiers.nsEventFlags)
-                && windowGrab?.holdsGrabModifiers != true)
+    /// Whether the drag in progress is switched from its starting mode. Each tap of the gesture
+    /// modifiers (Control-Command by default) switches a window drag's mode (see `DragModeSwitch`);
+    /// any other drag, such as one from another app, is switched while they are all held.
+    internal var isDragModeSwitched: Bool {
+        windowController.dragModeSwitch?.isSwitched
+            ?? NSEvent.modifierFlags.contains(ModifierCombinationPreferences.mouseGestures.modifiers.nsEventFlags)
     }
 
     /// Whether a gesture-modifier press on the window numbered `windowNumber`, the topmost window
@@ -25,7 +22,7 @@ extension AppController {
     }
 
     internal func shouldApplyGestureModifierExternalDrag() -> Bool {
-        areGestureModifiersHeld && !mouseGesturesDisabled(
+        isDragModeSwitched && !mouseGesturesDisabled(
             forBundleIdentifier: externalDragSourceBundleIdentifier
         )
     }

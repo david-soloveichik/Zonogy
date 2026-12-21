@@ -4,10 +4,10 @@ modifier keys.
 
 One loop: three windows fill the display's three zones. With the modifier keys held (the cap under the display
 lights up), the top-right window is grabbed by its middle, not its title bar, and dragged as if by it: every zone
-gets an overlay, and the one under the pointer lights up. Mid-drag the keys are released and held again: the
+gets an overlay, and the one under the pointer lights up. Mid-drag the keys are released, then tapped: the
 window floats, shrinking around the point grabbed to its floating size, and its zone is left empty, with a
 placeholder, which becomes the destination on the drop. Then the floating window is grabbed the same way and
-dragged over the bottom-right window, and releasing and holding the keys again brings back the overlays: on the
+dragged over the bottom-right window, and releasing and tapping the keys brings back the overlays: on the
 drop it takes that zone, whose window is minimized. Finally the whole picture fades out and back in on the
 opening arrangement, so the loop restarts where it began.
 
@@ -16,21 +16,21 @@ Usage: python3 scripts/tour-modifier-drag-animation.py Resources/Tour/modifier-d
 import sys
 
 from animation_common import EIO, EOUT, ZBLUE, Timeline, at, center, opacity, overlays, placeholder, rect, scale
-from tour_common import (LEFT, RESTART_COVER, RIGHT, Pointer, bottom_half, destination_indicator, hidden,
+from tour_common import (LEFT, RESTART_COVER, RIGHT, TAP, Pointer, bottom_half, destination_indicator, hidden,
                          new_zone_bar, shown, top_half, window, write_scene)
 
-DUR = 10.9  # loop length, seconds, before PAUSES lengthens its still stretches
-T_STILL = 5.0  # frame shown where CSS animations don't run: the window floating, its zone the destination
+DUR = 11.2  # loop length, seconds, before PAUSES lengthens its still stretches
+T_STILL = 5.25  # frame shown where CSS animations don't run: the window floating, its zone the destination
 TITLE = (
     "Dragging with the modifier keys in Zonogy. While the modifier keys are held, a window can be dragged by any "
-    "part, as if by its title bar. Releasing them and holding them again mid-drag floats a tiled window, and its "
+    "part, as if by its title bar. Releasing them and tapping them mid-drag floats a tiled window, and its "
     "zone is left empty. A floating window dragged the same way can be dropped onto a full zone, whose window is "
     "minimized."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
     ("Hold the modifier keys and drag a window by any part", .3, 2.6),
-    ("Release them and hold them again: the window floats", 2.85, 5.15),
-    ("Do the same with a floating window to drop it onto a full zone", 5.45, 9.6),
+    ("Release them, then tap them: the window floats", 2.85, 5.45),
+    ("Do the same with a floating window to drop it onto a full zone", 5.75, 9.9),
 )
 KEYS = (("{gesture keys}", 80, "kgest"),)
 
@@ -44,12 +44,13 @@ OVER = (660, 360)  # over the bottom-right window, where the second drag drops i
 FLOAT = (TURN[0] - FLOAT_W / 2, TURN[1] - FLOAT_H / 2, FLOAT_W, FLOAT_H)  # the floating window, as it floats
 SHRINK = FLOAT_W / TOP[2]  # from a zone's width to the floating width
 
-# Each drag: the keys held to grab, the mouse down, the move, the keys released and held again, then the drop.
-KEYS_A, PRESS_A, MOVE_A, MOVE_A2, DROP_A = ((1.35, 2.8), (3.2, 4.6)), 1.6, (1.7, 2.55), (3.7, 4.3), 4.45
-KEYS_B, PRESS_B, MOVE_B, DROP_B = ((5.6, 7.05), (7.45, 8.2)), 5.85, (5.95, 6.8), 8.05
-FLOATED = KEYS_A[1][0] + .06  # the keys are held again, and the window floats
-PROMOTED = KEYS_B[1][0] + .06  # the keys are held again, and the overlays return
-RESTART = 9.9  # the picture is covered from here, and returns to its opening arrangement (see write_scene)
+# Each drag: the keys held to grab, the mouse down, the move, the keys released and then tapped (the tap
+# switches the drag as they come up), then the drop.
+KEYS_A, PRESS_A, MOVE_A, MOVE_A2, DROP_A = ((1.35, 2.8), (3.2, 3.2 + TAP)), 1.6, (1.7, 2.55), (3.95, 4.5), 4.65
+KEYS_B, PRESS_B, MOVE_B, DROP_B = ((5.9, 7.35), (7.75, 7.75 + TAP)), 6.15, (6.25, 7.1), 8.45
+FLOATED = KEYS_A[1][1] + .06  # the tap ends, and the window floats
+PROMOTED = KEYS_B[1][1] + .06  # the tap ends, and the overlays return
+RESTART = 10.2  # the picture is covered from here, and returns to its opening arrangement (see write_scene)
 OPENING = RESTART + RESTART_COVER / 2  # when it does, unseen
 REST = (LEFT[0] + 250, LEFT[1] + 320)  # pointer rest point
 

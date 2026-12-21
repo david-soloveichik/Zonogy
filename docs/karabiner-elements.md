@@ -47,9 +47,9 @@ The rules send Zonogy's default shortcuts. If you change one of these in Zonogy'
 }
 ```
 
-**Hold.** Holding `Caps Lock` holds `Control` and `Cmd` (the "Hyper" in the rule's description), so every `Control-Cmd` shortcut becomes `Caps Lock` plus one key. I don't normally use `Caps Lock` for anything else. It works especially well for the gestures that keep `Control-Cmd` down: zone navigation (hold `Caps Lock`, press arrows or jump keys, and release to commit), `Control-Cmd`-click to choose the destination, and holding `Control-Cmd` during a drag.
+**Hold.** Holding `Caps Lock` holds `Control` and `Cmd` (the "Hyper" in the rule's description), so every `Control-Cmd` shortcut becomes `Caps Lock` plus one key. I don't normally use `Caps Lock` for anything else. It works especially well for the gestures that keep `Control-Cmd` down: zone navigation (hold `Caps Lock`, press arrows or jump keys, and release to commit) and `Control-Cmd`-click to choose the destination.
 
-**Tap.** Pressing and releasing `Caps Lock` by itself sends `Control-Cmd-\`, which makes the focused window's zone the destination (a second tap moves the destination on, as if that zone had just been filled). For example, to replace the focused window, tap `Caps Lock`, press `F4`, and pick the replacement in the Launcher; it takes over the zone, and the old window is minimized. Typed out, `Control-Cmd-\` takes two hands, since `\` is at the far right of the keyboard.
+**Tap.** Pressing and releasing `Caps Lock` by itself sends `Control-Cmd-\`, which makes the focused window's zone the destination (a second tap moves the destination on, as if that zone had just been filled). For example, to replace the focused window, tap `Caps Lock`, press `F4`, and pick the replacement in the Launcher; it takes over the zone, and the old window is minimized. Typed out, `Control-Cmd-\` takes two hands, since `\` is at the far right of the keyboard. During a window drag, a tap switches the drag mode between tiling and floating instead: Zonogy sees the tap of `Control-Cmd` that comes first, and the shortcut does nothing mid-drag.
 
 The 200 ms `basic.to_if_alone_timeout_milliseconds` is how quickly you have to release `Caps Lock` for it to count as a tap rather than a hold.
 

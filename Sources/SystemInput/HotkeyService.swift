@@ -64,7 +64,7 @@ final class HotkeyService {
 
         /// Actions whose held chord reads as one press, its key-autorepeat re-triggers suppressed:
         /// the hold-follow-up actions, whose hold performs their second action instead, and the
-        /// target toggle, whose repeats would just flip the target (or a window drag) back and forth.
+        /// target toggle, whose repeats would just flip the target back and forth.
         var ignoresAutorepeat: Bool {
             supportsHoldFollowUp || self == .toggleTargetZoneWithFocusedWindow
         }

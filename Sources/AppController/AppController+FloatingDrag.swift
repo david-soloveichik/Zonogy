@@ -60,7 +60,7 @@ extension AppController: FloatingDragHandlerHost {
         }
         clearManagedWindowZone(managed)
         // `clearManagedWindowZone` drops ActiveFit suppression. Restore it so
-        // releasing the gesture modifiers mid-drag cannot trigger a reveal/rest move
+        // switching the drag back to tiling mode cannot trigger a reveal/rest move
         // while we are still dragging the window.
         activeFitSuspendForDrag(windowId: windowId)
 
@@ -77,12 +77,18 @@ extension AppController: FloatingDragHandlerHost {
         // floating occupant into it (promotion exception). The conversion itself leaves the
         // target untouched — targeting resolves when the drag ends (the move rule runs at the
         // drop, and a cancelled conversion must leave the target as it was).
+        let wasDragging = windowController.currentDraggingWindowId == windowId
         syncWindowsToZones(recentlyPlacedInFloatingZone: windowId, explicitlyVacatedZone: originZoneKey)
+        // The sync can end the gesture (finding the window minimized, say), leaving no drag to go on.
+        // (A conversion at the drop comes after the gesture ended, and goes on to the drop.)
+        guard !wasDragging || windowController.currentDraggingWindowId == windowId else {
+            return true
+        }
 
-        // Store the conversion context BEFORE starting the handler: the first updateDrag can
-        // observe that Control-Command was already released and synchronously revert, which
-        // must find (and consume) this context — storing it afterwards would leave the window
-        // stuck floating with a stale context and no active drag.
+        // Store the conversion context BEFORE starting the handler: an updateDrag that finds the
+        // drag switched back reverts synchronously, which must find (and consume) this
+        // context — storing it afterwards would leave the window stuck floating with a stale
+        // context and no active drag.
         tiledToFloatingDragContexts[windowId] = TiledToFloatingDragContext(
             originZoneKey: originZoneKey,
             originScreenId: originScreenId,
@@ -94,7 +100,7 @@ extension AppController: FloatingDragHandlerHost {
         floatingDragHandler.beginDrag(
             windowId: windowId,
             originScreenId: destinationScreenId,
-            requiresGestureModifiers: true
+            convertedFromTiled: true
         )
         floatingDragHandler.updateDrag(frame: frame)
 
@@ -146,7 +152,7 @@ extension AppController: FloatingDragHandlerHost {
             windowId: windowId,
             context: context,
             managed: managed,
-            reason: "control-command-release"
+            reason: "drag-mode-switched-back"
         )
 
         dragDropCoordinator.beginDragSession(
@@ -168,7 +174,7 @@ extension AppController: FloatingDragHandlerHost {
             managed,
             on: screenId,
             placement: .currentFrame,
-            reason: "control-command-release"
+            reason: "drag-mode-switched-back"
         )
         floatingDragHandler.beginDrag(windowId: windowId, originScreenId: screenId)
         floatingDragHandler.updateDrag(frame: frame)

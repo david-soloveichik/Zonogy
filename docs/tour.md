@@ -76,13 +76,13 @@ Hold `⌃⌘` and click a zone to make it the destination, even if a window is i
 
 ### Dragging with the modifier keys
 
-<img src="images/tour/modifier-drag.svg" alt="Dragging with the modifier keys in Zonogy. While the modifier keys are held, a window can be dragged by any part, as if by its title bar. Releasing them and holding them again mid-drag floats a tiled window, and its zone is left empty. A floating window dragged the same way can be dropped onto a full zone, whose window is minimized." width="580" />
+<img src="images/tour/modifier-drag.svg" alt="Dragging with the modifier keys in Zonogy. While the modifier keys are held, a window can be dragged by any part, as if by its title bar. Releasing them and tapping them mid-drag floats a tiled window, and its zone is left empty. A floating window dragged the same way can be dropped onto a full zone, whose window is minimized." width="580" />
 
 Hold `⌃⌘` and drag any part of a window to move it, as if by its title bar.
 
-While dragging, release `⌃⌘` and hold it again to switch between tiling and floating.
+While dragging, each tap of `⌃⌘` switches between tiling and floating.
 
-> **Try it:** Hold `⌃⌘` and drag a window by its middle, then release `⌃⌘` and hold it again.
+> **Try it:** Hold `⌃⌘` and drag a window by its middle, then release `⌃⌘` and tap it.
 
 ## Keyboard
 

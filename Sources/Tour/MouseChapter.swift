@@ -19,8 +19,8 @@ extension TourPage {
             ]),
             TourPage(title: "Dragging with the modifier keys", scene: "modifier-drag", blocks: [
                 .paragraph("Hold \(gestureKeys) and drag any part of a window to move it, as if by its title bar."),
-                .paragraph("While dragging, release \(gestureKeys) and hold it again to switch between tiling and floating."),
-                .tryIt("Hold \(gestureKeys) and drag a window by its middle, then release \(gestureKeys) and hold it again."),
+                .paragraph("While dragging, each tap of \(gestureKeys) switches between tiling and floating."),
+                .tryIt("Hold \(gestureKeys) and drag a window by its middle, then release \(gestureKeys) and tap it."),
             ]),
         ]
     }

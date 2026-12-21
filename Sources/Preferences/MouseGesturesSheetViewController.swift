@@ -36,19 +36,19 @@ final class MouseGesturesSheetViewController: ModifierCombinationSheetViewContro
                     trigger: .gesture("drag a window"),
                     detail: "Move it by any part, as if by its title bar"),
             ], columns: 1),
-            // Held from the start of a drag, the keys only grab the window; pressed during one,
-            // they change what it does.
-            .heading("Pressing them while dragging:"),
+            // Held from the start of a drag, the keys only grab the window; tapped during a
+            // window's drag, or held during a drag from another app, they change what it does.
+            .heading("While dragging:"),
             .steps([
                 Walkthrough.Step(
                     trigger: .gesture("a tiled window"),
-                    detail: "Move it into the floating zone"),
+                    detail: "Tap them to move it into the floating zone"),
                 Walkthrough.Step(
                     trigger: .gesture("a floating window"),
-                    detail: "Drop it into an occupied zone, replacing that window"),
+                    detail: "Tap them to drop it into an occupied zone, replacing that window"),
                 Walkthrough.Step(
                     trigger: .gesture("from another app"),
-                    detail: "Route the drop into a zone"),
+                    detail: "Hold them to route the drop into a zone"),
             ], columns: 1),
         ])
     }

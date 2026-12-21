@@ -103,7 +103,7 @@ protocol DragDropCoordinatorDelegate: AnyObject {
         from origin: TargetedZoneManager.TargetedDestination?,
         on screenId: CGDirectDisplayID
     )
-    var areGestureModifiersHeld: Bool { get }
+    var isDragModeSwitched: Bool { get }
     func resumeFloatingDrag(windowId: Int, frame: CGRect, originScreenId: CGDirectDisplayID?)
     func promoteTiledDragToFloating(
         windowId: Int,
@@ -521,7 +521,7 @@ class DragDropCoordinator {
         // Floating drag resumption only applies to real (non-cursor-driven) floating-origin drags.
         if let windowId, session.originatedFromFloating, !session.isCursorDriven,
            let delegate = delegate,
-           !delegate.areGestureModifiersHeld {
+           !delegate.isDragModeSwitched {
             dragOverlayManager.tearDown()
             dragSession = nil
             cursorPointOverrideAX = nil
@@ -560,7 +560,7 @@ class DragDropCoordinator {
         // Tiled-to-floating promotion only applies to real (non-cursor-driven) tiled drags.
         if let windowId, !session.originatedFromFloating, !session.isCursorDriven,
            let delegate,
-           delegate.areGestureModifiersHeld {
+           delegate.isDragModeSwitched {
             // Clear drag session BEFORE promotion so any follow-up sync runs without stale drag state.
             let preferredFloatingScreenId = floatingScreenId
                 ?? session.hoveredFloatingScreenId
@@ -624,7 +624,7 @@ class DragDropCoordinator {
         }
 
         let hoveredZoneIsEmpty = isZoneEmpty(hoveredZoneKey)
-        let gestureModifiersHeld = delegate?.areGestureModifiersHeld ?? false
+        let gestureModifiersHeld = delegate?.isDragModeSwitched ?? false
         return CursorDrivenZoneDropPolicy.effectiveTilingZoneHover(
             hoveredZoneKey: hoveredZoneKey,
             hoveredZoneIsEmpty: hoveredZoneIsEmpty,

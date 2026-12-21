@@ -2,7 +2,7 @@ import CoreGraphics
 
 /// Handles drag behavior for windows in the floating zone.
 protocol FloatingDragHandlerHost: AnyObject {
-    var areGestureModifiersHeld: Bool { get }
+    var isDragModeSwitched: Bool { get }
     func currentCursorAccessibilityPoint() -> CGPoint?
     func resolveAddZoneDropTarget(cursorPoint: CGPoint?) -> AddZonePillKey?
     func updateAddZoneIndicatorHighlight(pill: AddZonePillKey?)
@@ -31,7 +31,9 @@ final class FloatingDragHandler {
     private struct State {
         let windowId: Int
         let originScreenId: CGDirectDisplayID?
-        let requiresGestureModifiers: Bool
+        /// A tiled window's drag switched to floating mode: it returns to the tiled drag once switched
+        /// back, and drops into no empty zone.
+        let convertedFromTiled: Bool
         var hoveredAddZonePill: AddZonePillKey?
         var hoveredFloatingScreenId: CGDirectDisplayID?
         var hoveredEmptyZoneKey: ZoneKey?
@@ -49,12 +51,12 @@ final class FloatingDragHandler {
     func beginDrag(
         windowId: Int,
         originScreenId: CGDirectDisplayID?,
-        requiresGestureModifiers: Bool = false
+        convertedFromTiled: Bool = false
     ) {
         state = State(
             windowId: windowId,
             originScreenId: originScreenId,
-            requiresGestureModifiers: requiresGestureModifiers,
+            convertedFromTiled: convertedFromTiled,
             hoveredAddZonePill: nil,
             hoveredFloatingScreenId: nil,
             lastCursorPoint: nil
@@ -66,14 +68,14 @@ final class FloatingDragHandler {
             return
         }
 
-        if current.requiresGestureModifiers {
-            if !host.areGestureModifiersHeld {
+        if current.convertedFromTiled {
+            if !host.isDragModeSwitched {
                 tearDownOverlaysIfNeeded(&current)
                 state = nil
                 host.revertFloatingDragToTiled(windowId: current.windowId, frame: frame)
                 return
             }
-        } else if host.areGestureModifiersHeld {
+        } else if host.isDragModeSwitched {
             tearDownOverlaysIfNeeded(&current)
             host.promoteFloatingDragToZone(windowId: current.windowId, frame: frame, originScreenId: current.originScreenId)
             state = nil
@@ -108,7 +110,7 @@ final class FloatingDragHandler {
         let floatingTarget = host.resolveFloatingDropTarget(cursorPoint: cursorPoint)
 
         // Auto-promote to zone overlay when cursor is over an empty tiling zone
-        if !current.requiresGestureModifiers {
+        if !current.convertedFromTiled {
             let emptyZone = EdgePillDragPolicy.effectiveZoneHover(
                 hoveredZoneKey: host.resolveEmptyTilingZoneUnderCursor(cursorPoint: cursorPoint),
                 hoveredAddZonePill: addZoneTarget,
@@ -150,7 +152,7 @@ final class FloatingDragHandler {
         switch EdgePillDragPolicy.dropDecision(
             hoveredAddZonePill: current.hoveredAddZonePill,
             hoveredFloatingScreenId: current.hoveredFloatingScreenId,
-            hoveredZoneKey: host.areGestureModifiersHeld ? nil : current.hoveredEmptyZoneKey
+            hoveredZoneKey: host.isDragModeSwitched ? nil : current.hoveredEmptyZoneKey
         ) {
         case .addZone(let pill):
             host.finalizeFloatingDrop(

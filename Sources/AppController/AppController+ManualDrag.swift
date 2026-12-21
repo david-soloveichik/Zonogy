@@ -18,14 +18,8 @@ extension AppController {
 
         if isWindowInFloatingZone(windowId) {
             let floatingScreenId = managed.screenDisplayId ?? detectScreenId(for: managed)
-            if areGestureModifiersHeld {
-                // As when Control-Command is pressed mid-drag: the window leaves its floating zone
-                // for the zone drag, and returns to it if the drag is cancelled.
-                promoteFloatingDragToZone(windowId: windowId, frame: frame, originScreenId: floatingScreenId)
-            } else {
-                floatingDragHandler.beginDrag(windowId: windowId, originScreenId: floatingScreenId)
-                Logger.debug("Floating floating zone drag began for window \(windowId)")
-            }
+            floatingDragHandler.beginDrag(windowId: windowId, originScreenId: floatingScreenId)
+            Logger.debug("Floating floating zone drag began for window \(windowId)")
             return
         }
 
@@ -97,8 +91,8 @@ extension AppController {
         let wasDragging = dragDropCoordinator.currentDragWindowId == windowId
         let result = dragDropCoordinator.endDragSession(windowId: windowId, finalFrame: finalFrame)
 
-        // Re-check after zone-drag teardown: releasing the gesture modifiers on the same
-        // mouse-up can resume a floating drag inside `endDragSession`.
+        // Re-check after zone-drag teardown: a tap that switched the drag back to floating mode
+        // just before the mouse-up can resume a floating drag inside `endDragSession`.
         if finishFloatingDragIfActive(windowId: windowId, finalFrame: finalFrame) {
             return
         }
@@ -120,8 +114,8 @@ extension AppController {
            managed.zoneIndex == nil,
            !result.didResolveDrop {
             if result.originatedFromFloating {
-                // Floating-originated drag cancelled (e.g., dropped over empty zone with
-                // the gesture modifiers held). Re-establish as a normal floating drop so
+                // Floating-originated drag cancelled (e.g., dropped over an empty zone in tiling
+                // mode). Re-establish as a normal floating drop so
                 // cross-screen swaps work correctly instead of minimizing occupants.
                 if !isWindowInFloatingZone(windowId) {
                     // Mid-drag promotion cleared the floating zone; reassign to origin first.

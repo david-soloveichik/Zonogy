@@ -171,9 +171,8 @@ extension AppController {
             clearManagedWindowZone(managed)
             Logger.debug("Clear/reset zones: dragged window \(windowId) left its zone and stays in hand")
         }
-        // A tiled drag turned floating by the gesture modifiers restores its origin zone and the
-        // floating occupant it displaced when they are released: none of that returns to the
-        // cleared display.
+        // A tiled window's drag switched to floating mode restores its origin zone and the floating
+        // occupant it displaced when switched back: none of that returns to the cleared display.
         if var context = tiledToFloatingDragContexts[windowId] {
             if context.originZoneKey?.screenId == screenId {
                 context.originZoneKey = nil

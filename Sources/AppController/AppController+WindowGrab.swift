@@ -17,7 +17,6 @@ extension AppController {
               frame.width > 0, frame.height > 0 else {
             return false
         }
-        // Before the drag begins, which reads the gesture modifiers at once.
         windowGrab = WindowGrabDrag(windowId: windowId, element: managed.backing.element, frame: frame, grabbedAt: location)
         windowController.beginGrabDrag(for: managed, frame: frame)
         // Fronted as pressing its title bar would.
@@ -46,8 +45,7 @@ extension AppController {
 
     func mouseGestureInterceptorDidSwallowRelease(_ interceptor: MouseGestureInterceptor) {
         // No event monitor sees the swallowed release, so whatever waits for it (a drag, actions
-        // due at the release) is told here. The grab ends after the drop, which reads the gesture
-        // modifiers too.
+        // due at the release) is told here. The grab ends after the drop.
         windowController.handleMouseUp()
         endWindowGrab()
     }
@@ -61,8 +59,9 @@ extension AppController {
         windowGrab.stopMoving()
     }
 
+    /// The window stays where the grab left it.
     internal func endWindowGrab() {
-        windowGrab?.end()
+        windowGrab?.release(at: nil)
         windowGrab = nil
     }
 }

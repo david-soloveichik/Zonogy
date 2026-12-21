@@ -7,17 +7,15 @@
 /// position waits, so a slow application lags the pointer instead of falling ever further behind.
 ///
 /// While the grab lasts, Zonogy sees what it would see in a title-bar drag: the left button counts
-/// as held although its press never reached the session (see `MouseButtons`), and the gesture
-/// modifiers held to grab the window do not count as held until they are released. The grab
-/// starts as a plain drag, and pressing the modifiers again switches its mode as in any drag.
+/// as held although its press never reached the session (see `MouseButtons`). The gesture modifiers
+/// held to grab the window only grab it: the grab starts as a plain drag, and once they are
+/// released, each tap switches its mode as in any drag (see `DragModeSwitch`).
 
 import AppKit
 import ApplicationServices
 
 final class WindowGrabDrag {
     let windowId: Int
-    /// Whether the gesture modifiers held at the grab are still held, never released since.
-    private(set) var holdsGrabModifiers: Bool
 
     private static let writeQueue = DispatchQueue(label: "com.dsemeas.zonogy.window-grab", qos: .userInteractive)
 
@@ -29,7 +27,6 @@ final class WindowGrabDrag {
     private var movesWindow = true
     private var isWriting = false
     private var pendingOrigin: CGPoint?
-    private var modifierMonitors: [Any] = []
 
     /// Grabs the window at `point`, while its frame is `frame` (both in accessibility coordinates).
     init(windowId: Int, element: AXUIElement, frame: CGRect, grabbedAt point: CGPoint) {
@@ -37,15 +34,7 @@ final class WindowGrabDrag {
         self.element = element
         grabOffset = CGVector(dx: point.x - frame.minX, dy: point.y - frame.minY)
         windowSize = frame.size
-        holdsGrabModifiers = Self.areGestureModifiersHeld(NSEvent.modifierFlags)
-        if holdsGrabModifiers {
-            watchForModifierRelease()
-        }
         MouseButtons.isLeftButtonHeldByGrab = true
-    }
-
-    deinit {
-        stopWatchingModifiers()
     }
 
     /// Moves the window to keep the point grabbed under `point`.
@@ -84,8 +73,7 @@ final class WindowGrabDrag {
 
     /// The grab lets go of the button. Released at `point`, the window comes to rest under it before
     /// this returns, after the write in flight, so the drop reads where the window ends up; with
-    /// its release unseen (nil), the window stays where it is. Either way, the modifiers held at the
-    /// grab still don't count until they are released, so the drop doesn't switch modes.
+    /// its release unseen (nil), the window stays where it is.
     func release(at point: CGPoint?) {
         if movesWindow, let point {
             let element = element
@@ -96,13 +84,6 @@ final class WindowGrabDrag {
         }
         stopMoving()
         MouseButtons.isLeftButtonHeldByGrab = false
-    }
-
-    /// Ends the grab: the window stays where it is, and the gesture modifiers count again.
-    func end() {
-        release(at: nil)
-        stopWatchingModifiers()
-        holdsGrabModifiers = false
     }
 
     private func origin(under point: CGPoint) -> CGPoint {
@@ -133,34 +114,5 @@ final class WindowGrabDrag {
         AXEnhancedUserInterface.whileOff(for: element) {
             AXCall.setAttribute(element, kAXPositionAttribute as CFString, value)
         }
-    }
-
-    // MARK: - Gesture modifiers
-
-    private static func areGestureModifiersHeld(_ flags: NSEvent.ModifierFlags) -> Bool {
-        flags.contains(ModifierCombinationPreferences.mouseGestures.modifiers.nsEventFlags)
-    }
-
-    /// Watches for the release of the modifiers held at the grab, whichever application is active.
-    private func watchForModifierRelease() {
-        let noteModifiers: (NSEvent) -> Void = { [weak self] event in
-            guard let self, !Self.areGestureModifiersHeld(event.modifierFlags) else {
-                return
-            }
-            self.holdsGrabModifiers = false
-            self.stopWatchingModifiers()
-        }
-        modifierMonitors = [
-            NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, handler: noteModifiers),
-            NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
-                noteModifiers(event)
-                return event
-            },
-        ].compactMap { $0 }
-    }
-
-    private func stopWatchingModifiers() {
-        modifierMonitors.forEach(NSEvent.removeMonitor)
-        modifierMonitors = []
     }
 }

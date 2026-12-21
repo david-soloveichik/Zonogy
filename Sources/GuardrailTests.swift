@@ -15,6 +15,7 @@ enum GuardrailTests {
         NativeTabReplacementPolicyTests.run,
         WindowPlacementManagerNoOpPlacementTests.run,
         ManualDragGatePolicyTests.run,
+        GestureModifierTapsTests.run,
         CoordinateConversionTests.run,
         FrameRetryPolicyTests.run,
         FrameRestoreWatchTests.run,

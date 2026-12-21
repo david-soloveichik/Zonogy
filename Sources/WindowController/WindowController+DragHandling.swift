@@ -20,6 +20,9 @@ extension WindowController {
         currentDraggingWindowId = managed.windowId
         dragCandidate = nil
         updateMouseUpGlobalMonitorInstallation()
+        dragModeSwitch = DragModeSwitch { [weak self] in
+            self?.dragModeDidSwitch()
+        }
         let targetDescription = delegate?.debugTargetedZoneDescription() ?? "unknown"
         Logger.debug(
             "User began dragging window \(managed.windowId) (trigger: \(trigger.rawValue), cursorTargetedZone: \(targetDescription))"
@@ -98,7 +101,7 @@ extension WindowController {
         }
         if matchedCurrent {
             currentDraggingWindowId = nil
-            shortcutPromotesDrag = nil
+            dragModeSwitch = nil
         }
         manualDragBlockedUntilMouseUp = true
         updateMouseUpGlobalMonitorInstallation()
@@ -135,28 +138,21 @@ extension WindowController {
         }
     }
 
-    /// Pressed during a drag, the Toggle Destination w/ Focused Window shortcut promotes the drag, or
-    /// returns it to normal, as holding or releasing the gesture modifiers would. From then until the
-    /// drop, only the shortcut switches the drag (see `AppController.areGestureModifiersHeld`), so
-    /// releasing the modifiers held to press it doesn't undo it. Returns false when no drag is in
-    /// progress.
-    internal func toggleDragPromotion() -> Bool {
-        guard let windowId = currentDraggingWindowId else {
-            return false
+    /// A tap of the gesture modifiers switched the drag mode: as on the pointer's next move, the drag
+    /// takes it up.
+    private func dragModeDidSwitch() {
+        guard let windowId = currentDraggingWindowId, let dragModeSwitch else {
+            return
         }
-        let promotes = !(shortcutPromotesDrag ?? false)
-        shortcutPromotesDrag = promotes
-        Logger.debug("Drag of window \(windowId) \(promotes ? "promoted" : "returned to normal") by shortcut")
-        // As the pointer's next move would, the drag takes up its new mode.
+        Logger.debug("Drag of window \(windowId) \(dragModeSwitch.isSwitched ? "switched to its other mode" : "switched back") by a tap")
         handleMouseDragged()
-        return true
     }
 
     internal func handleMouseUp() {
         defer {
-            // After the gesture's own bookkeeping below: the drop still sees the drag's promotion,
-            // and the actions see its outcome.
-            shortcutPromotesDrag = nil
+            // After the gesture's own bookkeeping below: the drop still sees the drag's mode, and
+            // the actions see its outcome.
+            dragModeSwitch = nil
             let actions = LeftMouseUpPurpose.allCases.compactMap { leftMouseUpActions[$0] }
             leftMouseUpActions.removeAll()
             actions.forEach { $0() }

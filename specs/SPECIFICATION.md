@@ -229,7 +229,6 @@ README and Preferences present a simpler user mental model: an implicitly target
 
   It also works while the Launcher or CmdTab chooser is open — the chooser stays open and re-anchors to the new target. Inside a chooser the retarget is tentative: cancelling the chooser restores the target it started with (and in CmdTab, choosing an already-open window does too).
 
-  During a window drag, it switches the drag mode instead (see **Dragging Windows Between Zones**).
 - Targeting a zone from the keyboard is part of **Zone Navigation** below: releasing the gesture over an empty zone targets it, and the Show Launcher key targets any selected zone.
 
 **Moving the focused window to the target:** Control-Cmd-Return (Move Focused Window to Target Zone) moves the currently focused managed window into the targeted zone (swap if occupied).
@@ -275,7 +274,7 @@ Defer this minimization while a mouse gesture is in progress: clicking a tiled w
 
 #### Promotion to tiling zone
 
-When a tiling zone on a display becomes empty and that display has a floating-zone occupant, promote the floating window into the emptied zone **only if the floating window’s current frame overlaps the emptied zone’s frame**. Exception: If the tiling zone became empty because the user explicitly moved that zone’s window into the floating zone (e.g., by dragging it into the floating zone, by Control-Command drag promotion, or by placing it into the floating zone via the Launcher), do not promote the floating-zone occupant in response to that same emptying event.
+When a tiling zone on a display becomes empty and that display has a floating-zone occupant, promote the floating window into the emptied zone **only if the floating window’s current frame overlaps the emptied zone’s frame**. Exception: If the tiling zone became empty because the user explicitly moved that zone’s window into the floating zone (e.g., by dragging it into the floating zone, by switching its drag to floating mode, or by placing it into the floating zone via the Launcher), do not promote the floating-zone occupant in response to that same emptying event.
 
 When a new tiling zone is created on a display, promote the floating-zone occupant into that zone if its current frame overlaps the new zone's frame (ignoring tiny overlaps). If there is no overlap, the floating-zone occupant stays as is. (When a new zone is created as part of a drag/drop onto the add-zone indicator, do not auto-promote the floating occupant since the dragged window is taking that new zone.)
 
@@ -323,9 +322,9 @@ Per-app exception: applications may opt into `doNotResizeWidth`. For those windo
 
 ### Dragging Windows Between Zones
 
-Dragging behavior differs between tiled windows and floating-zone (floating) windows.
+Dragging behavior differs between tiled windows and floating-zone (floating) windows: a tiled window's drag starts in tiling mode, and a floating window's in floating mode. In either case, each tap of Control-Command during the drag (pressed and released with no other key) switches the drag mode from tiling to floating and vice versa, as described below. (Note: Control-Command pressed for a shortcut, such as clearing zones mid-drag, doesn't switch the drag mode.)
 
-**Dragging by any part:** Some windows offer little surface to drag them by, so holding Control-Command and dragging from any point of a managed window drags it as if by its title bar. The initial hold only grabs the window. To switch modes, release Control-Command and hold it again while continuing to drag. A tiled window moves into the floating zone, or a floating window can be dropped onto an occupied tiling zone. Releasing the keys again resumes the original drag mode.
+**Dragging by any part:** Some windows offer little surface to drag them by, so holding Control-Command and dragging from any point of a managed window drags it as if by its title bar. That hold only grabs the window: once Control-Command is released, each tap switches the drag mode as in any drag.
 
 **Tiled window drags:** When the user drags a managed window that is currently assigned to a tiling zone, Zonogy suspends reflows until mouse-up, shows non-interactive overlays for every tiling zone, and highlights the zone under the mouse cursor. The drop target is whichever zone (tiling or floating) currently contains the cursor; if no zone contains it, no zone is highlighted. Dropping onto an empty zone moves the window there; dropping onto an occupied zone swaps the two windows (across displays if needed). If the system cannot determine a drop target—either because the cursor is outside every zone or because the prospective target disappears mid-gesture—we cancel the drop and push the dragged window back through the normal placement pipeline.
 
@@ -333,13 +332,11 @@ If the source app destroys the dragged window mid-gesture (e.g., Chrome tab merg
 
 If a tiled window is dropped onto a floating zone indicator, treat it as a drop into that display's floating zone. During the drag, the floating window gets an overlay like a tiling zone's, which highlights together with the floating zone indicator when the mouse is over either.
 
-**Floating-zone window drags:** Default drags merely reposition the floating window (no zone overlays), except when the cursor is over an empty tiling zone (placeholder): in that case, the drag automatically behaves as a promoted drag — showing zone overlays and highlighting the empty zone as a drop target. Dropping onto the empty zone places the window there. Moving the cursor away from the empty zone (or over an occupied zone) reverts to normal repositioning.
+**Floating-zone window drags:** In floating mode, the drag merely repositions the floating window (no zone overlays), except when the cursor is over an empty tiling zone (placeholder): in that case, the drag shows zone overlays and highlights the empty zone as a drop target. Dropping onto the empty zone places the window there. Moving the cursor away from the empty zone (or over an occupied zone) reverts to normal repositioning.
 
-Holding Control-Command promotes the drag into the full zone overlay + drop pipeline for occupied zones, but the behavior is inverted for empty zones: Control-Command over an empty zone merely repositions the floating window (no drop). In this mode, dropping onto an occupied tiling zone uses the usual replace pipeline, except that if the drop displaces an occupied window, the displaced window is minimized (it does not swap back into the floating zone). You can start a normal floating drag and then hold Control-Command to enter this mode; releasing Control-Command returns to normal floating dragging.
+In tiling mode, a floating window's drag uses the full zone overlay + drop pipeline for occupied zones, but the behavior is inverted for empty zones: there it merely repositions the floating window (no drop), so a floating window can be kept floating over an empty zone. Dropping onto an occupied tiling zone uses the usual replace pipeline, except that if the drop displaces an occupied window, the displaced window is minimized (it does not swap back into the floating zone).
 
-Holding Control-Command during a tiled drag promotes it into a floating-zone drag (the window is moved into the floating zone immediately, taking its remembered floating-zone size if it has one, at most 80% of the display's visible width and height). Releasing Control-Command cancels the conversion and resumes the tiled drag. Targeting resolves only when the drag ends (see **Targeting**), so a cancelled conversion leaves the target untouched.
-
-During a window drag, Control-Cmd-[backslash] (Toggle Target Zone with Focused Window) toggles the drag mode in the same way as holding/releasing Control-Command.
+In floating mode, a tiled window's drag moves it into the floating zone immediately (taking its remembered floating-zone size if it has one, at most 80% of the display's visible width and height), and the drop leaves it floating, even over an empty zone. Switching back to tiling mode cancels the conversion and resumes the tiled drag. Targeting resolves only when the drag ends (see **Targeting**), so a cancelled conversion leaves the target untouched.
 
 If a window is dragged and dropped over an add-zone indicator ("new zone" pill), we immediately add the zone on that indicator's side and place the dragged window into it (works for both tiled and floating-zone drags). During tab tear-out flows (e.g., Chrome creating a fresh window mid-drag), keep the original zone's occupant intact until the new window lands in the newly created zone.
 
