@@ -6,9 +6,9 @@ One loop: three windows fill the display's three zones. With the modifier keys h
 lights up), the top-right window is grabbed by its middle, not its title bar, and dragged as if by it: every zone
 gets an overlay, and the one under the pointer lights up. Mid-drag the keys are released, then tapped: the
 window floats, shrinking around the point grabbed to its floating size, and its zone is left empty, with a
-placeholder, which becomes the destination on the drop. Then the floating window is grabbed the same way and
-dragged over the bottom-right window, and releasing and tapping the keys brings back the overlays: on the
-drop it takes that zone, whose window is minimized. Finally the whole picture fades out and back in on the
+placeholder, which becomes the destination on the drop. The pointer moves away, then returns to drag the
+floating window over the bottom-right window. Releasing and tapping the keys brings back the overlays.
+The drop replaces the bottom-right window and minimizes it. Finally the whole picture fades out and back in on the
 opening arrangement, so the loop restarts where it began.
 
 Usage: python3 scripts/tour-modifier-drag-animation.py Resources/Tour/modifier-drag.svg
@@ -40,6 +40,7 @@ GRAB = center(TOP)  # the top-right window's middle, where it is grabbed
 FLOAT_W, FLOAT_H = 290, 180  # the size it floats at
 TURN = (330, 250)  # over the left window: where the first drag floats it
 LANDED = (250, 330)  # where it floats after that drag, its center, still over the left window
+ASIDE = (310, 160)  # above the floating window, clear of its top edge
 OVER = (660, 360)  # over the bottom-right window, where the second drag drops it; never over the emptied zone
 FLOAT = (TURN[0] - FLOAT_W / 2, TURN[1] - FLOAT_H / 2, FLOAT_W, FLOAT_H)  # the floating window, as it floats
 SHRINK = FLOAT_W / TOP[2]  # from a zone's width to the floating width
@@ -68,6 +69,9 @@ def build(path):
     pointer.move(*MOVE_A, TURN)
     pointer.move(*MOVE_A2, LANDED)
     pointer.release(DROP_A)
+    # Let the press ring fade, then move away so the two drags read as separate gestures.
+    pointer.move(DROP_A + .15, 5.2, ASIDE)
+    pointer.move(5.7, PRESS_B - .1, LANDED)
     pointer.press(PRESS_B)
     pointer.move(*MOVE_B, OVER)
     pointer.release(DROP_B)

@@ -12,7 +12,7 @@ Zonogy shows this tour the first time you open the app. You can change the defau
 
 <img src="images/tour/zones.svg" alt="Zones in Zonogy. Two windows sit side by side. When you minimize the window on the right, the Launcher opens in the empty zone. The window you choose fills that zone. The window on the left stays put." width="580" />
 
-Zonogy divides each display into zones, one window per zone. When you minimize or close a window, the Launcher opens in the empty zone.
+Zonogy divides each display into zones, each either empty or holding a window. When you minimize or close a window, the Launcher opens in the newly empty zone.
 
 > **Try it:** Drag this tour aside, then click the yellow minimize button on a tiled window. In the Launcher, click › next to the app's name and pick the window you minimized.
 
@@ -36,11 +36,9 @@ Click × on an empty zone to remove it.
 
 <img src="images/tour/finding.svg" alt="Finding windows in Zonogy. CmdTab lists windows, most recent first. The window you choose fills the empty destination zone. You can also hover over a Dock icon and choose one of the app&#x27;s windows." width="580" />
 
-Zonogy uses Control-Command (`⌃⌘`) for many shortcuts and mouse gestures (configurable).
-
-- **Launcher (`⌃⌘Space`):** type to find any app or window.
+- **Launcher (`⌃⌘Space`):** search for any app or window.
 - **CmdTab (`⌘⇥`):** switch between windows of all apps, most recent first.
-- **Dock:** click for the main or last-used window. Hover to choose.
+- **Dock:** click for the main or last-used window. Hover to list all windows of an app.
 
 Click Zonogy's menu bar icon and choose Help > Zonogy Tour… to reopen this tour.
 
@@ -60,7 +58,7 @@ To resize two zones, hover between them and drag the bar that appears. If you re
 
 ### Dragging from the Dock
 
-<img src="images/tour/dock-drag.svg" alt="Dragging from the Dock in Zonogy. Drag a Dock icon to the empty zone on the right. The app&#x27;s window fills that zone. Hover over another Dock icon and drag a minimized window from the menu to the zone on the left. Zonogy restores that window and minimizes the one it replaces." width="580" />
+<img src="images/tour/dock-drag.svg" alt="Dragging from the Dock in Zonogy. Drag an app&#x27;s Dock icon onto a zone to open its main or last-used window there. To choose a specific window, hover over the Dock icon and drag the window&#x27;s name from the list. If the zone is occupied, Zonogy minimizes the previous window. Drop a Dock icon on a New Zone Bar to open the app&#x27;s window in a new zone below the existing one." width="580" />
 
 Drag an app's Dock icon onto a zone to open its main or last-used window there.
 
@@ -74,6 +72,8 @@ Hold `Shift` for the usual Dock actions (e.g., to rearrange Dock icons).
 
 <img src="images/tour/replace.svg" alt="Choosing a destination zone in Zonogy. All the zones are occupied. Hold the modifier keys and click a window to make its zone the destination. An email reply opens there and Zonogy minimizes the previous window. If you choose Mail&#x27;s own zone, the next reply replaces the main Mail window." width="580" />
 
+Zonogy uses Control-Command (`⌃⌘`) for many shortcuts and mouse gestures (configurable).
+
 Hold `⌃⌘` and click any zone to make it the destination. If the zone already has a window, Zonogy minimizes it when the next one opens there.
 
 Drop a file on an empty zone or a New Zone Bar to open it there.
@@ -86,7 +86,7 @@ Click the Floating Zone Bar at the bottom of the display to make the next window
 
 Hold `⌃⌘` and drag anywhere inside a window to move it.
 
-Tap `⌃⌘` during a drag to switch between tiling and floating.
+While still dragging, release and tap `⌃⌘` again to switch between tiling and floating.
 
 > **Try it:** Hold `⌃⌘` and drag a window by its center. Keep dragging as you release `⌃⌘` and then tap `⌃⌘`.
 

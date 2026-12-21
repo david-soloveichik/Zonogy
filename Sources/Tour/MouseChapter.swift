@@ -18,13 +18,14 @@ extension TourPage {
                 .paragraph("Hold \(keys("Shift")) for the usual Dock actions (e.g., to rearrange Dock icons)."),
             ]),
             TourPage(title: "Choosing a destination zone", scene: "replace", blocks: [
+                .paragraph("Zonogy uses Control-Command (\(keys("⌃⌘"))) for many shortcuts and mouse gestures (configurable)."),
                 .paragraph("Hold \(gestureKeys) and click any zone to make it the destination. If the zone already has a window, Zonogy minimizes it when the next one opens there."),
                 .paragraph("Drop a file on an empty zone or a New Zone Bar to open it there."),
                 .paragraph("Click the Floating Zone Bar at the bottom of the display to make the next window float above the tiles. You can also drop windows and other items on the bar."),
             ]),
             TourPage(title: "Dragging with modifier keys", scene: "modifier-drag", blocks: [
                 .paragraph("Hold \(gestureKeys) and drag anywhere inside a window to move it."),
-                .paragraph("Tap \(gestureKeys) during a drag to switch between tiling and floating."),
+                .paragraph("While still dragging, release and tap \(gestureKeys) again to switch between tiling and floating."),
                 .tryIt("Hold \(gestureKeys) and drag a window by its center. Keep dragging as you release \(gestureKeys) and then tap \(gestureKeys)."),
             ]),
         ]

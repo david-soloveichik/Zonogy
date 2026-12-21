@@ -47,7 +47,7 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 
 ## What limits the wording
 
-- **Window height.** The tallest page sets the window height for the whole tour. With the default shortcuts, Shortcuts for the selected zone is tallest at 583 points. Finding windows and Stepping between zones are within two points of that height. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page.
+- **Window height.** The tallest page sets the window height for the whole tour. With the default shortcuts, Choosing a destination zone and Shortcuts for the selected zone are the tallest pages at 583 points. Stepping between zones is two points shorter. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page.
 - **Captions** sit on one line under the picture. The longest is 66 characters. Much longer captions may not fit.
 - **Labels** are placed by hand around the picture. Keep them about as short as they are.
 - **Shared text.** Four things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
@@ -83,7 +83,7 @@ Scene captions (`zones`):
 - Caption: Minimize a window and its zone stays in place
 - Caption: Pick any window in the Launcher to fill the zone
 
-Zonogy divides each display into zones, one window per zone. When you minimize or close a window, the Launcher opens in the empty zone.
+Zonogy divides each display into zones, each either empty or holding a window. When you minimize or close a window, the Launcher opens in the newly empty zone.
 
 > Try it: Drag this tour aside, then click the yellow minimize button on a tiled window. In the Launcher, click › next to the app's name and pick the window you minimized.
 
@@ -117,11 +117,9 @@ Scene captions (`finding`):
 - Caption: CmdTab switches between windows, most recent first
 - Caption: Hover over a Dock icon to choose one of the app's windows
 
-Zonogy uses Control-Command (`⌃⌘`) for many shortcuts and mouse gestures (configurable).
-
-- **Launcher ({launcher}):** type to find any app or window.
+- **Launcher ({launcher}):** search for any app or window.
 - **CmdTab ({cmdtab}):** switch between windows of all apps, most recent first.
-- **Dock:** click for the main or last-used window. Hover to choose.
+- **Dock:** click for the main or last-used window. Hover to list all windows of an app.
 
 Click Zonogy's menu bar icon and choose Help > Zonogy Tour… to reopen this tour.
 
@@ -147,9 +145,11 @@ To resize two zones, hover between them and drag the bar that appears. If you re
 ### 2. Dragging from the Dock
 
 Scene captions (`dock-drag`):
-- Caption: Drag a Dock icon to the empty zone
-- Caption: Hover over another Dock icon to see its windows
-- Caption: Drag a window from the menu to replace the one on the left
+- Label: New Zone Bar
+- Caption: Drag a Dock icon to open the app's main or last-used window
+- Caption: Hover over a Dock icon to see the window list
+- Caption: Drag the window you want from the list onto a zone
+- Caption: Drop the icon or the window's name on a New Zone Bar
 
 Drag an app's Dock icon onto a zone to open its main or last-used window there.
 
@@ -167,6 +167,8 @@ Scene captions (`replace`):
 - Caption: The reply opens there, and Zonogy minimizes the previous window
 - Caption: A reply can also take the place of the main Mail window
 
+Zonogy uses Control-Command (`⌃⌘`) for many shortcuts and mouse gestures (configurable).
+
 Hold {gesture keys} and click any zone to make it the destination. If the zone already has a window, Zonogy minimizes it when the next one opens there.
 
 Drop a file on an empty zone or a New Zone Bar to open it there.
@@ -183,7 +185,7 @@ Scene captions (`modifier-drag`):
 
 Hold {gesture keys} and drag anywhere inside a window to move it.
 
-Tap {gesture keys} during a drag to switch between tiling and floating.
+While still dragging, release and tap {gesture keys} again to switch between tiling and floating.
 
 > Try it: Hold {gesture keys} and drag a window by its center. Keep dragging as you release {gesture keys} and then tap {gesture keys}.
 
@@ -351,7 +353,7 @@ Welcome shows the Accessibility banner, WinShot shows the Screen Recording banne
 - `layout`: Changing the layout in Zonogy. Click a New Zone Bar on either side of the display to add a zone on that side. The Launcher opens in the empty zone. Click the zone's close button to remove it.
 - `finding`: Finding windows in Zonogy. CmdTab lists windows, most recent first. The window you choose fills the empty destination zone. You can also hover over a Dock icon and choose one of the app's windows.
 - `moving`: Moving and resizing in Zonogy. Drag one tiled window onto another to swap them. Drag the bar between zones to resize them. A window too wide for its zone extends past the edge of the display. It slides into view when you click it.
-- `dock-drag`: Dragging from the Dock in Zonogy. Drag a Dock icon to the empty zone on the right. The app's window fills that zone. Hover over another Dock icon and drag a minimized window from the menu to the zone on the left. Zonogy restores that window and minimizes the one it replaces.
+- `dock-drag`: Dragging from the Dock in Zonogy. Drag an app's Dock icon onto a zone to open its main or last-used window there. To choose a specific window, hover over the Dock icon and drag the window's name from the list. If the zone is occupied, Zonogy minimizes the previous window. Drop a Dock icon on a New Zone Bar to open the app's window in a new zone below the existing one.
 - `replace`: Choosing a destination zone in Zonogy. All the zones are occupied. Hold the modifier keys and click a window to make its zone the destination. An email reply opens there and Zonogy minimizes the previous window. If you choose Mail's own zone, the next reply replaces the main Mail window.
 - `modifier-drag`: Dragging with modifier keys in Zonogy. Hold the modifier keys and drag a tiled window from the middle. Keep dragging as you release the keys and tap them again. The window floats, leaving its zone empty. Repeat with the floating window to drop it onto an occupied zone. Zonogy minimizes the window it replaces.
 - `keyboard-zones`: Adding and removing zones with the keyboard in Zonogy. The Launcher opens in a new zone. Choose a window, then minimize it. The Launcher reopens in the same zone. Press the minimize shortcut again to remove the zone.
