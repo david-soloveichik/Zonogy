@@ -451,7 +451,7 @@ extension WindowController {
         }
 
         Logger.debug("AX main window changed for pid \(targetPid)")
-        let element = focusTargetElement(for: reportedElement)
+        let element = focusTarget(for: reportedElement).window
 
         let appElement = accessibilityWatcher.applicationElement(for: targetPid)
         var focusedWindowId: Int?
@@ -494,7 +494,7 @@ extension WindowController {
         let status = AXUIElementGetPid(reportedElement, &pid)
         if status == .success, pid != getpid() {
             Logger.debug("Focus changed in app pid \(pid), validating windows")
-            let element = focusTargetElement(for: reportedElement)
+            let element = focusTarget(for: reportedElement).window
             var focusedWindowId: Int?
             let appElement = accessibilityWatcher.applicationElement(for: pid)
             var needsCaptureRetry = false

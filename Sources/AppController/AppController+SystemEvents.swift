@@ -311,11 +311,11 @@ extension AppController {
 
     /// The focused-window check (see "Window Capture" in SPECIFICATION-IMPLEMENTATION.md): classifies
     /// the frontmost application's focused window and acts on the result. A confirmed-unmanaged
-    /// window's screen goes into `unmanagedFocusedWindowScreenId`, which hides resize bars there
-    /// (`refreshResizeHandles()` runs when it changes); an implicit floating target follows a placed
-    /// or unmanaged window's display; the focused window repairs stale full-screen pause state; and
-    /// an untracked window that passes every management rule gets its application captured. An
-    /// unresolved result is retried.
+    /// window's screen, or a focused sheet's, goes into `unmanagedFocusedWindowScreenId`, which
+    /// hides resize bars there (`refreshResizeHandles()` runs when it changes); an implicit floating
+    /// target follows a placed or unmanaged window's display; the focused window repairs stale
+    /// full-screen pause state; and an untracked window that passes every management rule gets its
+    /// application captured. An unresolved result is retried.
     internal func runFocusedWindowCheck() {
         let previousScreenId = unmanagedFocusedWindowScreenId
         let resolution = classifyFocusedWindow()
@@ -325,9 +325,10 @@ extension AppController {
         var frontmost: (pid: pid_t, screenId: CGDirectDisplayID)?
 
         switch resolution {
-        case .managed(let window, let pid, let focusedElement):
+        case .managed(let window, let pid, let focusedElement, let sheetFocused):
             cancelFocusedWindowCheckRetry()
-            if let focusedScreenId = window.screenDisplayId ?? detectScreenId(for: window) {
+            let focusedScreenId = window.screenDisplayId ?? detectScreenId(for: window)
+            if let focusedScreenId {
                 frontmost = (pid, focusedScreenId)
                 repairFullScreenPauseStateFromFocusedWindowIfNeeded(
                     focusedWindow: focusedElement,
@@ -336,7 +337,9 @@ extension AppController {
                     reason: "managed-focus"
                 )
             }
-            newScreenId = nil
+            // A sheet is itself a window Zonogy does not manage, and it can stick out past its
+            // window over the resize bars, so its focus hides them like any unmanaged focus.
+            newScreenId = sheetFocused ? focusedScreenId : nil
         case .managedUnknown:
             cancelFocusedWindowCheckRetry()
             newScreenId = nil

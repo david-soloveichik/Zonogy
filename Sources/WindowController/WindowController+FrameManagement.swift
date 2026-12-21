@@ -660,17 +660,37 @@ extension WindowController {
     /// Frames (screen coordinates) of the sheets attached to the window, including sheets
     /// nested on other sheets. A sheet travels with its window but can extend past the window's
     /// own frame (e.g. a save dialog wider than a narrow zone window), so ActiveFit measures
-    /// these to reveal the window and sheet together.
+    /// these to reveal the window and sheet together. Some applications (Firefox) leave an open
+    /// sheet out of the window's children, though the sheet's parent is the window, so the
+    /// application's focused sheets count as well when they belong to the window.
     ///
     /// Returns nil when the Accessibility API cannot answer reliably (transient read failures).
     /// Callers must not treat nil as "no sheets" — doing so could exit reveal mode and snap an
-    /// open sheet off screen.
+    /// open sheet off screen. Sheets already measured still count when the focused-sheet lookup
+    /// fails partway.
     internal func attachedSheetFrames(for managed: ManagedWindow, on screen: ScreenDescriptor) -> [CGRect]? {
-        collectSheetFrames(under: managed.backing.element, on: screen, depth: 0)
+        guard var frames = collectSheetFrames(under: managed.backing.element, on: screen, depth: 0) else {
+            return nil
+        }
+        let focused = focusedWindowElement(pid: managed.backing.pid)
+        if focused.element == nil, focused.status != .success, focused.status != .noValue {
+            return frames.isEmpty ? nil : frames
+        }
+        guard let window = focused.element, !focused.sheets.isEmpty,
+              managedWindow(matching: window)?.windowId == managed.windowId else {
+            return frames
+        }
+        for sheet in focused.sheets {
+            guard let frame = ManagedWindow.frame(of: sheet) else {
+                return frames.isEmpty ? nil : frames
+            }
+            frames.append(screen.accessibilityToScreen(frame))
+        }
+        return frames
     }
 
-    /// Depth bound matching `sheetParentWindowElement`'s parent-hop bound, so any sheet whose
-    /// focus resolves to the window is also measured.
+    /// Depth bound matching `sheetAncestry(of:)`'s parent-hop bound, so any sheet whose focus
+    /// resolves to the window is also measured.
     private static let sheetCollectionMaxDepth = 4
 
     private func collectSheetFrames(under element: AXUIElement, on screen: ScreenDescriptor, depth: Int) -> [CGRect]? {

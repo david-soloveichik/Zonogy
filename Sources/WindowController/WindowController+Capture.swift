@@ -107,15 +107,16 @@ extension WindowController {
     }
 
     /// While a sheet (e.g. a save dialog) is open, the Accessibility API reports the sheet — not
-    /// its window — as the application's focused window. This resolves a sheet element to the
-    /// containing window element by walking up the parent chain (nested sheets included), so
-    /// focus-driven behavior applies to the window underneath. Returns nil when the element is
-    /// not a sheet or no window ancestor is found.
-    internal func sheetParentWindowElement(for element: AXUIElement) -> AXUIElement? {
+    /// its window — as the application's focused window. This walks up a sheet element's parent
+    /// chain (nested sheets included) to the window it belongs to, so focus-driven behavior
+    /// applies to the window underneath. Returns that window and the sheets passed on the way,
+    /// starting with `element`; nil when the element is not a sheet or no window ancestor is found.
+    internal func sheetAncestry(of element: AXUIElement) -> (window: AXUIElement, sheets: [AXUIElement])? {
         guard accessibilityRole(of: element) == kAXSheetRole as String else {
             return nil
         }
         var current = element
+        var sheets = [element]
         for _ in 0..<4 {
             var parentObject: CFTypeRef?
             guard AXCall.copyAttribute(current, kAXParentAttribute as CFString, &parentObject) == .success,
@@ -127,20 +128,22 @@ extension WindowController {
             let role = accessibilityRole(of: parent)
             if role == kAXWindowRole as String {
                 Logger.debug("AX focused element is a sheet; resolved its containing window")
-                return parent
+                return (parent, sheets)
             }
             guard role == kAXSheetRole as String else {
                 return nil
             }
+            sheets.append(parent)
             current = parent
         }
         return nil
     }
 
     /// The application's focused window, with an open sheet resolved to the window it belongs to
-    /// (see `focusTargetElement`). Nil, with the request's status, when it cannot be read or is not
-    /// a window element.
-    internal func focusedWindowElement(pid: pid_t) -> (element: AXUIElement?, status: AXError) {
+    /// (see `focusTarget(for:)`); `sheets` holds that sheet and any it is nested on, and is empty
+    /// when no sheet has focus. Nil element, with the request's status, when it cannot be read or
+    /// is not a window element.
+    internal func focusedWindowElement(pid: pid_t) -> (element: AXUIElement?, sheets: [AXUIElement], status: AXError) {
         var windowObject: CFTypeRef?
         let status = AXCall.copyAttribute(
             accessibilityWatcher.applicationElement(for: pid),
@@ -150,23 +153,25 @@ extension WindowController {
         guard status == .success,
               let windowObject,
               CFGetTypeID(windowObject) == AXUIElementGetTypeID() else {
-            return (nil, status)
+            return (nil, [], status)
         }
-        return (focusTargetElement(for: unsafeBitCast(windowObject, to: AXUIElement.self)), status)
+        let target = focusTarget(for: unsafeBitCast(windowObject, to: AXUIElement.self))
+        return (target.window, target.sheets, status)
     }
 
     /// Resolves an element reported as a "focused window" to the element focus semantics should
-    /// apply to: a sheet resolves to its containing window; everything else resolves to itself.
+    /// apply to: a sheet resolves to its containing window (with the sheets passed on the way);
+    /// everything else resolves to itself, with no sheets.
     /// The fast path requires CFEqual identity with a tracked window's backing element (never
     /// true for a sheet). A dictionary hit alone is not enough — `managedWindow(matching:)`
     /// caches alias keys after `(pid, CGWindowID)` fallback, and apps are not guaranteed to
     /// report a distinct `CGWindowID` for a sheet, so an alias must not skip the sheet check.
-    internal func focusTargetElement(for element: AXUIElement) -> AXUIElement {
+    internal func focusTarget(for element: AXUIElement) -> (window: AXUIElement, sheets: [AXUIElement]) {
         if let managed = externalWindowsByElement[AccessibilityElementKey(element: element)],
            CFEqual(managed.backing.element, element) {
-            return element
+            return (element, [])
         }
-        return sheetParentWindowElement(for: element) ?? element
+        return sheetAncestry(of: element) ?? (element, [])
     }
 
     /// Capture all top-level windows for the specified application.

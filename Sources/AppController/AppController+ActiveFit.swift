@@ -209,13 +209,28 @@ extension AppController {
             return
         }
 
+        // An attached sheet (e.g. a save dialog) travels with the window but can extend past
+        // its frame, so its overhang counts toward the overflow check and the reveal shift.
+        // When measurement is transiently unavailable it must not read as "no sheets": for a
+        // window already in reveal mode that would exit reveal and snap its sheet off screen,
+        // so keep the current reveal state instead.
+        let measuredSheetFrames = windowController.attachedSheetFrames(for: managed, on: descriptor)
+        if measuredSheetFrames == nil, activeFitStates[managed.windowId] != nil {
+            Logger.debug("ActiveFit: keeping reveal state for window \(managed.windowId); sheet measurement unavailable")
+            return
+        }
+
         // First move window to rest mode position (zone-anchored) to get accurate dimensions.
         // This prevents acting on stale dimensions (e.g., when a window just moved from another screen).
         // Skip this priming move after a frame-retry settle callback to avoid starting a new retry
-        // loop, and for a manually resized (detached) window, whose custom size is the candidate.
+        // loop, for a manually resized (detached) window, whose custom size is the candidate, and
+        // while a sheet is attached: the window may already have been shifted to fit the sheet on
+        // screen, and moving it back into its zone before the reveal would make it jump.
         if activeFitStates[managed.windowId] == nil {
             if manualResizeDetachedWindowIds.contains(managed.windowId) {
                 Logger.debug("ActiveFit: evaluating detached window \(managed.windowId) at its manual size without rest-mode priming move")
+            } else if measuredSheetFrames?.isEmpty == false {
+                Logger.debug("ActiveFit: evaluating window \(managed.windowId) with an attached sheet without rest-mode priming move")
             } else if shouldPrimeWithRestMove {
                 windowController.moveWindow(managed, to: candidateFrame, on: descriptor)
             } else {
@@ -227,16 +242,6 @@ extension AppController {
         let screenBounds = descriptor.visibleScreenBounds
         let candidateSize = frameResolution.usesRememberedSize ? effectiveCandidateFrame.size : actualFrame.size
 
-        // An attached sheet (e.g. a save dialog) travels with the window but can extend past
-        // its frame, so its overhang counts toward the overflow check and the reveal shift.
-        // When measurement is transiently unavailable it must not read as "no sheets": for a
-        // window already in reveal mode that would exit reveal and snap its sheet off screen,
-        // so keep the current reveal state instead.
-        let measuredSheetFrames = windowController.attachedSheetFrames(for: managed, on: descriptor)
-        if measuredSheetFrames == nil, activeFitStates[managed.windowId] != nil {
-            Logger.debug("ActiveFit: keeping reveal state for window \(managed.windowId); sheet measurement unavailable")
-            return
-        }
         let sheetOverhang = ActiveFitPolicy.attachmentOverhang(
             windowFrame: actualFrame,
             attachedFrames: measuredSheetFrames ?? []

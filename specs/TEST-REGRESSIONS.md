@@ -25,6 +25,9 @@ Keep entries short. When applicable, prefer phrasing them generally rather than 
 - Bug report: If a managed tiled window is manually resized larger, zone resize bars can remain drawn over the active window.
   - Think about: Refresh resize-handle descriptors on non-programmatic resize notifications, and keep overlap clipping/hiding rules in one pure policy helper that covers all tiling zones.
 
+- Bug report: Zone resize bars showed over a Firefox dialog (a sheet). ActiveFit also moved Firefox's window back after it had been shifted to fit its sheet on screen, leaving the sheet partly off screen.
+  - Think about: A focused sheet counts as its window for focus-driven behavior, but it is still a window Zonogy does not manage, and it can extend past its window. Some apps (Firefox) don't list a sheet among the window's AX children. macOS shifts a window to fit its sheet, so moving the window back to its zone while the sheet is open shows as a jump, however brief.
+
 - Bug report: After zone resizing, the Codex window can "jump" toward an older zone position a moment later.
   - Think about: Delayed AX frame retries can outlive newer retargeted moves; cancel/invalidate stale retry chains on retarget and guard retry work items so replaced chains cannot execute.
 

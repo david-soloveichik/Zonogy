@@ -160,8 +160,8 @@ class AppController: NSObject,
     internal let floatingDragOverlayManager = DragOverlayManager()
     /// Tracks screens where the single-zone placeholder has been temporarily hidden (UnderCovers mode).
     internal var underCoversScreens: Set<CGDirectDisplayID> = []
-    /// Screen ID where an unmanaged window currently has focus, or nil if the active window is managed.
-    /// Used to hide zone resize bars on that screen.
+    /// Screen ID where an unmanaged window (or a managed window's sheet) currently has focus, or nil
+    /// if the active window is managed. Used to hide zone resize bars on that screen.
     internal var unmanagedFocusedWindowScreenId: CGDirectDisplayID?
     /// Retry state for the focused-window check while its result is unresolved.
     /// A focus is only treated as unmanaged once confirmed; transient AX failures retry first.

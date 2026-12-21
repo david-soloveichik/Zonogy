@@ -47,8 +47,9 @@ extension AppController {
     }
 
     /// The focused-window check's verdict on the frontmost application's focused window.
+    /// `sheetFocused` says that focus is on a sheet of the managed window.
     internal enum FocusedWindowClassification {
-        case managed(window: ManagedWindow, pid: pid_t, focusedElement: AXUIElement)
+        case managed(window: ManagedWindow, pid: pid_t, focusedElement: AXUIElement, sheetFocused: Bool)
         case managedUnknown
         case unmanaged(screenId: CGDirectDisplayID, pid: pid_t, focusedElement: AXUIElement, reason: String)
         case unresolved(pid: pid_t, focusedElement: AXUIElement?, reason: String)
@@ -81,7 +82,7 @@ extension AppController {
 
         let tracked = windowController.managedWindow(matching: focusedWindow)
         if let tracked, tracked.zoneIndex != nil || isWindowInFloatingZone(tracked.windowId) {
-            return .managed(window: tracked, pid: pid, focusedElement: focusedWindow)
+            return .managed(window: tracked, pid: pid, focusedElement: focusedWindow, sheetFocused: !focused.sheets.isEmpty)
         }
 
         // An app currently rejected by app-level capture policy (ignored bundle, non-regular

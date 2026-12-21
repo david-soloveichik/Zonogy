@@ -144,11 +144,20 @@ extension AppController {
             return false
         }
 
+        // A window with an attached sheet may have been shifted to fit the sheet on screen, and
+        // moving it back into its zone would make it jump before ActiveFit, which runs next,
+        // places it. So while a sheet is attached, only the remembered size is restored.
+        var frame = resolution.frame
+        if windowController.attachedSheetFrames(for: managed, on: descriptor)?.isEmpty == false,
+           let currentFrame = windowController.accessibilityFrameForWindow(element: managed.backing.element, on: descriptor) {
+            frame.origin = currentFrame.origin
+        }
+
         Logger.debug(
             "StickyResize: restoring remembered size for window \(managed.windowId) " +
             "to zone \(zone.index) on \(screenContextStore.logDescription(for: screenId)) (reason: \(reason))"
         )
-        windowController.moveWindow(managed, to: resolution.frame, on: descriptor)
+        windowController.moveWindow(managed, to: frame, on: descriptor)
         manualResizeDetachedWindowIds.insert(managed.windowId)
         return true
     }
