@@ -1,5 +1,4 @@
-/// The tour's Mouse chapter: moving windows and resizing zones by dragging, making any zone the destination with
-/// the modifier keys, and dragging with the modifier keys: by any part of a window, and between tiling and floating.
+/// The Mouse chapter covers moving windows, resizing zones, dragging from the Dock and choosing a destination.
 import AppKit
 
 extension TourPage {
@@ -8,19 +7,25 @@ extension TourPage {
 
         return [
             TourPage(title: "Moving and resizing", scene: "moving", blocks: [
-                .paragraph("Drag a window onto another zone to move it there. A window already there swaps places."),
-                .paragraph("To resize zones, hover between two zones and drag the bar that appears. Resizing a window by its own edge lasts only until you switch windows."),
-                .paragraph("A window too big for its zone slides fully into view while you use it."),
-                .tryIt("Drag a window onto another zone."),
+                .paragraph("Drag a tiled window to another zone. If that zone is occupied, the windows swap places."),
+                .paragraph("Drag a floating window onto a New Zone Bar to give it its own zone."),
+                .paragraph("To resize two zones, hover between them and drag the bar that appears. If you resize a window by its edge, it snaps back when you switch windows."),
             ]),
-            TourPage(title: "Any zone as the destination", scene: "replace", blocks: [
-                .paragraph("Hold \(gestureKeys) and click a zone to make it the destination, even if a window is in it. The next window replaces that window, which is minimized."),
-                .tryIt("Hold \(gestureKeys) and click a window, then open a new window, such as an email reply."),
+            TourPage(title: "Dragging from the Dock", scene: "dock-drag", blocks: [
+                .paragraph("Drag an app's Dock icon onto a zone to open its main or last-used window there."),
+                .paragraph("To choose a specific window, hover over the Dock icon and drag the window's name from the menu."),
+                .paragraph("Drop the Dock icon or the window's name on a New Zone Bar to open the window in a new zone."),
+                .paragraph("Hold \(keys("Shift")) for the usual Dock actions (e.g., to rearrange Dock icons)."),
             ]),
-            TourPage(title: "Dragging with the modifier keys", scene: "modifier-drag", blocks: [
-                .paragraph("Hold \(gestureKeys) and drag any part of a window to move it, as if by its title bar."),
-                .paragraph("While dragging, each tap of \(gestureKeys) switches between tiling and floating."),
-                .tryIt("Hold \(gestureKeys) and drag a window by its middle, then release \(gestureKeys) and tap it."),
+            TourPage(title: "Choosing a destination zone", scene: "replace", blocks: [
+                .paragraph("Hold \(gestureKeys) and click any zone to make it the destination. If the zone already has a window, Zonogy minimizes it when the next one opens there."),
+                .paragraph("Drop a file on an empty zone or a New Zone Bar to open it there."),
+                .paragraph("Click the Floating Zone Bar at the bottom of the display to make the next window float above the tiles. You can also drop windows and other items on the bar."),
+            ]),
+            TourPage(title: "Dragging with modifier keys", scene: "modifier-drag", blocks: [
+                .paragraph("Hold \(gestureKeys) and drag anywhere inside a window to move it."),
+                .paragraph("Tap \(gestureKeys) during a drag to switch between tiling and floating."),
+                .tryIt("Hold \(gestureKeys) and drag a window by its center. Keep dragging as you release \(gestureKeys) and then tap \(gestureKeys)."),
             ]),
         ]
     }

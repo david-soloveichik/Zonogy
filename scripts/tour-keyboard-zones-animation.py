@@ -20,14 +20,14 @@ from tour_common import (CONTENT_OPACITY, LEFT, RIGHT, TAP, arriving, arriving_w
 DUR = 10.2  # loop length, seconds, before PAUSES lengthens its still stretches
 T_STILL = 2.2  # frame shown where CSS animations don't run: the new zone, empty, with the Launcher open in it
 TITLE = (
-    "Adding and removing zones with the keyboard in Zonogy. A shortcut adds a zone, which opens empty, with the "
-    "Launcher in it. Minimizing a window leaves its zone in place, empty, with the Launcher open; minimizing again "
-    "removes the zone."
+    "Adding and removing zones with the keyboard in Zonogy. The Launcher opens in a new zone. Choose a "
+    "window, then minimize it. The Launcher reopens in the same zone. Press the minimize shortcut again to "
+    "remove the zone."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
-    ("Add a zone: it opens empty, with the Launcher in it", .3, 3.7),
-    ("Minimize a window: its zone stays, with the Launcher open", 4.0, 6.8),
-    ("Minimize again to remove the zone", 7.1, 9.7),
+    ("The Launcher opens in the new zone", .3, 3.7),
+    ("Minimize a window and the Launcher reopens in its zone", 4.0, 6.8),
+    ("Press the minimize shortcut again to remove the zone", 7.1, 9.7),
 )
 KEYS = (("{add zone}", 80, "kadd"), ("{minimize}", 80, "kmin"))
 

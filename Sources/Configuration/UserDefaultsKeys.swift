@@ -28,7 +28,7 @@ enum UserDefaultsKeys {
 
     // MARK: - Tour
     static let tourShown = "Zonogy.tour.shown"
-    static let tourReopensAtPermissions = "Zonogy.tour.reopensAtPermissions"
+    static let tourPermissionChapter = "Zonogy.tour.permissionChapter"
 
     // MARK: - Experimental
     // The Dock patch's keys keep their names from when it was called Instant Minimize, so existing settings

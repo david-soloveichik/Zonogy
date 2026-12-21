@@ -71,6 +71,7 @@ enum GuardrailTests {
         StickyResizePreferencesStoreTests.run,
         SecondsPreferenceTests.run,
         DebugPreferencesStoreTests.run,
+        TourProgressStoreTests.run,
         DockPatchControllerTests.run,
         TilingLayerLedgerTests.run,
         TimeTravelLogCaptureTests.run,

@@ -1,5 +1,4 @@
-/// The tour's WinShot chapter: what a snapshot is, how snapshots are saved, and the chooser that switches between
-/// them.
+/// The tour's WinShot chapter covers snapshots, optional permission for thumbnails, saving and switching.
 import AppKit
 
 extension TourPage {
@@ -16,33 +15,23 @@ extension TourPage {
 
         return [
             TourPage(title: "WinShot snapshots", scene: "winshot-switching", blocks: [
-                .paragraph("A snapshot records which windows are in which zones on a display. Switching to it brings the whole arrangement back: the zones, and the windows in them."),
-                .paragraph("The same window can be part of several snapshots."),
+                .paragraph("A snapshot lets you restore a display's zones and the windows in them."),
+                .paragraph("Closing a window removes every snapshot that includes it."),
                 .toggle(
                     title: "Enable WinShot",
                     isOn: { WinShotPreferencesStore.loadEnabled() },
                     set: { AppController.shared.setWinShotEnabledFromSettings($0) }),
-            ] + (CGPreflightScreenCaptureAccess() ? [] : [
-                // WinShot works without it, but its thumbnails show gray blocks.
-                .status("Thumbnails need Screen Recording permission (see Preferences > General)",
-                        symbol: "exclamationmark.triangle.fill", color: .systemOrange),
-            ])),
-            TourPage(title: "Saving snapshots", blocks: [
-                .paragraph("Save the arrangement on the active display with \(save), or with Save Snapshot in the Zonogy menu."),
-                .paragraph("Zonogy can also save automatically (Preferences > Snapshots):"),
-                .points([
-                    Point(lead: "Before Clear/Reset Zones or restoring a snapshot:", text: "saves the previous arrangement."),
-                    Point(lead: "After every change:", text: "saves the new arrangement."),
-                ]),
-                .tryIt("With WinShot on, press \(save) to save this arrangement."),
+                .paragraph("Screen Recording is optional. WinShot uses it only for snapshot thumbnails."),
+                .permission(.screenRecording),
             ]),
-            TourPage(title: "Switching snapshots", scene: "winshot-display", blocks: [
-                .paragraph("\(openChooser) to open the chooser on the active display, and tap again to step through its snapshots, most recent first. Release to restore the selected snapshot."),
+            TourPage(title: "Saving and restoring snapshots", scene: "winshot-display", blocks: [
+                .paragraph("Press \(save) to save the arrangement on the active display, or choose Save Snapshot from the Zonogy menu. You can set up automatic saves in Preferences > Snapshots."),
+                .paragraph("\(openChooser) to see the snapshots, most recent first. Tap again to step through them. Release the keys to restore the selected snapshot."),
                 .points([
-                    Point(lead: "Click a thumbnail", text: "to restore it, or its × to delete it."),
-                    Point(lead: "Drag a thumbnail to another display", text: "to open the arrangement there."),
+                    Point(lead: "Click a thumbnail", text: "to restore the snapshot. Click × to delete it."),
+                    Point(lead: "Drag a thumbnail to another display", text: "to restore the snapshot there."),
                 ]),
-                .tryIt("Save two arrangements, then \(chooser.map { "hold \($0.hold), tap \($0.tap) twice" } ?? "open the chooser"), and release."),
+                .tryIt("With WinShot on, press \(save). Swap two tiled windows on the same display and press \(save) again. Press \(shortcutKeys(.showWinShotChooser)) to switch back."),
             ]),
         ]
     }

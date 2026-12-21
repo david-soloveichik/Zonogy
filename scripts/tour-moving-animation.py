@@ -21,14 +21,14 @@ from tour_common import (BAR_X, CONTENT_OPACITY, LEFT, RESTART_COVER, RIGHT, Poi
 DUR = 11.0  # loop length, seconds, before PAUSES lengthens its still stretches
 T_STILL = 3.3  # frame shown where CSS animations don't run: the two windows, swapped
 TITLE = (
-    "Moving and resizing in Zonogy. Dragging a window onto another zone moves it there, and the window in that "
-    "zone takes its place. Dragging the bar between two zones resizes them, and their windows follow. A window "
-    "that can't shrink to its zone runs off the display's edge, and slides fully into view while it is in use."
+    "Moving and resizing in Zonogy. Drag one tiled window onto another to swap them. Drag the bar between "
+    "zones to resize them. A window too wide for its zone extends past the edge of the display. It slides into view "
+    "when you click it."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
-    ("Drag a window onto another zone: the two windows swap", .8, 3.6),
+    ("Drag one window onto another to swap them", .8, 3.6),
     ("Drag the bar between zones to resize them", 3.9, 6.1),
-    ("A window too big for its zone slides into view while you use it", 6.4, 9.6),
+    ("A window too wide for its zone slides into view when you click it", 6.4, 9.6),
 )
 
 TOP, BOTTOM = top_half(RIGHT), bottom_half(RIGHT)
@@ -56,11 +56,6 @@ def right_window(z, app, move_cls, fit_cls=None):
         return f'<g class="{fit_cls}">{inner((body, band, window_content(z, app, CONTENT_OPACITY), lights, outline))}</g>'
     return (f'<g class="rzR">{inner((body, band, window_content(z, app, CONTENT_OPACITY), outline))}</g>\n'
             f'<g class="rzL">{inner((lights,))}</g>')
-
-
-def crossing(pointer, y):
-    """When the dragged pointer passes the height y on its way down."""
-    return next(t / 500 for t in range(int(PICKED_UP * 500), int(CARRIED * 500) + 1) if pointer.at(t / 500)[1] >= y)
 
 
 def build(path):
@@ -91,9 +86,9 @@ def build(path):
 
     # Drag feedback: a faint overlay on every zone, and a brighter one on the zone under the pointer.
     shown(tl, "ov", PICKED_UP - .05, DROPPED + .05, .15, .2)
-    left_top, entered_bottom = crossing(pointer, TOP[1] + TOP[3]), crossing(pointer, BOTTOM[1])
-    shown(tl, "hot1", PICKED_UP - .05, left_top, .08, .08)
-    shown(tl, "hot2", entered_bottom, DROPPED + .05, .08, .2)
+    drag = (PICKED_UP, CARRIED)
+    shown(tl, "hot1", PICKED_UP - .05, pointer.crossing(drag, TOP, leaving=True), .08, .08)
+    shown(tl, "hot2", pointer.crossing(drag, BOTTOM), DROPPED + .05, .08, .2)
     tl.track("hot0", [(0, opacity(0))])
 
     # The resize: the bar shows on hover and follows the drag. The left window stretches from its left edge, and

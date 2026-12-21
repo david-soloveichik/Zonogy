@@ -1,5 +1,5 @@
 /// Plays one of the tour's scenes: an animated SVG from Resources/Tour, drawn by scripts/tour-*.py, with its
-/// keycaps showing the current shortcuts (see TourKeycaps). It shows the tour's still pictures the same way.
+/// keycaps showing the current shortcuts (see TourKeycaps).
 /// A scene animates with CSS keyframes, which takes a web view to play. It is only a picture: scripting is off,
 /// and the view takes no clicks or scrolling.
 /// One web view plays every scene, passed from page to page until the tour closes: a new web view first starts
@@ -56,16 +56,6 @@ final class TourSceneView: NSView, WKNavigationDelegate {
             return 1.5
         }
         return numbers[2] / numbers[3]
-    }
-
-    /// The places that scene `scene` marks for arrows to point at (see TourCalloutsView), as fractions of its width
-    /// and height from its top left corner: the `data-marks` its file opens with, such as "0.12,0.5 0.12,0.9".
-    static func marks(of scene: String) -> [CGPoint] {
-        let pairs = attribute("data-marks", ofSceneAt: path(of: scene))?.split(separator: " ") ?? []
-        return pairs.compactMap { pair in
-            let numbers = pair.split(separator: ",").compactMap { Double($0) }
-            return numbers.count == 2 ? CGPoint(x: numbers[0], y: numbers[1]) : nil
-        }
     }
 
     /// The value of attribute `name` in the tag a scene's file opens with.

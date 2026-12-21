@@ -23,6 +23,11 @@ enum TourChapter: String, CaseIterable {
         neighbor(1)
     }
 
+    /// Name the next chapter before the user leaves this one.
+    var lastPageButtonTitle: String {
+        next.map { "Continue to \($0.title) →" } ?? "Done"
+    }
+
     /// The chapter before this one, which Back opens at its last page from this one's first page.
     var previous: TourChapter? {
         neighbor(-1)
@@ -34,8 +39,7 @@ enum TourChapter: String, CaseIterable {
         return chapters.indices.contains(index) ? chapters[index] : nil
     }
 
-    /// The chapter's pages. Their text names shortcuts by their current bindings, and some parts show only
-    /// while a permission or setting is missing, so they are written anew each time a page opens.
+    /// The chapter's pages name shortcuts by their current bindings, so they are written anew each time a page opens.
     func pages() -> [TourPage] {
         switch self {
         case .welcome: return TourPage.welcomeChapter()

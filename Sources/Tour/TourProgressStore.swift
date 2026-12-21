@@ -1,18 +1,24 @@
-/// What the tour remembers between launches: that it has been shown, so its Welcome chapter opens by itself
-/// only once, and that it shows its Permissions page, so that a restart reopens it there.
+/// Welcome opens on first launch. A restart while granting a permission reopens that permission's chapter.
 import Foundation
 
 enum TourProgressStore {
-    static var hasBeenShown: Bool {
-        get { UserDefaults.standard.bool(forKey: UserDefaultsKeys.tourShown) }
-        set { UserDefaults.standard.set(newValue, forKey: UserDefaultsKeys.tourShown) }
+    static var chapterAtLaunch: TourChapter? {
+        let defaults = UserDefaults.standard
+        if let name = defaults.string(forKey: UserDefaultsKeys.tourPermissionChapter) {
+            return TourChapter(rawValue: name)
+        }
+        return defaults.bool(forKey: UserDefaultsKeys.tourShown) ? nil : .welcome
     }
 
-    /// Whether the tour shows its Permissions page. Granting a permission there restarts Zonogy: it restarts
-    /// itself once Accessibility is granted, and System Settings offers to quit and reopen it once Screen
-    /// Recording is.
-    static var reopensAtPermissions: Bool {
-        get { UserDefaults.standard.bool(forKey: UserDefaultsKeys.tourReopensAtPermissions) }
-        set { UserDefaults.standard.set(newValue, forKey: UserDefaultsKeys.tourReopensAtPermissions) }
+    /// Remember the chapter only if its permission was missing when the page opened. By the time
+    /// Zonogy restarts after a grant, the permission may already be in effect. Other pages pass nil.
+    static func record(_ chapter: TourChapter, permissionGranted: Bool?) {
+        let defaults = UserDefaults.standard
+        defaults.set(true, forKey: UserDefaultsKeys.tourShown)
+        defaults.set(permissionGranted == false ? chapter.rawValue : nil, forKey: UserDefaultsKeys.tourPermissionChapter)
+    }
+
+    static func clearPendingRestart() {
+        UserDefaults.standard.removeObject(forKey: UserDefaultsKeys.tourPermissionChapter)
     }
 }

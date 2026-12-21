@@ -1,9 +1,9 @@
 /// The window that shows the tour: a strip of its chapters along the top, and the chosen chapter's pages, turned
 /// with Back and Continue, which go on into the chapter before or after. The Welcome chapter opens by
-/// itself on the first launch, and on its Permissions page after a restart while that page showed; otherwise
+/// itself on the first launch. A restart while granting a permission returns to the page that asked for it. Otherwise
 /// the menu bar's Help menu reopens the tour where it was left, and a button on some Preferences panes opens the
-/// chapter about the pane (see TourChapterButton). Once Accessibility is granted, the window floats except on the
-/// Permissions page, above Zonogy's own panels too, so the user can try things on the windows beside it.
+/// chapter about the pane (see TourChapterButton). Except on pages asking for permissions, the window floats
+/// above Zonogy's own panels too, so the user can try things on the windows beside it.
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
@@ -32,12 +32,11 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
     private var continueButton: NSButton!
 
     private init() {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 620, height: 600),
-            styleMask: [.titled, .closable],
-            backing: .buffered,
-            defer: false
-        )
+        // The content controller presents the same Finish setting up sheet as Preferences > General.
+        let content = NSViewController()
+        content.view = NSView(frame: NSRect(x: 0, y: 0, width: 620, height: 600))
+        let window = NSWindow(contentViewController: content)
+        window.styleMask = [.titled, .closable]
         window.title = "Zonogy Tour"
         window.identifier = Self.windowIdentifier
         window.isReleasedWhenClosed = false
@@ -74,11 +73,11 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
         pageContainerHeight = pageContainer.heightAnchor.constraint(equalToConstant: 0)
 
         NSLayoutConstraint.activate([
-            chapterStrip.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 12),
+            chapterStrip.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 8),
             chapterStrip.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20),
             chapterStrip.trailingAnchor.constraint(lessThanOrEqualTo: contentView.trailingAnchor, constant: -20),
 
-            stripSeparator.topAnchor.constraint(equalTo: chapterStrip.bottomAnchor, constant: 12),
+            stripSeparator.topAnchor.constraint(equalTo: chapterStrip.bottomAnchor, constant: 8),
             stripSeparator.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             stripSeparator.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
 
@@ -91,27 +90,20 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
             continueButton.topAnchor.constraint(equalTo: pageContainer.bottomAnchor, constant: 16),
             continueButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -20),
             continueButton.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -16),
-            continueButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 90),
+            continueButton.widthAnchor.constraint(greaterThanOrEqualTo: backButton.widthAnchor),
 
             backButton.trailingAnchor.constraint(equalTo: continueButton.leadingAnchor, constant: -8),
             backButton.centerYAnchor.constraint(equalTo: continueButton.centerYAnchor),
-            backButton.widthAnchor.constraint(equalTo: continueButton.widthAnchor),
+            backButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 90),
         ])
     }
 
     // MARK: - Showing
 
-    /// Opens the Welcome chapter if this launch calls for it: on its Permissions page if a restart interrupted
-    /// it there, or at the start on the first launch. Returns whether it opened.
+    /// Reopen a permission page interrupted by a restart, or show Welcome on first launch.
     static func showAtLaunchIfNeeded() -> Bool {
-        if TourProgressStore.reopensAtPermissions {
-            shared.show(.welcome, at: TourChapter.welcome.pages().firstIndex(where: \.asksForAccessibility) ?? 0)
-            return true
-        }
-        guard !TourProgressStore.hasBeenShown else {
-            return false
-        }
-        shared.show(.welcome)
+        guard let chapter = TourProgressStore.chapterAtLaunch else { return false }
+        shared.show(chapter, at: chapter.pages().firstIndex { $0.permission != nil } ?? 0)
         return true
     }
 
@@ -121,21 +113,20 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func show(_ chapter: TourChapter, at page: Int = 0) {
-        TourProgressStore.hasBeenShown = true
         guard let window else { return }
         isTrusted = AccessibilityPermission.isGranted
 
         if !window.isVisible {
-            // While open, the window keeps one size, that of the tour's tallest page, so its buttons stay
-            // put from page to page and from chapter to chapter.
+            // Size the window to the tallest page so the buttons stay at the same height throughout the tour.
             let allPages = TourChapter.allCases.flatMap { $0.pages() }
             pageContainerHeight.constant = allPages.map { TourPageView(page: $0).fittingSize.height }.max() ?? 0
             window.layoutIfNeeded()
             window.center()
         }
 
-        self.chapter = chapter
-        showPage(page)
+        // A saved WinShot page is unavailable if Accessibility was revoked in the meantime.
+        self.chapter = isTrusted ? chapter : .welcome
+        showPage(isTrusted ? page : 0)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }
@@ -158,13 +149,10 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
         pageView = view
         // Keys go to the window, and so to `keyDown` below, not to a control on the page.
         window?.makeFirstResponder(nil)
-        // The tour floats, except on the page asking for permissions and until Accessibility is granted: it would
-        // cover System Settings, where they are granted.
+        // Leave System Settings visible when a page asks for permission.
         window?.level = isTrusted && view.permissionBanners == nil ? Self.floatingLevel : .normal
 
-        // Granting a permission can restart Zonogy (see `TourProgressStore.reopensAtPermissions`). The tour then
-        // reopens on this page, where the other permission can be granted too.
-        TourProgressStore.reopensAtPermissions = view.permissionBanners != nil
+        TourProgressStore.record(chapter, permissionGranted: view.permissionBanners?.permissionsGranted)
         view.permissionBanners?.onAccessibilityGranted = {
             AppController.shared.restartAfterAccessibilityGranted()
         }
@@ -173,12 +161,14 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
         chapterStrip.show(
             chapter, pageTitles: pages.map(\.title), page: index,
             canOpenChapter: canOpenChapter, canOpenPage: canOpenPage)
-        // A chapter's first page goes back into the previous chapter, and its last page continues into the next
-        // chapter; only the tour's last page is Done.
         backButton.isEnabled = index > 0 || chapter.previous.map(canOpenChapter) ?? false
-        continueButton.title = isAtTourEnd ? "Done" : "Continue"
-        continueButton.isEnabled = index < pages.count - 1
-            ? canOpenPage(index + 1) : chapter.next.map(canOpenChapter) ?? true
+        if index < pages.count - 1 {
+            continueButton.title = "Continue"
+            continueButton.isEnabled = canOpenPage(index + 1)
+        } else {
+            continueButton.title = chapter.lastPageButtonTitle
+            continueButton.isEnabled = chapter.next.map(canOpenChapter) ?? true
+        }
     }
 
     private var isAtTourEnd: Bool {
@@ -193,7 +183,7 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
     /// The pages after one asking for Accessibility describe Zonogy at work, so they wait for it. Granting it
     /// restarts Zonogy, so what opens never changes while the tour shows.
     private func canOpenPage(_ index: Int) -> Bool {
-        isTrusted || !pages[..<index].contains(where: \.asksForAccessibility)
+        isTrusted || !pages[..<index].contains { $0.permission == .accessibility }
     }
 
     private func removePage() {
@@ -241,7 +231,7 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
     /// Closing the tour keeps a restart from reopening it. Quitting Zonogy closes the window without asking
     /// this, so the restarts that granting permissions brings still reopen it.
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        TourProgressStore.reopensAtPermissions = false
+        TourProgressStore.clearPendingRestart()
         return true
     }
 

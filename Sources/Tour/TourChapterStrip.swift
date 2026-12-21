@@ -1,6 +1,6 @@
-/// The row along the top of the tour window: every chapter's name, with the current chapter's pages as dots
-/// after it. A name opens its chapter at the first page, and a dot turns to its page, whose title it shows
-/// when hovered. Chapters and pages that cannot be opened yet are dimmed.
+/// The row along the top of the tour window highlights the current chapter's name and page dots together.
+/// A name opens its chapter at the first page, and a dot turns to its page, whose title it shows when hovered.
+/// Chapters and pages that cannot be opened yet are dimmed.
 import AppKit
 
 final class TourChapterStrip: NSView {
@@ -47,8 +47,10 @@ final class TourChapterStrip: NSView {
                 continue
             }
             let dots = pageTitles.indices.map { makeDot(page: $0, title: pageTitles[$0], current: page, isEnabled: canOpenPage($0)) }
-            let group = NSStackView(views: [name] + dots)
+            let group = CurrentChapterGroup(views: [name] + dots)
             group.alignment = .centerY
+            group.edgeInsets = NSEdgeInsets(top: 0, left: 10, bottom: 0, right: 8)
+            group.heightAnchor.constraint(equalToConstant: 26).isActive = true
             group.spacing = 0
             group.setCustomSpacing(6, after: name)
             row.addArrangedSubview(group)
@@ -80,5 +82,13 @@ final class TourChapterStrip: NSView {
 
     @objc private func dotClicked(_ sender: NSButton) {
         onChoosePage?(sender.tag)
+    }
+}
+
+private final class CurrentChapterGroup: NSStackView {
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        NSColor.controlAccentColor.withAlphaComponent(0.16).setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
     }
 }

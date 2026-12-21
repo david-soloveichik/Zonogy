@@ -22,15 +22,15 @@ from tour_common import (LEFT, RESTART_COVER, RIGHT, TAP, Pointer, bottom_half, 
 DUR = 11.2  # loop length, seconds, before PAUSES lengthens its still stretches
 T_STILL = 5.25  # frame shown where CSS animations don't run: the window floating, its zone the destination
 TITLE = (
-    "Dragging with the modifier keys in Zonogy. While the modifier keys are held, a window can be dragged by any "
-    "part, as if by its title bar. Releasing them and tapping them mid-drag floats a tiled window, and its "
-    "zone is left empty. A floating window dragged the same way can be dropped onto a full zone, whose window is "
-    "minimized."
+    "Dragging with modifier keys in Zonogy. Hold the modifier keys and drag a tiled window from the middle. "
+    "Keep dragging as you release the keys and tap them again. The window floats, leaving its zone empty. "
+    "Repeat with the floating window to drop it onto an occupied zone. Zonogy minimizes the window it "
+    "replaces."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
-    ("Hold the modifier keys and drag a window by any part", .3, 2.6),
-    ("Release them, then tap them: the window floats", 2.85, 5.45),
-    ("Do the same with a floating window to drop it onto a full zone", 5.75, 9.9),
+    ("Hold the modifier keys and drag from anywhere in the window", .3, 2.6),
+    ("Release the keys, then tap them to make the window float", 2.85, 5.45),
+    ("Repeat with a floating window to drop it onto an occupied zone", 5.75, 9.9),
 )
 KEYS = (("{gesture keys}", 80, "kgest"),)
 
@@ -53,16 +53,6 @@ PROMOTED = KEYS_B[1][1] + .06  # the tap ends, and the overlays return
 RESTART = 10.2  # the picture is covered from here, and returns to its opening arrangement (see write_scene)
 OPENING = RESTART + RESTART_COVER / 2  # when it does, unseen
 REST = (LEFT[0] + 250, LEFT[1] + 320)  # pointer rest point
-
-
-def inside(z, p):
-    return z[0] <= p[0] <= z[0] + z[2] and z[1] <= p[1] <= z[1] + z[3]
-
-
-def first(pointer, span, test):
-    """The first moment of `span` when the pointer's position passes `test`."""
-    start, end = span
-    return next(t / 500 for t in range(int(start * 500), int(end * 500) + 1) if test(pointer.at(t / 500)))
 
 
 def moved(offset):
@@ -114,8 +104,8 @@ def build(path):
     tl.track("ov", [(PRESS_A - .05, opacity(0)), (PRESS_A + .1, opacity(1)), (FLOATED, opacity(1)),
                     (FLOATED + .15, opacity(0)), (PROMOTED, opacity(0)), (PROMOTED + .15, opacity(1)),
                     (DROP_B, opacity(1)), (DROP_B + .2, opacity(0))])
-    shown(tl, "hot1", PRESS_A - .05, first(pointer, MOVE_A, lambda p: not inside(TOP, p)), .08, .08)
-    shown(tl, "hot0", first(pointer, MOVE_A, lambda p: inside(LEFT, p)), FLOATED, .08, .15)
+    shown(tl, "hot1", PRESS_A - .05, pointer.crossing(MOVE_A, TOP, leaving=True), .08, .08)
+    shown(tl, "hot0", pointer.crossing(MOVE_A, LEFT), FLOATED, .08, .15)
     shown(tl, "hot2", PROMOTED, DROP_B, .12, .2)
 
     x, y, w, h = TOP

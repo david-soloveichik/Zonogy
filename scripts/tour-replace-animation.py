@@ -22,15 +22,14 @@ from tour_common import (LEFT, REPLY, RESTART_COVER, RIGHT, Pointer, arriving, a
 DUR = 10.9  # loop length, seconds, before PAUSES lengthens its still stretches
 T_STILL = 2.7  # frame shown where CSS animations don't run: the bottom-right zone, occupied, as the destination
 TITLE = (
-    "Making an occupied zone the destination in Zonogy. With every zone full, holding the modifier keys and "
-    "clicking a window makes its zone the destination, marked by a glow. Replying to an email in Mail then opens "
-    "the reply there, and the window it replaces is minimized. Doing the same on Mail itself makes the next reply "
-    "take Mail's place."
+    "Choosing a destination zone in Zonogy. All the zones are occupied. Hold the modifier keys and click a "
+    "window to make its zone the destination. An email reply opens there and Zonogy minimizes the previous "
+    "window. If you choose Mail's own zone, the next reply replaces the main Mail window."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
     ("Hold the modifier keys and click a zone to make it the destination", .3, 3.4),
-    ("The next window opens there, and the one it replaces is minimized", 3.7, 5.6),
-    ("Do the same on Mail itself, and the reply takes Mail's place", 5.9, 9.6),
+    ("The reply opens there, and Zonogy minimizes the previous window", 3.7, 5.6),
+    ("A reply can also take the place of the main Mail window", 5.9, 9.6),
 )
 KEYS = (("{gesture click}", 88, "kclick"),)
 

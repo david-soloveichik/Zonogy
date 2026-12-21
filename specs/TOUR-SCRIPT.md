@@ -14,15 +14,13 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 - Change wording freely. You can also delete, add, split, merge, or reorder paragraphs, bullets, and pages.
 - Keep each block's marker, so the edit can be traced back to the sources:
   - `## Chapter: Welcome` starts a chapter. Its name appears in the strip along the top of the window.
-  - `### 3. Zones` is a page; the text after the number is the page's title.
+  - `### 2. Zones` is a page; the text after the number is the page's title.
   - A plain paragraph is a paragraph of body text.
+  - Italic lines on Setup mark when the text below them appears. The tour omits the italic lines themselves.
   - `- **Lead** text` is a bullet. The bold part is set in bold in the app.
   - `> Try it: ...` is the tinted "Try it" line. The words "Try it:" are added by the app.
   - `> **Lead** text` is a note, set off in an orange box.
   - `[Button: ...]`, `[Checkbox: ...]` and `[Banners: ...]` are controls. Only a button's or checkbox's title can be edited here.
-  - `[Status: ...]` is a small capsule with an orange warning sign, shown only if what it says is so when the page opens.
-  - `#### Zonogy menu` starts a part of the page that reads as a page of its own, under a line across the page. Its title is set like the page's.
-  - `[Picture: ...]` followed by `→ **Lead** text` lines is a picture, drawn like the scenes, with the lines beside it. Each line sits level with the place in the picture it points at, with an arrow to it; the picture's script decides those places, in the lines' order. Right under a `####` title, the picture starts level with the title.
   - Lines under `Scene captions` are text drawn inside the animation above the page: `Caption:` lines appear one after another under the picture, `Label:` lines point at parts of it, and `Keycap:` lines are the keycaps drawn under the display for keys the user can change (keys that cannot change, such as the arrows, are not listed). Each is a token: the cap shows the current keys, or the token's words while that shortcut is unset.
 - Keep the `{tokens}`. The app replaces each with the user's current binding. Keys the text names directly are in backticks, such as `⌘W`. The app sets both in the accent color, so they stand out.
 
@@ -43,92 +41,91 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 | `{remove key}` | the key of Remove Zone | - |
 | `{minimize key}` | the key of Minimize Focused Window | M |
 | `{save snapshot}` | Save WinShot Snapshot | ⌃⌘/ |
+| `{chooser}` | Show WinShot Switcher | ⌃⌘⇥ |
 | `{chooser hold}` | the modifiers of Show WinShot Switcher | ⌃⌘ |
 | `{chooser tap}` | the key of Show WinShot Switcher | ⇥ |
 
 ## What limits the wording
 
-- **Window height.** The window is as tall as the tour's tallest page, in any chapter: now the Keyboard chapter's Acting on this zone, at 583 points. A page that grows past it makes the window taller for every page. Most pages have room for a few more lines; the Keyboard chapter's last two have almost none. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. Permissions is tallest with neither permission granted and all five recommended settings not set, at 487 points on macOS 27.3 and later. Beside the Zonogy menu picture on More to discover, each line sits level with its menu item, so the first should stay within about 5 lines.
-- **Captions** sit on one line under the picture. The longest now is 70 characters; much longer will not fit.
+- **Window height.** The tallest page sets the window height for the whole tour. With the default shortcuts, Shortcuts for the selected zone is tallest at 583 points. Finding windows and Stepping between zones are within two points of that height. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page.
+- **Captions** sit on one line under the picture. The longest is 66 characters. Much longer captions may not fit.
 - **Labels** are placed by hand around the picture. Keep them about as short as they are.
 - **Shared text.** Four things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
   - The banners and the lines below them are also shown in Preferences > General.
   - "Enable WinShot" is also the checkbox title in Preferences > Snapshots.
-  - The lines of Recommended changes to Desktop & Dock settings are also listed, all five, in the Finish setting up sheet from Preferences > General (see Other text).
+  - The tour and Preferences > General share the Finish setting up sheet (see Other text).
   - The names of the Mouse, Keyboard and WinShot chapters also name the Preferences buttons that open them (see Other text).
 
 ---
 
 ## Chapter: Welcome
 
-### 1. Permissions
+### 1. Setup
 
-[Banners: Accessibility, Screen Recording]
+Zonogy needs permission to move and resize windows and respond to keyboard shortcuts.
 
-- **Accessibility** is required. It lets Zonogy move and resize windows and respond to its shortcuts.
-- **Screen Recording** is optional. It is used only for the thumbnails of WinShot snapshots.
+[Banners: Accessibility]
 
-Granting a permission restarts Zonogy, and this tour returns to this page.
+*While permission is missing*
 
-#### Recommended changes to Desktop & Dock settings
+Once you grant permission, Zonogy restarts and returns to this page.
 
-- **Minimize windows using:** Scale Effect. Zonogy minimizes often, and Scale is quicker.
-- **Minimize windows into application icon:** on, so minimized windows do not fill the Dock.
-- **Drag windows to left or right edge of screen to tile:** off. It interferes with dropping windows on a New Zone Bar.
-- **Displays have separate Spaces:** on (the macOS default).
-- **Stage Manager:** off. Zonogy takes its place.
+*Once permission is granted*
 
-[Button: Open Desktop & Dock Settings…]
+Review the recommended Desktop & Dock settings. For example, Zonogy extensively uses window minimization and the option to minimize windows into their app's Dock icon avoids filling up the Dock with extra icons.
+
+[Button: Finish setting up…]
 
 ### 2. Zones
 
 Scene captions (`zones`):
-- Label: New Zone Bar
-- Label: Empty zone
-- Caption: Click a New Zone Bar to add a zone
-- Caption: Click × on an empty zone to remove it
+- Label: Launcher
+- Caption: Minimize a window and its zone stays in place
+- Caption: Pick any window in the Launcher to fill the zone
 
-An empty zone shows a placeholder that holds the space for a window. Click a New Zone Bar at the side of the display to add a zone, and × on an empty zone to remove it.
+Zonogy divides each display into zones, one window per zone. When you minimize or close a window, the Launcher opens in the empty zone.
 
-> Try it: Click a New Zone Bar, then × on the new zone. A bar disappears once no more zones can be added on its side.
+> Try it: Drag this tour aside, then click the yellow minimize button on a tiled window. In the Launcher, click › next to the app's name and pick the window you minimized.
 
 ### 3. The destination zone
 
 Scene captions (`destination`):
 - Label: Reply
-- Caption: Any new window, like an email reply, opens in the destination zone
-- Caption: The destination then moves to another empty zone
-- Caption: When every zone is full, new windows open in the floating zone
+- Caption: The email reply opens in the destination zone
+- Caption: The glow moves to the next empty zone
+- Caption: When every zone is occupied, the new window floats above the tiles
 
-The next window opens in the destination zone, marked by a glow.
+The destination zone is marked with a 'glow', indicating where the next opened window will be placed.
 
-When every zone is full, new windows float above the tiles.
+When every zone is occupied, the new window floats above the tiles.
 
-> Try it: Minimize a window with {minimize}, then open a new window in any app, such as an email reply.
+### 4. Changing the layout
 
-### 4. Finding windows
+Scene captions (`layout`):
+- Label: New Zone Bar
+- Label: Empty zone
+- Caption: Click a New Zone Bar to add a zone
+- Caption: Click × on an empty zone to remove it
+
+Click a New Zone Bar at the side of the display to add a zone. (The bar isn't shown when that side is full.)
+
+Click × on an empty zone to remove it.
+
+### 5. Finding windows
 
 Scene captions (`finding`):
 - Caption: CmdTab switches between windows, most recent first
-- Caption: Or hover over a Dock icon and pick one of its windows
+- Caption: Hover over a Dock icon to choose one of the app's windows
 
-- **Launcher ({launcher}):** type to find any app or window. `Tab` lists an app's windows.
-- **CmdTab ({cmdtab}):** switches between windows, not apps, most recent first.
-- **Dock:** click an icon for the app's main or most recently used window, or hover to choose among its windows. Hold `Shift` for the normal Dock, for example to rearrange icons.
+Zonogy uses Control-Command (`⌃⌘`) for many shortcuts and mouse gestures (configurable).
 
-> Try it: Hover over a running app's Dock icon.
+- **Launcher ({launcher}):** type to find any app or window.
+- **CmdTab ({cmdtab}):** switch between windows of all apps, most recent first.
+- **Dock:** click for the main or last-used window. Hover to choose.
 
-### 5. More to discover
+Click Zonogy's menu bar icon and choose Help > Zonogy Tour… to reopen this tour.
 
-- **Floating Zone Bar (bottom edge):** click it to float the next window above the tiles, or drop a window on it.
-- **Drag a Dock icon, notification, file, link, or email** onto an empty zone, a New Zone Bar, or the Floating Zone Bar to open it there.
-- **Hold `Option`** while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app.
-
-#### Zonogy menu
-
-[Picture: zonogy-menu]
-→ **Should Zonogy ignore a window, or stop ignoring one?** Choose this to see why and to add an exception (added to Preferences > Exceptions).
-→ **This tour** is under Help.
+If Zonogy ignores a window by mistake or tiles one it shouldn't, choose Inspect Frontmost Window… from the Zonogy menu.
 
 ---
 
@@ -137,43 +134,58 @@ Scene captions (`finding`):
 ### 1. Moving and resizing
 
 Scene captions (`moving`):
-- Caption: Drag a window onto another zone: the two windows swap
+- Caption: Drag one window onto another to swap them
 - Caption: Drag the bar between zones to resize them
-- Caption: A window too big for its zone slides into view while you use it
+- Caption: A window too wide for its zone slides into view when you click it
 
-Drag a window onto another zone to move it there. A window already there swaps places.
+Drag a tiled window to another zone. If that zone is occupied, the windows swap places.
 
-To resize zones, hover between two zones and drag the bar that appears. Resizing a window by its own edge lasts only until you switch windows.
+Drag a floating window onto a New Zone Bar to give it its own zone.
 
-A window too big for its zone slides fully into view while you use it.
+To resize two zones, hover between them and drag the bar that appears. If you resize a window by its edge, it snaps back when you switch windows.
 
-> Try it: Drag a window onto another zone.
+### 2. Dragging from the Dock
 
-### 2. Any zone as the destination
+Scene captions (`dock-drag`):
+- Caption: Drag a Dock icon to the empty zone
+- Caption: Hover over another Dock icon to see its windows
+- Caption: Drag a window from the menu to replace the one on the left
+
+Drag an app's Dock icon onto a zone to open its main or last-used window there.
+
+To choose a specific window, hover over the Dock icon and drag the window's name from the menu.
+
+Drop the Dock icon or the window's name on a New Zone Bar to open the window in a new zone.
+
+Hold `Shift` for the usual Dock actions (e.g., to rearrange Dock icons).
+
+### 3. Choosing a destination zone
 
 Scene captions (`replace`):
 - Keycap: {gesture click}
 - Caption: Hold the modifier keys and click a zone to make it the destination
-- Caption: The next window opens there, and the one it replaces is minimized
-- Caption: Do the same on Mail itself, and the reply takes Mail's place
+- Caption: The reply opens there, and Zonogy minimizes the previous window
+- Caption: A reply can also take the place of the main Mail window
 
-Hold {gesture keys} and click a zone to make it the destination, even if a window is in it. The next window replaces that window, which is minimized.
+Hold {gesture keys} and click any zone to make it the destination. If the zone already has a window, Zonogy minimizes it when the next one opens there.
 
-> Try it: Hold {gesture keys} and click a window, then open a new window, such as an email reply.
+Drop a file on an empty zone or a New Zone Bar to open it there.
 
-### 3. Dragging with the modifier keys
+Click the Floating Zone Bar at the bottom of the display to make the next window float above the tiles. You can also drop windows and other items on the bar.
+
+### 4. Dragging with modifier keys
 
 Scene captions (`modifier-drag`):
 - Keycap: {gesture keys}
-- Caption: Hold the modifier keys and drag a window by any part
-- Caption: Release them, then tap them: the window floats
-- Caption: Do the same with a floating window to drop it onto a full zone
+- Caption: Hold the modifier keys and drag from anywhere in the window
+- Caption: Release the keys, then tap them to make the window float
+- Caption: Repeat with a floating window to drop it onto an occupied zone
 
-Hold {gesture keys} and drag any part of a window to move it, as if by its title bar.
+Hold {gesture keys} and drag anywhere inside a window to move it.
 
-While dragging, each tap of {gesture keys} switches between tiling and floating.
+Tap {gesture keys} during a drag to switch between tiling and floating.
 
-> Try it: Hold {gesture keys} and drag a window by its middle, then release {gesture keys} and tap it.
+> Try it: Hold {gesture keys} and drag a window by its center. Keep dragging as you release {gesture keys} and then tap {gesture keys}.
 
 ---
 
@@ -184,70 +196,66 @@ While dragging, each tap of {gesture keys} switches between tiling and floating.
 Scene captions (`keyboard-zones`):
 - Keycap: {add zone}
 - Keycap: {minimize}
-- Caption: Add a zone: it opens empty, with the Launcher in it
-- Caption: Minimize a window: its zone stays, with the Launcher open
-- Caption: Minimize again to remove the zone
+- Caption: The Launcher opens in the new zone
+- Caption: Minimize a window and the Launcher reopens in its zone
+- Caption: Press the minimize shortcut again to remove the zone
 
-Press {add zone} to add a zone. It opens empty, with the Launcher in it.
+You can use Zonogy without keyboard shortcuts, but they can make you more efficient.
 
-Press {minimize} to minimize the focused window. Its zone stays, with the Launcher open; press {minimize} again to remove the zone. The same goes for `⌘W`, which closes the window.
+Press {add zone} to add a zone. The Launcher opens in the new zone.
 
-> Try it: Press {add zone}, pick a window in the Launcher, then press {minimize} twice.
+Press {minimize} to minimize the focused window or `⌘W` to close it. The Launcher opens in the empty zone. Press the same shortcut again to remove the zone.
 
 ### 2. One zone
 
 Scene captions (`keyboard-one-zone`):
 - Keycap: {one zone}
 - Caption: Keep only the focused window's zone
-- Caption: It fills the display, and the other windows are minimized
+- Caption: The window fills the display, and Zonogy minimizes the others
 
-Press {one zone} to keep only the focused window's zone, or hold {gesture keys} and double-click a window. The window fills the display, and the other windows are minimized.
-
-> Try it: Click a window, then press {one zone}.
+Press {one zone} to keep only the focused window's zone, or hold {gesture keys} and double-click a window. That window fills the display, and Zonogy minimizes the others.
 
 ### 3. Clearing the display
 
 Scene captions (`keyboard-clear`):
 - Keycap: {clear}
-- Caption: Clear the display: every window is minimized, and the zones stay
-- Caption: Clear it again to go back to one zone
+- Caption: Clear the display to minimize all windows and keep the zones
+- Caption: Press the shortcut again to go back to one zone
 
-Press {clear} to clear the display: every window on it is minimized, and its zones stay. Press it again to go back to one zone.
-
-> Try it: Press {clear} twice, then pick a window in the Launcher.
+Press {clear} to minimize all windows on the display. The zones stay in place. Press the shortcut again to go back to one zone.
 
 ### 4. Stepping between zones
 
 Scene captions (`keyboard-stepping`):
 - Keycap: {navigation keys}
-- Caption: Hold the modifier keys and press arrows: a circle steps between zones
-- Caption: Release on an empty zone to make it the destination, with the Launcher
-- Caption: Release on a window's zone to focus that window
+- Caption: Hold the modifier keys and use the arrows to move the circle
+- Caption: Release the keys to open the Launcher in the empty zone
+- Caption: Release the keys to focus the selected window
 
-Hold {navigation keys} and press an arrow key. A circle marks a zone, and each arrow steps it to the next zone in that direction.
+Hold {navigation keys} and use the arrow keys to move the circle from zone to zone.
 
-Jump keys take the circle straight to a zone or display (Preferences > Shortcuts).
+Jump keys take you straight to a zone or display. See Preferences > Shortcuts.
 
-Release {navigation keys} to focus this zone's window, or to make this zone the destination if it is empty.
+Release {navigation keys} to focus the window in the selected zone. If the zone is empty, it becomes the destination.
 
-> Try it: Hold {navigation keys}, press an arrow or two, then release.
+> Try it: Hold {navigation keys}, press a few arrow keys, then release {navigation keys}.
 
-### 5. Acting on this zone
+### 5. Shortcuts for the selected zone
 
 Scene captions (`keyboard-acting`):
 - Keycap: {navigation keys}
 - Keycap: {move key}
 - Keycap: {add key}
-- Caption: With the circle on a zone, the move key brings your window into it
-- Caption: The add key adds a zone there, ready to fill
+- Caption: Move the focused window to the zone marked by the circle
+- Caption: The Launcher opens in the new zone below
 
-While still holding {navigation keys}, these keys act on the circle's zone (`esc` cancels):
+Keep holding {navigation keys} to use these shortcuts in the selected zone. Press `esc` to cancel.
 
 - **{move key}** moves the focused window into this zone.
 - **{launcher key}** makes this zone the destination and opens the Launcher.
-- **{add key}, {remove key}, {minimize key}** add a zone, remove this zone, and minimize its window.
+- **{add key}** adds a zone, minus ({remove key}) removes this zone, and {minimize key} minimizes its window.
 
-> Try it: Hold {navigation keys}, step to another zone, and press {move key}.
+> Try it: Click a tiled window. Hold {navigation keys}, use the arrows to select another zone, then press {move key}.
 
 ---
 
@@ -260,36 +268,29 @@ Scene captions (`winshot-switching`):
 - Caption: Restoring one brings back its zones and its windows
 - Caption: A window can be part of several arrangements
 
-A snapshot records which windows are in which zones on a display. Switching to it brings the whole arrangement back: the zones, and the windows in them.
+A snapshot lets you restore a display's zones and the windows in them.
 
-The same window can be part of several snapshots.
+Closing a window removes every snapshot that includes it.
 
 [Checkbox: Enable WinShot]
 
-[Status: Thumbnails need Screen Recording permission (see Preferences > General)]
+Screen Recording is optional. WinShot uses it only for snapshot thumbnails.
 
-### 2. Saving snapshots
+[Banners: Screen Recording]
 
-Save the arrangement on the active display with {save snapshot}, or with Save Snapshot in the Zonogy menu.
-
-Zonogy can also save automatically (Preferences > Snapshots):
-
-- **Before Clear/Reset Zones or restoring a snapshot:** saves the previous arrangement.
-- **After every change:** saves the new arrangement.
-
-> Try it: With WinShot on, press {save snapshot} to save this arrangement.
-
-### 3. Switching snapshots
+### 2. Saving and restoring snapshots
 
 Scene captions (`winshot-display`):
-- Caption: Drag a snapshot to another display to open its arrangement there
+- Caption: Drag a snapshot to another display to restore it there
 
-Hold {chooser hold} and tap {chooser tap} to open the chooser on the active display, and tap again to step through its snapshots, most recent first. Release to restore the selected snapshot.
+Press {save snapshot} to save the arrangement on the active display, or choose Save Snapshot from the Zonogy menu. You can set up automatic saves in Preferences > Snapshots.
 
-- **Click a thumbnail** to restore it, or its × to delete it.
-- **Drag a thumbnail to another display** to open the arrangement there.
+Hold {chooser hold} and tap {chooser tap} to see the snapshots, most recent first. Tap again to step through them. Release the keys to restore the selected snapshot.
 
-> Try it: Save two arrangements, then hold {chooser hold}, tap {chooser tap} twice, and release.
+- **Click a thumbnail** to restore the snapshot. Click × to delete it.
+- **Drag a thumbnail to another display** to restore the snapshot there.
+
+> Try it: With WinShot on, press {save snapshot}. Swap two tiled windows on the same display and press {save snapshot} again. Press {chooser} to switch back.
 
 ---
 
@@ -298,32 +299,41 @@ Hold {chooser hold} and tap {chooser tap} to open the chooser on the active disp
 ### The tour window
 
 - Window title: Zonogy Tour
-- Strip along the top: every chapter's name, with a dot for each of the current chapter's pages after its name (hovering over a dot shows its page's title)
-- Buttons: Back, Continue (on a chapter's first page, Back opens the previous chapter's last page; on a chapter's last page, Continue opens the next chapter; the last chapter ends with Done). ← and → turn the pages too.
+- The strip along the top lists all chapters. A rounded highlight surrounds the current chapter's name and page dots. Hover over a dot to see the page title.
+- Back and Continue turn the pages, as do ← and →. On the first page of a chapter, Back opens the previous chapter's last page.
+- On the last page of each chapter, the forward button reads Continue to Mouse →, Continue to Keyboard →, Continue to WinShot → or Done, in that order.
 
-### Check marks and crosses
+### Finish setting up
 
-- Recommended changes to Desktop & Dock settings, on Permissions, lists only the settings not yet as recommended when the page opens, and is left out while all are. Each line starts with a red cross in place of a bullet. A setting changed while the page shows stays listed until the page opens again.
-- In the Finish setting up sheet, every line is listed, starting with a green check mark while its setting is as the line recommends and a red cross while not. The marks follow System Settings as it changes.
-- Legend above the sheet's list: ✓ Set, ✗ Not set
+Finish setting up… on Setup and Details… on the Desktop & Dock banner in Preferences > General open the same sheet. A green check mark shows which settings match the recommendations and a red cross marks the others. The marks follow System Settings as it changes.
 
-### Finish setting up (a sheet from Preferences > General)
+Check these options in System Settings > Desktop & Dock.
 
-- Opened by: Details… on the Desktop & Dock banner
-- Text above the list: These settings in System Settings > Desktop & Dock are recommended.
-- The list: all five lines of Recommended changes to Desktop & Dock settings (see Permissions)
-- Button below the list: Open Desktop & Dock Settings…
-- Text below that: More suggestions, such as remapping Caps Lock, are in the README.
-- Buttons at the end: Open Additional Suggestions…, then Done (closes the sheet)
+✓ Set, ✗ Not set
+
+- **Minimize windows using:** Scale Effect. It minimizes windows faster.
+- **Minimize windows into application icon:** on, so minimized windows do not fill the Dock.
+- **Drag windows to left or right edge of screen to tile:** off. It interferes with dropping windows on a New Zone Bar.
+- **Displays have separate Spaces:** on (the macOS default).
+- **Stage Manager:** off. Zonogy takes its place.
+
+[Button: Open Desktop & Dock Settings…]
+
+The README has more suggestions, including how to remap Caps Lock.
+
+[Button: Open Additional Suggestions…]
+[Button: Done]
 
 ### Where the tour is opened from
 
-- By itself: the Welcome chapter on the first launch, and its Permissions page after Zonogy restarts while that page shows (Zonogy restarts itself once Accessibility is granted, and System Settings offers to quit and reopen it once Screen Recording is)
+- Welcome opens on first launch. If a permission is missing when you open Setup or WinShot snapshots, a restart while you're on that page brings you back to it. This lets you continue the tour after granting Accessibility or Screen Recording.
 - Help menu: Zonogy Tour... (reopens the tour at the page last shown)
 - Preferences > Shortcuts, buttons: Mouse Tour… and Keyboard Tour… (open the Mouse and Keyboard chapters)
 - Preferences > Snapshots, button: WinShot Tour… (opens the WinShot chapter)
 
 ### Permission banners (shared with Preferences > General)
+
+Welcome shows the Accessibility banner, WinShot shows the Screen Recording banner and Preferences > General shows both.
 
 - Accessibility, granted: Accessibility permission granted
 - Accessibility, missing: Accessibility permission required
@@ -331,22 +341,23 @@ Hold {chooser hold} and tap {chooser tap} to open the chooser on the active disp
 - Screen Recording, missing: Screen Recording permission not granted (for WinShot Snapshots)
 - Button on each: Open Settings…
 - Line below the banners, on macOS 27.3 and later while Accessibility is missing: When System Settings asks, click Override System Protections. Zonogy arranges the windows of all your apps, so Choose Apps is not enough.
-- Small gray line below the banners, while one is missing: Already on in System Settings? Remove Zonogy with − and add it again.
-- On macOS 27.3 and later, the Accessibility banner and the first bullet of Permissions say System & App Protection Override in place of Accessibility, the name System Settings gives it there.
+- Small gray line in Setup and Preferences > General when a listed permission is missing: Already on in System Settings? Remove Zonogy with − and add it again.
+- On macOS 27.3 and later, the Accessibility banner says System & App Protection Override in place of Accessibility, the name System Settings gives it there.
 
 ### Scene descriptions (read by VoiceOver, never shown)
 
-- `zones`: Zones in Zonogy. A bar on each side edge of the display adds a tiling zone there. A new zone is empty: it shows a placeholder, with the Launcher open in it to pick a window for it. Clicking the placeholder's close button removes the zone.
-- `destination`: The destination zone in Zonogy. One empty zone is the destination, marked by a glow: replying to an email in Mail opens the reply there. The destination then moves to another empty zone, where the next reply opens. When every zone is full, a new window floats above the tiles.
-- `replace`: Making an occupied zone the destination in Zonogy. With every zone full, holding the modifier keys and clicking a window makes its zone the destination, marked by a glow. Replying to an email in Mail then opens the reply there, and the window it replaces is minimized. Doing the same on Mail itself makes the next reply take Mail's place.
-- `finding`: Finding windows in Zonogy. CmdTab lists windows, most recent first, and the one chosen fills the empty destination zone. Hovering over a Dock icon lists that app's windows, and the one clicked fills the zone.
-- `moving`: Moving and resizing in Zonogy. Dragging a window onto another zone moves it there, and the window in that zone takes its place. Dragging the bar between two zones resizes them, and their windows follow. A window that can't shrink to its zone runs off the display's edge, and slides fully into view while it is in use.
-- `modifier-drag`: Dragging with the modifier keys in Zonogy. While the modifier keys are held, a window can be dragged by any part, as if by its title bar. Releasing them and tapping them mid-drag floats a tiled window, and its zone is left empty. A floating window dragged the same way can be dropped onto a full zone, whose window is minimized.
-- `zonogy-menu` (the picture in the Zonogy menu part of More to discover): The Zonogy menu, opened from Zonogy's icon in the menu bar.
-- `keyboard-zones`: Adding and removing zones with the keyboard in Zonogy. A shortcut adds a zone, which opens empty, with the Launcher in it. Minimizing a window leaves its zone in place, empty, with the Launcher open; minimizing again removes the zone.
-- `keyboard-one-zone`: Keeping one zone with the keyboard in Zonogy. A shortcut keeps only the focused window's zone: the window fills the display, and the other windows are minimized.
-- `keyboard-clear`: Clearing a display with the keyboard in Zonogy. A shortcut minimizes every window on the display, and its zones stay, empty, with the Launcher open in one. Pressed again, it resets the display to one zone.
-- `keyboard-stepping`: Stepping between zones with the keyboard in Zonogy. While the modifier keys are held, each arrow key moves a circle to the next zone in that direction. Releasing over an empty zone makes it the destination and opens the Launcher there. Releasing over a window's zone focuses that window.
-- `keyboard-acting`: Acting on a zone with the keyboard in Zonogy. While the modifier keys are held and the circle is on a zone, one key moves the focused window into that zone, swapping with the window there, and another adds a zone under it, where the Launcher opens.
+- `zones`: Zones in Zonogy. Two windows sit side by side. When you minimize the window on the right, the Launcher opens in the empty zone. The window you choose fills that zone. The window on the left stays put.
+- `destination`: The destination zone in Zonogy. An email reply opens in the zone marked by a glow. The glow moves to another empty zone, where the next reply opens. Once all the zones are occupied, a third reply floats above the tiles.
+- `layout`: Changing the layout in Zonogy. Click a New Zone Bar on either side of the display to add a zone on that side. The Launcher opens in the empty zone. Click the zone's close button to remove it.
+- `finding`: Finding windows in Zonogy. CmdTab lists windows, most recent first. The window you choose fills the empty destination zone. You can also hover over a Dock icon and choose one of the app's windows.
+- `moving`: Moving and resizing in Zonogy. Drag one tiled window onto another to swap them. Drag the bar between zones to resize them. A window too wide for its zone extends past the edge of the display. It slides into view when you click it.
+- `dock-drag`: Dragging from the Dock in Zonogy. Drag a Dock icon to the empty zone on the right. The app's window fills that zone. Hover over another Dock icon and drag a minimized window from the menu to the zone on the left. Zonogy restores that window and minimizes the one it replaces.
+- `replace`: Choosing a destination zone in Zonogy. All the zones are occupied. Hold the modifier keys and click a window to make its zone the destination. An email reply opens there and Zonogy minimizes the previous window. If you choose Mail's own zone, the next reply replaces the main Mail window.
+- `modifier-drag`: Dragging with modifier keys in Zonogy. Hold the modifier keys and drag a tiled window from the middle. Keep dragging as you release the keys and tap them again. The window floats, leaving its zone empty. Repeat with the floating window to drop it onto an occupied zone. Zonogy minimizes the window it replaces.
+- `keyboard-zones`: Adding and removing zones with the keyboard in Zonogy. The Launcher opens in a new zone. Choose a window, then minimize it. The Launcher reopens in the same zone. Press the minimize shortcut again to remove the zone.
+- `keyboard-one-zone`: Keeping one zone in Zonogy. The focused window fills the display. Zonogy minimizes the other windows and removes their zones.
+- `keyboard-clear`: Clearing a display in Zonogy. The first press minimizes every window on the display and leaves the zones in place. The Launcher opens in one of the empty zones. A second press resets the display to one zone.
+- `keyboard-stepping`: Stepping between zones in Zonogy. Hold the modifier keys and use the arrows to move a circle between zones. Release the keys to focus the window in the selected zone. If the zone is empty, it becomes the destination and the Launcher opens there.
+- `keyboard-acting`: Shortcuts for the selected zone in Zonogy. A circle marks the selected zone. Keep holding the modifier keys and press the move key to swap the focused window with the window in that zone. The add key creates a zone below the selected one and opens the Launcher there.
 - `winshot-switching`: WinShot snapshots in Zonogy. The chooser shows a timeline of saved window arrangements, most recent first. Restoring one brings back its zones and its windows. The same window can be part of several arrangements.
-- `winshot-display`: Opening a WinShot snapshot on another display. Dragging a snapshot's thumbnail from the chooser onto another display opens that arrangement there, fitted to that display.
+- `winshot-display`: Restoring a WinShot snapshot on another display. Drag a thumbnail from the chooser to another display. Zonogy adjusts the layout to fit that display.

@@ -4,7 +4,7 @@
 One loop: Mail fills the display's left zone, and the right column holds two empty zones, the top one the
 destination, marked by its glow and the bar above it. A label names Mail's Reply button, and clicking it opens
 the reply in the destination. The destination then moves to the other empty zone, which flashes, and the reply
-to the next message opens there. With every zone full there is no destination, so the reply to a third message
+to the next message opens there. With every zone occupied, there is no destination, so the reply to a third message
 floats above the tiles. Finally the whole picture fades out and back in on the opening arrangement, so the loop
 restarts where it began.
 
@@ -20,14 +20,14 @@ from tour_common import (FLOATING, LEFT, REPLY, RESTART_COVER, RIGHT, Pointer, a
 DUR = 10.6  # loop length, seconds, before PAUSES lengthens its still stretches
 T_STILL = .8  # frame shown where CSS animations don't run: the opening arrangement, the top zone glowing
 TITLE = (
-    "The destination zone in Zonogy. One empty zone is the destination, marked by a glow: replying to an email "
-    "in Mail opens the reply there. The destination then moves to another empty zone, where the next reply "
-    "opens. When every zone is full, a new window floats above the tiles."
+    "The destination zone in Zonogy. An email reply opens in the zone marked by a glow. The glow moves to "
+    "another empty zone, where the next reply opens. Once all the zones are occupied, a third reply floats above "
+    "the tiles."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
-    ("Any new window, like an email reply, opens in the destination zone", .3, 3.0),
-    ("The destination then moves to another empty zone", 3.3, 5.9),
-    ("When every zone is full, new windows open in the floating zone", 6.2, 9.3),
+    ("The email reply opens in the destination zone", .3, 3.0),
+    ("The glow moves to the next empty zone", 3.3, 5.9),
+    ("When every zone is occupied, the new window floats above the tiles", 6.2, 9.3),
 )
 
 TOP, BOTTOM = top_half(RIGHT), bottom_half(RIGHT)  # the empty zones; the top one is the destination at first
@@ -61,7 +61,7 @@ def build(path):
                      (NEXT_MESSAGES[1] + .001, row(2)), (OPENING, row(2)), (OPENING + .001, row(0))])
 
     # Each reply grows out of the Reply button into the destination: the top zone, then the bottom one, and
-    # with every zone full, the floating zone.
+    # with every zone occupied, the floating zone.
     for cls, z, click in (("r1", TOP, FIRST), ("r2", BOTTOM, SECOND), ("r3", FLOATING, THIRD)):
         arriving(tl, cls, z, REPLY, click + .1, OPENING, .001)
 

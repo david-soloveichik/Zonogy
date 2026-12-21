@@ -1,9 +1,9 @@
-/// A tour page shown in a sheet, with Done: Preferences > General shows the Finish setting up page this way.
+/// The Finish setting up sheet, shared by the tour and Preferences > General.
 /// The page polls while the sheet is open, so its check marks and crosses follow System Settings.
 import AppKit
 
 final class TourPageSheetViewController: NSViewController {
-    /// Narrower than the tour, so the sheet fits within the Preferences window.
+    /// Fits within both the Preferences and tour windows.
     private static let pageWidth: CGFloat = 500
     private static let margin: CGFloat = 20
 

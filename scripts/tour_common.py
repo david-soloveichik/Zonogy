@@ -6,10 +6,10 @@ A tour plays a scene in a web view above a page's text. Shortcuts are the user's
 captions and labels name no keys, and a keycap for keys the user can change carries a token of
 specs/TOUR-SCRIPT.md, such as {add zone}, which the app replaces with the current keys.
 """
-from animation_common import (CURSOR, EIO, EOUT, FONT, FRAME, GAP, MAIL_ROW_H, ZBLUE, at, bar, captions, center,
-                              columns, dock, dock_origin, document, ease_progress, full_window, keycaps,
-                              mail_button, mail_list_width, menubar, n, opacity, rect, ripple, scale, toolbar_glyph,
-                              wallpapers)
+from animation_common import (CURSOR, DM_ROW_H, EIO, EOUT, FONT, FRAME, GAP, MAIL_ROW_H, ZBLUE, at, bar, captions,
+                              center, columns, dock, dock_origin, dockmenu, dockmenu_origin, document, ease_progress,
+                              full_window, icon_center, keycaps, mail_button, mail_list_width, menubar, n, opacity,
+                              rect, ripple, scale, toolbar_glyph, wallpapers)
 
 W, H = 920, 600  # kept low: the tour's window is as tall as its tallest page
 S = ((W - 860) / 2, 12 + FRAME, 860, 500)  # the display's screen
@@ -34,6 +34,11 @@ FLOATING = (center(S)[0] - 220, center(LEFT)[1] - 130, 440, 260)  # a window in 
 NEW_ZONE_BARS = {side: (x, S[1] + S[3] / 3, 5, S[3] / 3)  # on the display's side edges, a third of its height
                  for side, x in (("left", S[0] + 1.5), ("right", S[0] + S[2] - 6.5))}
 REPLY = mail_button(LEFT, "reply")  # Mail's Reply button, in the scenes with Mail in the left zone
+
+# Finding windows and Dragging from the Dock both pick the pink app's second window.
+DOCK_ICON = icon_center(S, "pink")
+DM = dockmenu_origin(S, "pink")
+DM_ROW2 = (DM[0] + 95, DM[1] + 44 + 1.5 * DM_ROW_H)
 
 
 # ---------------------------------------------------------------- shapes
@@ -155,6 +160,15 @@ def panel(tl, cls, z, start, end):
                    (end + .2, opacity(0, scale(.98)))], origin=center(z))
 
 
+def dock_menu(tl, opened, hovered, dismissed):
+    """The menu opens above the Dock icon, highlights its second row, then closes on a click or drag."""
+    low, up = "transform:translateY(5px)", "transform:translateY(0px)"
+    tl.track("dm", [(opened, opacity(0, low), EOUT), (opened + .2, opacity(1, up)), (dismissed, opacity(1, up)),
+                    (dismissed + .1, opacity(0, up)), (dismissed + .18, opacity(0, low))])
+    shown(tl, "dmrow", hovered, dismissed + .18, .08, .001)
+    return dockmenu(DM, "pink", (118, 96, 130), 1)
+
+
 class Pointer:
     """The pointer on a scene's timeline: it rests, moves, clicks and drags. `tracks` emits the keyframes once
     the scene has described all of it; `svg` draws it, with the click ripples. While the mouse button is held
@@ -195,6 +209,16 @@ class Pointer:
                 k = ease_progress(e, (t - t0) / (t1 - t0)) if e and t1 > t0 else 0
                 return tuple(a + (b - a) * k for a, b in zip(p0, p1))
         return self.position
+
+    def crossing(self, span, zone, leaving=False):
+        """When the pointer first enters (or leaves) a zone during a drag, for the drop highlight."""
+        x, y, w, h = zone
+        for tick in range(int(span[0] * 500), int(span[1] * 500) + 1):
+            px, py = self.at(tick / 500)
+            inside = x <= px <= x + w and y <= py <= y + h
+            if inside != leaving:
+                return tick / 500
+        raise ValueError(f"Pointer does not cross zone {zone} during {span}")
 
     def tracks(self):
         self.tl.track("cur", [(t, at(*p), e) for t, p, e in self.path])

@@ -19,12 +19,13 @@ from tour_common import (FULL, LEFT, RESTART_COVER, RIGHT, TAP, bottom_half, des
 DUR = 9.4  # loop length, seconds, before PAUSES lengthens its still stretches
 T_STILL = 3.0  # frame shown where CSS animations don't run: the zones cleared, the Launcher open in the left one
 TITLE = (
-    "Clearing a display with the keyboard in Zonogy. A shortcut minimizes every window on the display, and its zones "
-    "stay, empty, with the Launcher open in one. Pressed again, it resets the display to one zone."
+    "Clearing a display in Zonogy. The first press minimizes every window on the display and leaves the "
+    "zones in place. The Launcher opens in one of the empty zones. A second press resets the display to one "
+    "zone."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
-    ("Clear the display: every window is minimized, and the zones stay", .3, 4.0),
-    ("Clear it again to go back to one zone", 4.3, 7.9),
+    ("Clear the display to minimize all windows and keep the zones", .3, 4.0),
+    ("Press the shortcut again to go back to one zone", 4.3, 7.9),
 )
 KEYS = (("{clear}", 80, "kclear"),)
 

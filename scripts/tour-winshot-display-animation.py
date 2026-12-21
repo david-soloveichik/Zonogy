@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates Resources/Tour/winshot-display.svg, the scene on the WinShot tour's Switching snapshots page.
+"""Generates Resources/Tour/winshot-display.svg for the WinShot page Saving and restoring snapshots.
 
 One loop, on two displays. The chooser is open on the main display, showing its saved arrangements. One of
 their thumbnails is dragged onto the smaller display: the thumbnail follows the pointer, and the display under
@@ -20,10 +20,10 @@ from tour_common import CONTENT_OPACITY, PAUSES, Pointer, progress, shown
 DUR = 8.6  # loop length, seconds, before PAUSES lengthens its still stretches
 T_STILL = 2.5  # frame shown where CSS animations don't run: the chooser open, the pointer on a thumbnail
 TITLE = (
-    "Opening a WinShot snapshot on another display. Dragging a snapshot's thumbnail from the chooser onto another "
-    "display opens that arrangement there, fitted to that display."
+    "Restoring a WinShot snapshot on another display. Drag a thumbnail from the chooser to another display. "
+    "Zonogy adjusts the layout to fit that display."
 )
-CAPTIONS = (("Drag a snapshot to another display to open its arrangement there", 1.4, 6.6),)
+CAPTIONS = (("Drag a snapshot to another display to restore it there", 1.4, 6.6),)
 
 S1, S2 = MAIN_DISPLAY, SIDE_DISPLAY
 _t1, _h1, _w1, (_l1, _) = columns(S1, dock_origin(S1)[1] - GAP)

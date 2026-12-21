@@ -20,14 +20,14 @@ from tour_common import (LEFT, RIGHT, TAP, bottom_half, circle_runs, destination
 DUR = 10.0  # loop length, seconds, before PAUSES lengthens its still stretches
 T_STILL = 2.8  # frame shown where CSS animations don't run: the keys held, the circle on the empty zone
 TITLE = (
-    "Stepping between zones with the keyboard in Zonogy. While the modifier keys are held, each arrow key moves "
-    "a circle to the next zone in that direction. Releasing over an empty zone makes it the destination and "
-    "opens the Launcher there. Releasing over a window's zone focuses that window."
+    "Stepping between zones in Zonogy. Hold the modifier keys and use the arrows to move a circle between "
+    "zones. Release the keys to focus the window in the selected zone. If the zone is empty, it becomes the "
+    "destination and the Launcher opens there."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
-    ("Hold the modifier keys and press arrows: a circle steps between zones", .5, 3.1),
-    ("Release on an empty zone to make it the destination, with the Launcher", 3.4, 5.8),
-    ("Release on a window's zone to focus that window", 6.0, 9.2),
+    ("Hold the modifier keys and use the arrows to move the circle", .5, 3.1),
+    ("Release the keys to open the Launcher in the empty zone", 3.4, 5.8),
+    ("Release the keys to focus the selected window", 6.0, 9.2),
 )
 KEYS = (("{navigation keys}", 80, "khold"), ("←", 40, "kleft"), ("↑", 40, "kup"), ("↓", 40, "kdown"), ("→", 40, "kright"))
 

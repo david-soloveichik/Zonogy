@@ -1,79 +1,65 @@
 #!/usr/bin/env python3
 """Generates Resources/Tour/zones.svg, the scene on the Welcome chapter's Zones page.
 
-One loop: two windows fill the display's two zones, and labels name the New Zone Bar on each side. Clicking
-the left New Zone Bar splits that side: the window there keeps the top, and the new zone under
-it is empty, so it shows a placeholder, is the destination, and has the Launcher open in it. That side now
-holds two zones, so its bar is gone. Clicking the placeholder's × removes the zone again, and the window above
-takes back the whole side, where the loop began.
+Two tiled windows share the display. The pointer minimizes the right window and chooses a different one in
+the Launcher that opens in its place. The left window and the dividing line stay put throughout the loop.
 
 Usage: python3 scripts/tour-zones-animation.py Resources/Tour/zones.svg
 """
 import sys
 
-from animation_common import EIO, Timeline, launcher, opacity, placeholder, resizable_window
-from tour_common import (CONTENT_OPACITY, LEFT, NEW_ZONE_BARS, RIGHT, Pointer, bottom_half, destination_indicator,
-                         label, new_zone_bar, panel, shown, top_half, window, write_scene)
+from animation_common import Timeline, center, launcher, launcher_origin, placeholder, row_center
+from tour_common import (LEFT, RESTART_COVER, RIGHT, Pointer, arriving, arriving_window, destination_indicator,
+                         hidden, inactive_lights, label, new_zone_bar, panel, shown, window, write_scene)
 
-DUR = 9.2  # loop length, seconds, before PAUSES lengthens its still stretches
-T_STILL = 5.3  # frame shown where CSS animations don't run: the new zone, empty, with the Launcher open in it
+DUR = 8.4  # loop length, seconds, before PAUSES lengthens its still stretches
+T_STILL = 3.7  # the Launcher in the emptied zone
 TITLE = (
-    "Zones in Zonogy. A bar on each side edge of the display adds a tiling zone there. A new zone is empty: it "
-    "shows a placeholder, with the Launcher open in it to pick a window for it. Clicking the placeholder's close "
-    "button removes the zone."
+    "Zones in Zonogy. Two windows sit side by side. When you minimize the window on the right, the Launcher "
+    "opens in the empty zone. The window you choose fills that zone. The window on the left stays put."
 )
-CAPTIONS = (  # (text, shown from, fading out at)
-    ("Click a New Zone Bar to add a zone", 2.8, 5.6),
-    ("Click × on an empty zone to remove it", 5.9, 7.7),
+CAPTIONS = (
+    ("Minimize a window and its zone stays in place", .3, 3.8),
+    ("Pick any window in the Launcher to fill the zone", 4.1, 7.1),
 )
 
-NEW = bottom_half(LEFT)  # the empty zone added by a click, and removed
-ROWS = (("green", 96, 52), ("amber", 116, 62), ("teal", 86, 48), ("pink", 104, 56))  # the Launcher's rows
-ADD, REMOVE = 3.55, 6.65  # clicks: the left New Zone Bar, then ×
-REST = (RIGHT[0] + 170, RIGHT[1] + 250)  # pointer rest point
-_lx, _ly, _lw, _lh = NEW_ZONE_BARS["left"]
-_rx, _ry, _rw, _rh = NEW_ZONE_BARS["right"]
-LEFT_BAR = (_lx + _lw / 2, _ly + _lh / 2)
-CLOSE = (NEW[0] + 20, NEW[1] + 20)  # the placeholder's ×
+ROWS = (("orange", 96, 52), ("blue", 116, 62), ("green", 86, 48), ("pink", 104, 56))
+MINIMIZE, PICK = 1.8, 5.4
+RESTART = 7.4
+OPENING = RESTART + RESTART_COVER / 2  # return to the first window while the scene is covered
+REST = (RIGHT[0] + 240, RIGHT[1] + 295)
+FIRST_ROW = (launcher_origin(RIGHT)[0] + 90, row_center(RIGHT, 0))
 
 
 def build(path):
     tl = Timeline(DUR, T_STILL)
     pointer = Pointer(tl, REST)
-    pointer.move(2.7, 3.4, LEFT_BAR)
-    pointer.click(ADD)
-    pointer.move(4.2, 4.8, (NEW[0] + 44, NEW[1] + NEW[3] - 56))  # aside, clear of the new zone's ×
-    pointer.move(5.9, 6.5, CLOSE)
-    pointer.click(REMOVE)
-    pointer.move(7.6, 8.4, REST)
+    pointer.move(.8, MINIMIZE - .15, (RIGHT[0] + 26, RIGHT[1] + 11))  # yellow minimize button
+    pointer.click(MINIMIZE)
+    pointer.move(2.15, 2.6, (RIGHT[0] + 48, RIGHT[1] + 92))  # clear the empty zone's ×
+    pointer.move(4.35, PICK - .2, FIRST_ROW)
+    pointer.click(PICK)
+    pointer.move(PICK + .7, PICK + 1.3, REST)
     pointer.tracks()
 
-    # The left window gives up its lower half to the new zone, and takes it back when the zone is removed. That
-    # side holds two zones meanwhile, so its New Zone Bar goes.
-    whole, halved = "transform:scaleY(1)", f"transform:scaleY({top_half(LEFT)[3] / LEFT[3]:.4f})"
-    tl.track("split", [(ADD + .05, whole, EIO), (ADD + .45, halved), (REMOVE + .1, halved, EIO), (REMOVE + .5, whole)],
-             origin=(0, LEFT[1]))
-    tl.css.append(".split rect{vector-effect:non-scaling-stroke}")
-    tl.track("nzbar", [(ADD + .05, opacity(1)), (ADD + .25, opacity(0)), (REMOVE + .3, opacity(0)),
-                       (REMOVE + .5, opacity(1))])
-    shown(tl, "empty", ADD + .2, REMOVE + .05)
-    panel(tl, "lc", NEW, ADD + .4, REMOVE + .03)
-    shown(tl, "barname", .5, 2.6, .3, .3)
-    shown(tl, "emptyname", ADD + 1.0, REMOVE - .9, .3, .3)
+    hidden(tl, "original", MINIMIZE + .05, OPENING)
+    shown(tl, "empty", MINIMIZE + .15, PICK + .2)
+    panel(tl, "launcher", RIGHT, MINIMIZE + .35, PICK + .05)
+    shown(tl, "name", MINIMIZE + .7, PICK)
+    arriving(tl, "picked", RIGHT, (launcher_origin(RIGHT)[0] + 26, FIRST_ROW[1]), PICK + .1, OPENING, .001)
 
-    mid = NEW[1] + NEW[3] / 2
+    x, y = center(RIGHT)[0], launcher_origin(RIGHT)[1]
     content = [
-        resizable_window(LEFT, "purple", "split", "", CONTENT_OPACITY),
-        window(RIGHT, "blue"),
-        new_zone_bar("left", "nzbar"), new_zone_bar("right"),
-        f'<g class="empty">\n{placeholder("ph", NEW)}\n{destination_indicator(NEW)}\n</g>',
-        launcher("lc", NEW, ROWS),
-        label("barname", "New Zone Bar", (LEFT_BAR[0] + 150, LEFT_BAR[1] - 70), LEFT_BAR),
-        label("barname", "New Zone Bar", (_rx + _rw / 2 - 150, LEFT_BAR[1] - 70), (_rx + _rw / 2, _ry + _rh / 2)),
-        label("emptyname", "Empty zone", (NEW[0] + NEW[2] + 112, mid), (NEW[0] + NEW[2] - 10, mid)),
+        window(LEFT, "purple"), inactive_lights("inactive", LEFT),
+        f'<g class="original">{window(RIGHT, "blue")}</g>',
+        f'<g class="empty">{placeholder("ph", RIGHT)}{destination_indicator(RIGHT)}</g>',
+        new_zone_bar("left"), new_zone_bar("right"),
+        launcher("launcher", RIGHT, ROWS, running=("orange", "blue")),
+        label("name", "Launcher", (x, y - 56), (x, y)),
+        arriving_window("picked", RIGHT, "orange"),
         pointer.svg(),
     ]
-    write_scene(path, TITLE, "scripts/tour-zones-animation.py", tl, content, CAPTIONS)
+    write_scene(path, TITLE, "scripts/tour-zones-animation.py", tl, content, CAPTIONS, restart_at=RESTART)
 
 
 if __name__ == "__main__":

@@ -18,12 +18,12 @@ from tour_common import (FULL, LEFT, RESTART_COVER, RIGHT, TAP, bottom_half, ina
 DUR = 7.0  # loop length, seconds, before PAUSES lengthens its still stretches
 T_STILL = 4.2  # frame shown where CSS animations don't run: the focused window filling the display
 TITLE = (
-    "Keeping one zone with the keyboard in Zonogy. A shortcut keeps only the focused window's zone: the window "
-    "fills the display, and the other windows are minimized."
+    "Keeping one zone in Zonogy. The focused window fills the display. Zonogy minimizes the other windows "
+    "and removes their zones."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
     ("Keep only the focused window's zone", .3, 2.6),
-    ("It fills the display, and the other windows are minimized", 2.9, 5.6),
+    ("The window fills the display, and Zonogy minimizes the others", 2.9, 5.6),
 )
 KEYS = (("{one zone}", 80, "kone"),)
 

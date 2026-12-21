@@ -1,48 +1,43 @@
-/// The tour's Welcome chapter: Zonogy's permissions and the recommended macOS settings not set yet, zones, the
-/// destination, finding windows, more to discover, and the Zonogy menu.
+/// The tour's Welcome chapter covers setup, filling zones, changing the layout and finding windows.
 import AppKit
 
 extension TourPage {
-    static func welcomeChapter() -> [TourPage] {
-        let minimize = shortcutKeys(.minimizeActiveWindow)
+    static func welcomeChapter(accessibilityGranted: Bool = AccessibilityPermission.isGranted) -> [TourPage] {
+        let setup: [Block] = accessibilityGranted ? [
+            .paragraph("Review the recommended Desktop & Dock settings. For example, Zonogy extensively uses window minimization and the option to minimize windows into their app's Dock icon avoids filling up the Dock with extra icons."),
+            .button(title: "Finish setting up…") {
+                TourWindowController.shared.contentViewController?.presentAsSheet(TourPageSheetViewController(page: .finishSettingUp))
+            },
+        ] : [
+            .paragraph("Once you grant permission, Zonogy restarts and returns to this page."),
+        ]
 
         return [
-            TourPage(title: "Permissions", blocks: [
-                .permissions,
-                .points([
-                    Point(lead: AccessibilityPermission.name, text: "is required. It lets Zonogy move and resize windows and respond to its shortcuts."),
-                    Point(lead: "Screen Recording", text: "is optional. It is used only for the thumbnails of WinShot snapshots."),
-                ]),
-                .paragraph("Granting a permission restarts Zonogy, and this tour returns to this page."),
-            ] + recommendedSettingsNotYetSet()),
+            TourPage(title: "Setup", blocks: [
+                .paragraph("Zonogy needs permission to move and resize windows and respond to keyboard shortcuts."),
+                .permission(.accessibility),
+            ] + setup),
             TourPage(title: "Zones", scene: "zones", blocks: [
-                .paragraph("An empty zone shows a placeholder that holds the space for a window. Click a New Zone Bar at the side of the display to add a zone, and × on an empty zone to remove it."),
-                .tryIt("Click a New Zone Bar, then × on the new zone. A bar disappears once no more zones can be added on its side."),
+                .paragraph("Zonogy divides each display into zones, one window per zone. When you minimize or close a window, the Launcher opens in the empty zone."),
+                .tryIt("Drag this tour aside, then click the yellow minimize button on a tiled window. In the Launcher, click › next to the app's name and pick the window you minimized."),
             ]),
             TourPage(title: "The destination zone", scene: "destination", blocks: [
-                .paragraph("The next window opens in the destination zone, marked by a glow."),
-                .paragraph("When every zone is full, new windows float above the tiles."),
-                .tryIt("Minimize a window with \(minimize), then open a new window in any app, such as an email reply."),
+                .paragraph("The destination zone is marked with a 'glow', indicating where the next opened window will be placed."),
+                .paragraph("When every zone is occupied, the new window floats above the tiles."),
+            ]),
+            TourPage(title: "Changing the layout", scene: "layout", blocks: [
+                .paragraph("Click a New Zone Bar at the side of the display to add a zone. (The bar isn't shown when that side is full.)"),
+                .paragraph("Click × on an empty zone to remove it."),
             ]),
             TourPage(title: "Finding windows", scene: "finding", blocks: [
+                .paragraph("Zonogy uses Control-Command (\(keys("⌃⌘"))) for many shortcuts and mouse gestures (configurable)."),
                 .points([
-                    Point(lead: "Launcher (\(shortcutKeys(.showLauncher))):", text: "type to find any app or window. \(keys("Tab")) lists an app's windows."),
-                    Point(lead: "CmdTab (\(shortcutKeys(.showCmdTab))):", text: "switches between windows, not apps, most recent first."),
-                    Point(lead: "Dock:", text: "click an icon for the app's main or most recently used window, or hover to choose among its windows. Hold \(keys("Shift")) for the normal Dock, for example to rearrange icons."),
+                    Point(lead: "Launcher (\(shortcutKeys(.showLauncher))):", text: "type to find any app or window."),
+                    Point(lead: "CmdTab (\(shortcutKeys(.showCmdTab))):", text: "switch between windows of all apps, most recent first."),
+                    Point(lead: "Dock:", text: "click for the main or last-used window. Hover to choose."),
                 ]),
-                .tryIt("Hover over a running app's Dock icon."),
-            ]),
-            TourPage(title: "More to discover", blocks: [
-                .points([
-                    Point(lead: "Floating Zone Bar (bottom edge):", text: "click it to float the next window above the tiles, or drop a window on it."),
-                    Point(lead: "Drag a Dock icon, notification, file, link, or email", text: "onto an empty zone, a New Zone Bar, or the Floating Zone Bar to open it there."),
-                    Point(lead: "Hold \(keys("Option"))", text: "while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app."),
-                ]),
-                .heading("Zonogy menu"),
-                .callouts([
-                    Point(lead: "Should Zonogy ignore a window, or stop ignoring one?", text: "Choose this to see why and to add an exception (added to Preferences > Exceptions)."),
-                    Point(lead: "This tour", text: "is under Help."),
-                ], picture: "zonogy-menu"),
+                .paragraph("Click Zonogy's menu bar icon and choose Help > Zonogy Tour… to reopen this tour."),
+                .paragraph("If Zonogy ignores a window by mistake or tiles one it shouldn't, choose Inspect Frontmost Window… from the Zonogy menu."),
             ]),
         ]
     }

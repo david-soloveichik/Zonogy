@@ -1,30 +1,16 @@
-/// The recommended Desktop & Dock settings. The Finish setting up page, shown in a sheet from Preferences > General,
-/// lists them all, each checked off while it is set; the tour's first page lists only those not set yet, each with
-/// a red cross. Each setting is read from the preferences macOS keeps for it, where a missing key means the
-/// setting's default. (Only separate Spaces has an API, and it gives the setting in force since login rather than
-/// the one System Settings shows.)
+/// The Finish setting up sheet in the tour and Preferences > General lists the recommended Desktop & Dock
+/// settings, each checked off while it is set. A missing key means the macOS default. Only separate Spaces
+/// has an API, and it gives the setting in force since login rather than the one System Settings shows.
 import Foundation
 
 extension TourPage {
     static let finishSettingUp = TourPage(title: "Finish setting up", blocks: [
-        .paragraph("These settings in System Settings > Desktop & Dock are recommended."),
+        .paragraph("Check these options in System Settings > Desktop & Dock."),
         .points(recommendedSettings.map { Point(lead: $0.lead, text: $0.text, mark: .check(isDone: $0.isSet)) }),
         openDesktopAndDockSettings,
-        .paragraph("More suggestions, such as remapping Caps Lock, are in the README."),
+        .paragraph("The README has more suggestions, including how to remap Caps Lock."),
         .button(title: "Open Additional Suggestions…") { AppLinks.open(AppLinks.additionalSuggestions) },
     ])
-
-    /// The tour's part about the recommended settings not set yet, or nothing while all are. A setting set while
-    /// the part shows stays in it until the page opens again.
-    static func recommendedSettingsNotYetSet() -> [Block] {
-        let notSet = recommendedSettings.filter { !$0.isSet() }
-        guard !notSet.isEmpty else { return [] }
-        return [
-            .heading("Recommended changes to Desktop & Dock settings"),
-            .points(notSet.map { Point(lead: $0.lead, text: $0.text, mark: .cross) }),
-            openDesktopAndDockSettings,
-        ]
-    }
 
     /// Whether every recommended setting is set, for the Desktop & Dock banner in Preferences > General.
     static var isEveryRecommendedSettingSet: Bool {
@@ -39,7 +25,7 @@ extension TourPage {
     }
 
     private static let recommendedSettings = [
-        RecommendedSetting(lead: "Minimize windows using:", text: "Scale Effect. Zonogy minimizes often, and Scale is quicker.",
+        RecommendedSetting(lead: "Minimize windows using:", text: "Scale Effect. It minimizes windows faster.",
                            isSet: { setting("mineffect", in: dock) as? String == "scale" }),
         RecommendedSetting(lead: "Minimize windows into application icon:", text: "on, so minimized windows do not fill the Dock.",
                            isSet: { setting("minimize-to-application", in: dock) as? Bool == true }),

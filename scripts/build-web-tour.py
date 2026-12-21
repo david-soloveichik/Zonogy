@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Builds docs/tour.md, the tour as a web page, from specs/TOUR-SCRIPT.md: each page's title, scene and text,
-with the default keys in place of the script's {tokens}. A picture with lines beside it in the app is under them
-here, as large as it is drawn, without the arrows. The scenes and pictures are copied from Resources/Tour to
-docs/images/tour, the scenes with the default keys on their keycaps. The controls (banners, buttons, checkboxes)
-and status capsules are left out, and so is the page that asks for Accessibility: they only work in the app.
+with the default keys in place of the script's {tokens}. The scenes are copied from Resources/Tour to
+docs/images/tour with the default keys on their keycaps. Controls and the page that asks for Accessibility
+are left out since they only work in the app.
 
 Usage: python3 scripts/build-web-tour.py (scripts/build-tour-animations.sh runs it after the scenes)
 """
@@ -16,8 +15,8 @@ SCRIPT, SCENES = ROOT / "specs/TOUR-SCRIPT.md", ROOT / "Resources/Tour"
 PAGE, IMAGES = ROOT / "docs/tour.md", ROOT / "docs/images/tour"
 SCENE_WIDTH = 580  # as wide as the app shows a scene (TourPageView.contentWidth): the page's are no larger
 
-INTRO = ("The tour Zonogy opens on first launch. Keys shown are the default shortcuts, which you can change in "
-         "Preferences > Shortcuts.")
+INTRO = ("Zonogy shows this tour the first time you open the app. You can change the default shortcuts shown "
+         "here in Preferences > Shortcuts.")
 
 
 def text(block, keys):
@@ -26,10 +25,9 @@ def text(block, keys):
     return re.sub(r"\{(.+?)\}", lambda token: f"`{keys[token[1]]}`", block)
 
 
-def scene(name, keys, width=SCENE_WIDTH):
+def scene(name, keys):
     """Copies scene `name` with the default keys on its keycaps, set as the app sets them (see TourKeycaps): a
-    single key larger. The defaults all fit their caps, so none is set smaller. Returns the image for the page,
-    `width` wide, or as wide as it is drawn for None."""
+    single key larger. The defaults all fit their caps, so none is set smaller. Returns the image for the page."""
     svg = (SCENES / f"{name}.svg").read_text()
 
     def cap(token):
@@ -38,8 +36,7 @@ def scene(name, keys, width=SCENE_WIDTH):
 
     (IMAGES / f"{name}.svg").write_text(re.sub(r">\{(.+?)\}<", cap, svg))
     title = re.search(r"<title[^>]*>(.*?)</title>", svg, re.S)[1]
-    width = width or re.search(r'viewBox="0 0 ([\d.]+)', svg)[1]
-    return f'<img src="images/tour/{name}.svg" alt="{html.escape(html.unescape(title))}" width="{width}" />'
+    return f'<img src="images/tour/{name}.svg" alt="{html.escape(html.unescape(title))}" width="{SCENE_WIDTH}" />'
 
 
 def page(title, body, keys):
@@ -48,16 +45,11 @@ def page(title, body, keys):
     for block in re.split(r"\s*\n\s*\n\s*", body.strip()):
         if block.startswith("[Banners:") and "Accessibility" in block:
             return None
-        if picture := re.match(r"\[Picture: (.+)\]\n", block):
-            out += [text(line.removeprefix("→ "), keys) for line in block.splitlines()[1:]]
-            out.append(scene(picture[1], keys, None))
-        elif block.startswith("#### "):  # a part of the page that reads as a page of its own, under a line
-            out += ["---", "### " + block.removeprefix("#### ")]
-        elif named := re.match(r"Scene captions \(`(.+)`\):", block):
+        if named := re.match(r"Scene captions \(`(.+)`\):", block):
             out.append(scene(named[1], keys))
         elif block.startswith("> Try it: "):
             out.append("> **Try it:** " + text(block.removeprefix("> Try it: "), keys))
-        elif not block.startswith(("[Banners:", "[Button:", "[Checkbox:", "[Status:", "---")):
+        elif not block.startswith(("[Banners:", "[Button:", "[Checkbox:", "---")):
             out.append(text(block, keys))
     return "\n\n".join(out)
 

@@ -10,8 +10,7 @@ final class TourPageView: NSView {
     private static let titleFont = NSFont.systemFont(ofSize: 20, weight: .semibold)
     private static let bodyFont = NSFont.systemFont(ofSize: 13)
     private static let markFont = NSFont.systemFont(ofSize: 13, weight: .bold)
-    /// How far a bulleted line's text stands in from the bullet, and the lines beside a picture from the page's edge.
-    static let pointIndent: CGFloat = 14
+    private static let pointIndent: CGFloat = 14
 
     /// The page's permission banners, if it has them, for the tour to wire up.
     private(set) var permissionBanners: PermissionBannersView?
@@ -49,34 +48,13 @@ final class TourPageView: NSView {
 
         stack.addArrangedSubview(Self.titleLabel(page.title))
 
-        var heading: NSView?  // the last block's view, when that block was a heading
         for block in page.blocks {
             let view = makeView(for: block)
-            var isHeading = false
-            if case .heading = block {
-                isHeading = true
-                // A part that reads as a page of its own stands apart, under a line across the page.
-                let line = NSBox()
-                line.boxType = .separator
-                if let above = stack.arrangedSubviews.last {
-                    stack.setCustomSpacing(28, after: above)
-                }
-                stack.addArrangedSubview(line)
-                line.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-                stack.setCustomSpacing(24, after: line)
-            }
-            if case .callouts = block, let heading {
-                // The lines beside a picture leave room above them for the heading, so the picture starts level
-                // with the top of the heading's capitals.
-                let font = Self.titleFont
-                stack.setCustomSpacing(font.ascender - font.capHeight - heading.fittingSize.height, after: heading)
-            }
-            heading = isHeading ? view : nil
             stack.addArrangedSubview(view)
             switch block {
-            case .button, .toggle, .status, .heading:
+            case .button, .toggle:
                 break  // These keep their own width.
-            case .paragraph, .points, .tryIt, .note, .callouts, .permissions:
+            case .paragraph, .points, .tryIt, .note, .permission:
                 view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
             }
         }
@@ -149,12 +127,8 @@ final class TourPageView: NSView {
             return TintedBoxView(lead: "Try it:", text: text, leadColor: .controlAccentColor, tint: .controlAccentColor, width: width)
         case .note(let lead, let text):
             return TintedBoxView(lead: lead, text: text, leadColor: .labelColor, tint: .systemOrange, width: width)
-        case .heading(let text):
-            return Self.titleLabel(text)
-        case .callouts(let lines, let picture):
-            return TourCalloutsView(lines: lines, picture: picture, width: width)
-        case .permissions:
-            let banners = PermissionBannersView()
+        case .permission(let permission):
+            let banners = PermissionBannersView(only: permission)
             permissionBanners = banners
             return banners
         case .toggle(let title, let isOn, let set):
@@ -163,10 +137,6 @@ final class TourPageView: NSView {
             checkbox.tag = toggleSetters.count
             toggleSetters.append(set)
             return checkbox
-        case .status(let text, let symbol, let color):
-            let badge = PreferenceStatusBadge()
-            badge.update(title: text, symbol: symbol, color: color)
-            return badge
         case .button(let title, let action):
             let button = NSButton(title: title, target: self, action: #selector(buttonPressed(_:)))
             button.bezelStyle = .rounded
@@ -176,7 +146,6 @@ final class TourPageView: NSView {
         }
     }
 
-    /// A title: the page's, or a heading's.
     private static func titleLabel(_ text: String) -> NSTextField {
         let label = NSTextField(labelWithString: text)
         label.font = titleFont
@@ -192,7 +161,6 @@ final class TourPageView: NSView {
         let start: NSAttributedString
         switch point.mark {
         case .bullet: start = NSAttributedString(string: "•", attributes: [.font: bodyFont])
-        case .cross: start = mark(isDone: false, font: markFont)
         case .check(let isDone): start = mark(isDone: isDone(), font: markFont)
         }
         let line = NSMutableAttributedString(attributedString: start)

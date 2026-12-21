@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Generates Resources/Tour/keyboard-acting.svg, the scene on the Keyboard chapter's Acting on this zone
-page.
+"""Generates Resources/Tour/keyboard-acting.svg for the Keyboard page Shortcuts for the selected zone.
 
 One loop, worked from the keyboard (the keys pressed show under the display, as the user's current keys).
 Three windows fill three zones, and the left one is focused. With the
@@ -22,13 +21,13 @@ from tour_common import (CONTENT_OPACITY, LEFT, RESTART_COVER, RIGHT, TAP, botto
 DUR = 10.6  # loop length, seconds, before PAUSES lengthens its still stretches
 T_STILL = 1.9  # frame shown where CSS animations don't run: the keys held, the circle on the top-right zone
 TITLE = (
-    "Acting on a zone with the keyboard in Zonogy. While the modifier keys are held and the circle is on a zone, "
-    "one key moves the focused window into that zone, swapping with the window there, and another adds a zone "
-    "under it, where the Launcher opens."
+    "Shortcuts for the selected zone in Zonogy. A circle marks the selected zone. Keep holding the modifier "
+    "keys and press the move key to swap the focused window with the window in that zone. The add key "
+    "creates a zone below the selected one and opens the Launcher there."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
-    ("With the circle on a zone, the move key brings your window into it", .5, 4.0),
-    ("The add key adds a zone there, ready to fill", 4.4, 9.0),
+    ("Move the focused window to the zone marked by the circle", .5, 4.0),
+    ("The Launcher opens in the new zone below", 4.4, 9.0),
 )
 KEYS = (("{navigation keys}", 80, "khold"), ("←", 40, "kleft"), ("↑", 40, "kup"), ("↓", 40, "kdown"), ("→", 40, "kright"),
         ("{move key}", 56, "kmove"), ("{add key}", 56, "kadd"))

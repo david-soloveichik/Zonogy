@@ -12,20 +12,20 @@ Usage: python3 scripts/tour-finding-animation.py Resources/Tour/finding.svg
 """
 import sys
 
-from animation_common import (DM_ROW_H, EIO, EOUT, LW, ROW_H, ZBLUE, Timeline, bar, dockmenu, dockmenu_origin,
-                              icon_center, n, opacity, placeholder, rect)
-from tour_common import (LEFT, RESTART_COVER, RIGHT, S, Pointer, arriving, arriving_window, bottom_half,
-                         destination_indicator, new_zone_bar, panel, top_half, window, write_scene)
+from animation_common import EIO, LW, ROW_H, ZBLUE, Timeline, bar, n, opacity, placeholder, rect
+from tour_common import (DM_ROW2, DOCK_ICON, LEFT, RESTART_COVER, RIGHT, Pointer, arriving, arriving_window,
+                         bottom_half, destination_indicator, dock_menu, new_zone_bar, panel, top_half, window,
+                         write_scene)
 
 DUR = 10.4  # loop length, seconds, before PAUSES lengthens its still stretches
 T_STILL = 1.3  # frame shown where CSS animations don't run: CmdTab open in the empty zone
 TITLE = (
-    "Finding windows in Zonogy. CmdTab lists windows, most recent first, and the one chosen fills the empty "
-    "destination zone. Hovering over a Dock icon lists that app's windows, and the one clicked fills the zone."
+    "Finding windows in Zonogy. CmdTab lists windows, most recent first. The window you choose fills the "
+    "empty destination zone. You can also hover over a Dock icon and choose one of the app's windows."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
     ("CmdTab switches between windows, most recent first", .5, 4.1),
-    ("Or hover over a Dock icon and pick one of its windows", 5.2, 8.8),
+    ("Hover over a Dock icon to choose one of the app's windows", 5.2, 8.8),
 )
 
 ZONE = bottom_half(RIGHT)  # the empty zone, the destination
@@ -33,15 +33,11 @@ WINDOWS = (("purple", 104, True), ("blue", 122, True), ("teal", 92, False), ("gr
 #   rows, most recent first: (app, title width, in a zone?). The third is chosen.
 CT_H = 34 + len(WINDOWS) * ROW_H + 8  # CmdTab: a header over its rows
 CT = (ZONE[0] + (ZONE[2] - LW) / 2, ZONE[1] + (ZONE[3] - CT_H) / 2)
-DM = dockmenu_origin(S, "pink")
-DM_ROWS = (118, 96, 130)  # title widths; the second is the window clicked
 OPENED, STEP, CHOSEN, CUT1 = .9, 1.7, 2.6, 4.5  # CmdTab opens, steps, closes on a window; that window goes
 PICK = 6.9  # the click in the DockMenu
 RESTART = 9.3  # the picture is covered from here, and returns to its opening arrangement (see write_scene)
 OPENING = RESTART + RESTART_COVER / 2  # when it does, unseen
 REST = (LEFT[0] + 250, LEFT[1] + 280)  # pointer rest point
-DOCK_ICON = icon_center(S, "pink")
-DM_ROW2 = (DM[0] + 95, DM[1] + 44 + 1.5 * DM_ROW_H)
 
 
 def row_y(i):
@@ -85,10 +81,7 @@ def build(path):
     arriving(tl, "chosen", ZONE, (CT[0] + 26, row_y(2)), CHOSEN + .05, CUT1, .25)
 
     # The DockMenu opens while the pointer rests on the Dock icon, and closes on the click.
-    low, up = "transform:translateY(5px)", "transform:translateY(0px)"
-    tl.track("dm", [(5.95, opacity(0, low), EOUT), (6.15, opacity(1, up)), (PICK + .05, opacity(1, up)),
-                    (PICK + .15, opacity(0, up)), (PICK + .23, opacity(0, low))])
-    tl.track("dmrow", [(6.58, opacity(0)), (6.66, opacity(1)), (PICK + .23, opacity(1)), (PICK + .231, opacity(0))])
+    menu = dock_menu(tl, 5.95, 6.58, PICK + .05)
     arriving(tl, "picked", ZONE, DM_ROW2, PICK + .05, OPENING, .001)
 
     # The zone is empty, showing its placeholder, except while either window is in it.
@@ -100,7 +93,7 @@ def build(path):
         window(LEFT, "purple"), window(top_half(RIGHT), "blue"), new_zone_bar("left"),
         f'<g class="empty">\n{placeholder("ph", ZONE)}\n{destination_indicator(ZONE)}\n</g>',
         arriving_window("chosen", ZONE, "teal"), arriving_window("picked", ZONE, "pink"),
-        cmdtab(), dockmenu(DM, "pink", DM_ROWS, 1),
+        cmdtab(), menu,
         pointer.svg(),
     ]
     write_scene(path, TITLE, "scripts/tour-finding-animation.py", tl, content, CAPTIONS, restart_at=RESTART)
