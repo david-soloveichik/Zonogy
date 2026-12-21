@@ -55,7 +55,7 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
   - The banners and the lines below them are also shown in Preferences > General.
   - "Enable WinShot" is also the checkbox title in Preferences > Snapshots.
   - The lines of Recommended changes to Desktop & Dock settings are also listed, all five, in the Finish setting up sheet from Preferences > General (see Other text).
-  - The names of the Keyboard and WinShot chapters also name the Preferences buttons that open them (see Other text).
+  - The names of the Mouse, Keyboard and WinShot chapters also name the Preferences buttons that open them (see Other text).
 
 ---
 
@@ -320,7 +320,7 @@ Hold {chooser hold} and tap {chooser tap} to open the chooser on the active disp
 
 - By itself: the Welcome chapter on the first launch, and its Permissions page after Zonogy restarts while that page shows (Zonogy restarts itself once Accessibility is granted, and System Settings offers to quit and reopen it once Screen Recording is)
 - Help menu: Zonogy Tour... (reopens the tour at the page last shown)
-- Preferences > Shortcuts, button: Keyboard Tour… (opens the Keyboard chapter)
+- Preferences > Shortcuts, buttons: Mouse Tour… and Keyboard Tour… (open the Mouse and Keyboard chapters)
 - Preferences > Snapshots, button: WinShot Tour… (opens the WinShot chapter)
 
 ### Permission banners (shared with Preferences > General)

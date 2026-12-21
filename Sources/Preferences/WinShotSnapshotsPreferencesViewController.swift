@@ -91,7 +91,7 @@ final class WinShotSnapshotsPreferencesViewController: NSViewController {
             page.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -20),
             winShotHintLabel.trailingAnchor.constraint(equalTo: page.trailingAnchor),
         ])
-        TourChapterButton(chapter: .winShot).place(besideTitle: titleLabel, in: containerView)
+        TourChapterButton.place([.winShot], besideTitle: titleLabel, in: containerView)
 
         self.view = containerView
         syncControls()

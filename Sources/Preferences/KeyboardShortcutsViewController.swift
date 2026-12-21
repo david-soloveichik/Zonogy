@@ -33,7 +33,7 @@ final class KeyboardShortcutsViewController: NSViewController, NSTableViewDataSo
             titleLabel.topAnchor.constraint(equalTo: containerView.topAnchor, constant: 20),
             titleLabel.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 20),
         ])
-        TourChapterButton(chapter: .keyboard).place(besideTitle: titleLabel, in: containerView)
+        TourChapterButton.place([.mouse, .keyboard], besideTitle: titleLabel, in: containerView)
 
         setupGestureCards(in: containerView, below: titleLabel)
         setupTableView(in: containerView)

@@ -31,7 +31,7 @@ final class MouseGesturesSheetViewController: ModifierCombinationSheetViewContro
                     detail: "Make a tiling zone, or a floating window's zone, the destination"),
                 Walkthrough.Step(
                     trigger: .gesture("double-click a window"),
-                    detail: "Focus it and collapse its display to one tiling zone, as \(KeyboardShortcutPreferences.shared.keyPhrase(for: .collapseToOneZone)) does"),
+                    detail: "Focus it and collapse its display to one tiling zone"),
                 Walkthrough.Step(
                     trigger: .gesture("drag a window"),
                     detail: "Move it by any part, as if by its title bar"),
