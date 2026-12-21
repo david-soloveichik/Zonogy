@@ -133,14 +133,22 @@ final class EventTapController {
                 CGEvent.tapEnable(tap: tap, enable: false)
             }
         }
-        guard let source else { return }
+        guard let tap else { return }
+        // Invalidating the port is what removes the tap from the system: merely disabled, it would
+        // stay registered for the rest of the process.
         if onTapThread, !CFEqual(CFRunLoopGetCurrent(), runLoop) {
-            CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) {
-                CFRunLoopRemoveSource(self.runLoop, source, .commonModes)
+            CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [source] in
+                if let source {
+                    CFRunLoopRemoveSource(self.runLoop, source, .commonModes)
+                }
+                CFMachPortInvalidate(tap)
             }
             CFRunLoopWakeUp(runLoop)
         } else {
-            CFRunLoopRemoveSource(runLoop, source, .commonModes)
+            if let source {
+                CFRunLoopRemoveSource(runLoop, source, .commonModes)
+            }
+            CFMachPortInvalidate(tap)
         }
     }
 
