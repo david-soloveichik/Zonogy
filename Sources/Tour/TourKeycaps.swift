@@ -10,6 +10,7 @@ enum TourKeycaps {
         "minimize": { shortcut(.minimizeActiveWindow)?.displayString },
         "one zone": { shortcut(.collapseToOneZone)?.displayString },
         "clear": { shortcut(.clearOrResetZones)?.displayString },
+        "gesture keys": { ModifierCombinationPreferences.mouseGestures.modifiers.displayString },
         "gesture click": { ModifierCombinationPreferences.mouseGestures.modifiers.displayString + "-click" },
         "navigation keys": { ModifierCombinationPreferences.zoneNavigation.modifiers.displayString },
         // An action inside the zone navigation gesture borrows the key of its shortcut.

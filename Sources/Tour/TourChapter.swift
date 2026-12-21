@@ -4,6 +4,7 @@ import Foundation
 
 enum TourChapter: String, CaseIterable {
     case welcome
+    case mouse
     case keyboard
     case winShot
 
@@ -11,6 +12,7 @@ enum TourChapter: String, CaseIterable {
     var title: String {
         switch self {
         case .welcome: return "Welcome"
+        case .mouse: return "Mouse"
         case .keyboard: return "Keyboard"
         case .winShot: return "WinShot"
         }
@@ -18,9 +20,18 @@ enum TourChapter: String, CaseIterable {
 
     /// The chapter after this one, which Continue opens from this one's last page.
     var next: TourChapter? {
+        neighbor(1)
+    }
+
+    /// The chapter before this one, which Back opens at its last page from this one's first page.
+    var previous: TourChapter? {
+        neighbor(-1)
+    }
+
+    private func neighbor(_ offset: Int) -> TourChapter? {
         let chapters = Self.allCases
-        let index = chapters.firstIndex(of: self)! + 1
-        return index < chapters.count ? chapters[index] : nil
+        let index = chapters.firstIndex(of: self)! + offset
+        return chapters.indices.contains(index) ? chapters[index] : nil
     }
 
     /// The chapter's pages. Their text names shortcuts by their current bindings, and some parts show only
@@ -28,6 +39,7 @@ enum TourChapter: String, CaseIterable {
     func pages() -> [TourPage] {
         switch self {
         case .welcome: return TourPage.welcomeChapter()
+        case .mouse: return TourPage.mouseChapter()
         case .keyboard: return TourPage.keyboardChapter()
         case .winShot: return TourPage.winShotChapter()
         }

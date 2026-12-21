@@ -4,7 +4,7 @@
 
 The tour Zonogy opens on first launch. Keys shown are the default shortcuts, which you can change in Preferences > Shortcuts.
 
-[Welcome](#welcome) · [Keyboard](#keyboard) · [WinShot](#winshot)
+[Welcome](#welcome) · [Mouse](#mouse) · [Keyboard](#keyboard) · [WinShot](#winshot)
 
 ## Welcome
 
@@ -26,14 +26,6 @@ When every zone is full, new windows float above the tiles.
 
 > **Try it:** Minimize a window with `⌘M`, then open a new window in any app, such as an email reply.
 
-### Any zone as the destination
-
-<img src="images/tour/replace.svg" alt="Making an occupied zone the destination in Zonogy. With every zone full, holding the modifier keys and clicking a window makes its zone the destination, marked by a glow. Replying to an email in Mail then opens the reply there, and the window it replaces is minimized. Doing the same on Mail itself makes the next reply take Mail&#x27;s place." width="580" />
-
-Hold `⌃⌘` and click a zone to make it the destination, even if a window is in it. The next window replaces that window, which is minimized.
-
-> **Try it:** Hold `⌃⌘` and click a window, then open a new window, such as an email reply.
-
 ### Finding windows
 
 <img src="images/tour/finding.svg" alt="Finding windows in Zonogy. CmdTab lists windows, most recent first, and the one chosen fills the empty destination zone. Hovering over a Dock icon lists that app&#x27;s windows, and the one clicked fills the zone." width="580" />
@@ -43,6 +35,24 @@ Hold `⌃⌘` and click a zone to make it the destination, even if a window is i
 - **Dock:** click an icon for the app's main or most recently used window, or hover to choose among its windows. Hold `Shift` for the normal Dock, for example to rearrange icons.
 
 > **Try it:** Hover over a running app's Dock icon.
+
+### More to discover
+
+- **Floating Zone Bar (bottom edge):** click it to float the next window above the tiles, or drop a window on it.
+- **Drag a Dock icon, notification, file, link, or email** onto an empty zone, a New Zone Bar, or the Floating Zone Bar to open it there.
+- **Hold `Option`** while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app.
+
+---
+
+### Zonogy menu
+
+**Should Zonogy ignore a window, or stop ignoring one?** Choose this to see why and to add an exception (added to Preferences > Exceptions).
+
+**This tour** is under Help.
+
+<img src="images/tour/zonogy-menu.svg" alt="The Zonogy menu, opened from Zonogy&#x27;s icon in the menu bar." width="264" />
+
+## Mouse
 
 ### Moving and resizing
 
@@ -56,23 +66,23 @@ A window too big for its zone slides fully into view while you use it.
 
 > **Try it:** Drag a window onto another zone.
 
-### More to discover
+### Any zone as the destination
 
-- **Floating Zone Bar (bottom edge):** click it to float the next window above the tiles, or drop a window on it.
-- **Drag a Dock icon, notification, file, link, or email** onto an empty zone, a New Zone Bar, or the Floating Zone Bar to open it there.
-- **Hold `Option`** while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app.
-- **Hold `⌃⌘` while dragging** to float a tiled window or drop a floating window onto an occupied tiling zone.
-- **Hold `⌃⌘` before dragging** to drag a window by any part, as if by its title bar.
+<img src="images/tour/replace.svg" alt="Making an occupied zone the destination in Zonogy. With every zone full, holding the modifier keys and clicking a window makes its zone the destination, marked by a glow. Replying to an email in Mail then opens the reply there, and the window it replaces is minimized. Doing the same on Mail itself makes the next reply take Mail&#x27;s place." width="580" />
 
----
+Hold `⌃⌘` and click a zone to make it the destination, even if a window is in it. The next window replaces that window, which is minimized.
 
-### Zonogy menu
+> **Try it:** Hold `⌃⌘` and click a window, then open a new window, such as an email reply.
 
-**Should Zonogy ignore a window, or stop ignoring one?** Choose this to see why and to add an exception (added to Preferences > Exceptions).
+### Dragging with the modifier keys
 
-**This tour** is under Help.
+<img src="images/tour/modifier-drag.svg" alt="Dragging with the modifier keys in Zonogy. While the modifier keys are held, a window can be dragged by any part, as if by its title bar. Releasing them and holding them again mid-drag floats a tiled window, and its zone is left empty. A floating window dragged the same way can be dropped onto a full zone, whose window is minimized." width="580" />
 
-<img src="images/tour/zonogy-menu.svg" alt="The Zonogy menu, opened from Zonogy&#x27;s icon in the menu bar." width="264" />
+Hold `⌃⌘` and drag any part of a window to move it, as if by its title bar.
+
+While dragging, release `⌃⌘` and hold it again to switch between tiling and floating.
+
+> **Try it:** Hold `⌃⌘` and drag a window by its middle, then release `⌃⌘` and hold it again.
 
 ## Keyboard
 

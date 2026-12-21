@@ -48,7 +48,7 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 
 ## What limits the wording
 
-- **Window height.** The window is as tall as the tour's tallest page, in any chapter: now the Keyboard chapter's Acting on this zone, at 563 points. A page that grows past it makes the window taller for every page. Most pages have room for a few more lines; the Keyboard chapter's last two have almost none. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. Permissions is tallest with neither permission granted and all five recommended settings not set, at 487 points on macOS 27.3 and later. Beside the Zonogy menu picture on More to discover, each line sits level with its menu item, so the first should stay within about 5 lines.
+- **Window height.** The window is as tall as the tour's tallest page, in any chapter: now the Keyboard chapter's Acting on this zone, at 583 points. A page that grows past it makes the window taller for every page. Most pages have room for a few more lines; the Keyboard chapter's last two have almost none. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page. Permissions is tallest with neither permission granted and all five recommended settings not set, at 487 points on macOS 27.3 and later. Beside the Zonogy menu picture on More to discover, each line sits level with its menu item, so the first should stay within about 5 lines.
 - **Captions** sit on one line under the picture. The longest now is 70 characters; much longer will not fit.
 - **Labels** are placed by hand around the picture. Keep them about as short as they are.
 - **Shared text.** Four things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
@@ -106,19 +106,7 @@ When every zone is full, new windows float above the tiles.
 
 > Try it: Minimize a window with {minimize}, then open a new window in any app, such as an email reply.
 
-### 4. Any zone as the destination
-
-Scene captions (`replace`):
-- Keycap: {gesture click}
-- Caption: Hold the modifier keys and click a zone to make it the destination
-- Caption: The next window opens there, and the one it replaces is minimized
-- Caption: Do the same on Mail itself, and the reply takes Mail's place
-
-Hold {gesture keys} and click a zone to make it the destination, even if a window is in it. The next window replaces that window, which is minimized.
-
-> Try it: Hold {gesture keys} and click a window, then open a new window, such as an email reply.
-
-### 5. Finding windows
+### 4. Finding windows
 
 Scene captions (`finding`):
 - Caption: CmdTab switches between windows, most recent first
@@ -130,7 +118,23 @@ Scene captions (`finding`):
 
 > Try it: Hover over a running app's Dock icon.
 
-### 6. Moving and resizing
+### 5. More to discover
+
+- **Floating Zone Bar (bottom edge):** click it to float the next window above the tiles, or drop a window on it.
+- **Drag a Dock icon, notification, file, link, or email** onto an empty zone, a New Zone Bar, or the Floating Zone Bar to open it there.
+- **Hold `Option`** while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app.
+
+#### Zonogy menu
+
+[Picture: zonogy-menu]
+→ **Should Zonogy ignore a window, or stop ignoring one?** Choose this to see why and to add an exception (added to Preferences > Exceptions).
+→ **This tour** is under Help.
+
+---
+
+## Chapter: Mouse
+
+### 1. Moving and resizing
 
 Scene captions (`moving`):
 - Caption: Drag a window onto another zone: the two windows swap
@@ -145,19 +149,31 @@ A window too big for its zone slides fully into view while you use it.
 
 > Try it: Drag a window onto another zone.
 
-### 7. More to discover
+### 2. Any zone as the destination
 
-- **Floating Zone Bar (bottom edge):** click it to float the next window above the tiles, or drop a window on it.
-- **Drag a Dock icon, notification, file, link, or email** onto an empty zone, a New Zone Bar, or the Floating Zone Bar to open it there.
-- **Hold `Option`** while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app.
-- **Hold {gesture keys} while dragging** to float a tiled window or drop a floating window onto an occupied tiling zone.
-- **Hold {gesture keys} before dragging** to drag a window by any part, as if by its title bar.
+Scene captions (`replace`):
+- Keycap: {gesture click}
+- Caption: Hold the modifier keys and click a zone to make it the destination
+- Caption: The next window opens there, and the one it replaces is minimized
+- Caption: Do the same on Mail itself, and the reply takes Mail's place
 
-#### Zonogy menu
+Hold {gesture keys} and click a zone to make it the destination, even if a window is in it. The next window replaces that window, which is minimized.
 
-[Picture: zonogy-menu]
-→ **Should Zonogy ignore a window, or stop ignoring one?** Choose this to see why and to add an exception (added to Preferences > Exceptions).
-→ **This tour** is under Help.
+> Try it: Hold {gesture keys} and click a window, then open a new window, such as an email reply.
+
+### 3. Dragging with the modifier keys
+
+Scene captions (`modifier-drag`):
+- Keycap: {gesture keys}
+- Caption: Hold the modifier keys and drag a window by any part
+- Caption: Release them and hold them again: the window floats
+- Caption: Do the same with a floating window to drop it onto a full zone
+
+Hold {gesture keys} and drag any part of a window to move it, as if by its title bar.
+
+While dragging, release {gesture keys} and hold it again to switch between tiling and floating.
+
+> Try it: Hold {gesture keys} and drag a window by its middle, then release {gesture keys} and hold it again.
 
 ---
 
@@ -283,7 +299,7 @@ Hold {chooser hold} and tap {chooser tap} to open the chooser on the active disp
 
 - Window title: Zonogy Tour
 - Strip along the top: every chapter's name, with a dot for each of the current chapter's pages after its name (hovering over a dot shows its page's title)
-- Buttons: Back, Continue (on a chapter's last page, Continue opens the next chapter; the last chapter ends with Done)
+- Buttons: Back, Continue (on a chapter's first page, Back opens the previous chapter's last page; on a chapter's last page, Continue opens the next chapter; the last chapter ends with Done). ← and → turn the pages too.
 
 ### Check marks and crosses
 
@@ -325,6 +341,7 @@ Hold {chooser hold} and tap {chooser tap} to open the chooser on the active disp
 - `replace`: Making an occupied zone the destination in Zonogy. With every zone full, holding the modifier keys and clicking a window makes its zone the destination, marked by a glow. Replying to an email in Mail then opens the reply there, and the window it replaces is minimized. Doing the same on Mail itself makes the next reply take Mail's place.
 - `finding`: Finding windows in Zonogy. CmdTab lists windows, most recent first, and the one chosen fills the empty destination zone. Hovering over a Dock icon lists that app's windows, and the one clicked fills the zone.
 - `moving`: Moving and resizing in Zonogy. Dragging a window onto another zone moves it there, and the window in that zone takes its place. Dragging the bar between two zones resizes them, and their windows follow. A window that can't shrink to its zone runs off the display's edge, and slides fully into view while it is in use.
+- `modifier-drag`: Dragging with the modifier keys in Zonogy. While the modifier keys are held, a window can be dragged by any part, as if by its title bar. Releasing them and holding them again mid-drag floats a tiled window, and its zone is left empty. A floating window dragged the same way can be dropped onto a full zone, whose window is minimized.
 - `zonogy-menu` (the picture in the Zonogy menu part of More to discover): The Zonogy menu, opened from Zonogy's icon in the menu bar.
 - `keyboard-zones`: Adding and removing zones with the keyboard in Zonogy. A shortcut adds a zone, which opens empty, with the Launcher in it. Minimizing a window leaves its zone in place, empty, with the Launcher open; minimizing again removes the zone.
 - `keyboard-one-zone`: Keeping one zone with the keyboard in Zonogy. A shortcut keeps only the focused window's zone: the window fills the display, and the other windows are minimized.

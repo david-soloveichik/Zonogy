@@ -1,5 +1,5 @@
-/// The window that shows the tour: a strip of its chapters along the top, and the chosen chapter's pages, read
-/// front to back with Back and Continue, which goes on into the next chapter. The Welcome chapter opens by
+/// The window that shows the tour: a strip of its chapters along the top, and the chosen chapter's pages, turned
+/// with Back and Continue, which go on into the chapter before or after. The Welcome chapter opens by
 /// itself on the first launch, and on its Permissions page after a restart while that page showed; otherwise
 /// the menu bar's Help menu reopens the tour where it was left, and a button on some Preferences panes opens the
 /// chapter about the pane (see TourChapterButton). Once Accessibility is granted, the window floats except on the
@@ -173,8 +173,9 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
         chapterStrip.show(
             chapter, pageTitles: pages.map(\.title), page: index,
             canOpenChapter: canOpenChapter, canOpenPage: canOpenPage)
-        backButton.isEnabled = index > 0
-        // A chapter's last page continues into the next chapter; only the tour's last page is Done.
+        // A chapter's first page goes back into the previous chapter, and its last page continues into the next
+        // chapter; only the tour's last page is Done.
+        backButton.isEnabled = index > 0 || chapter.previous.map(canOpenChapter) ?? false
         continueButton.title = isAtTourEnd ? "Done" : "Continue"
         continueButton.isEnabled = index < pages.count - 1
             ? canOpenPage(index + 1) : chapter.next.map(canOpenChapter) ?? true
@@ -202,7 +203,11 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
     }
 
     @objc private func goBack() {
-        showPage(pageIndex - 1)
+        if pageIndex > 0 {
+            showPage(pageIndex - 1)
+        } else if let previous = chapter.previous {
+            show(previous, at: previous.pages().count - 1)
+        }
     }
 
     @objc private func goForward() {

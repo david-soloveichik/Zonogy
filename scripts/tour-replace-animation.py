@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates Resources/Tour/replace.svg, the scene on the Welcome chapter's page about making an occupied zone the
+"""Generates Resources/Tour/replace.svg, the scene on the Mouse chapter's page about making an occupied zone the
 destination.
 
 One loop: Mail fills the display's left zone and two windows fill the right column, so no zone is empty. With the

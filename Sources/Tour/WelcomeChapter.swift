@@ -1,10 +1,9 @@
 /// The tour's Welcome chapter: Zonogy's permissions and the recommended macOS settings not set yet, zones, the
-/// destination, finding and moving windows, more to discover, and the Zonogy menu.
+/// destination, finding windows, more to discover, and the Zonogy menu.
 import AppKit
 
 extension TourPage {
     static func welcomeChapter() -> [TourPage] {
-        let gestureKeys = keys(ModifierCombinationPreferences.mouseGestures.modifiers.displayString)
         let minimize = shortcutKeys(.minimizeActiveWindow)
 
         return [
@@ -25,10 +24,6 @@ extension TourPage {
                 .paragraph("When every zone is full, new windows float above the tiles."),
                 .tryIt("Minimize a window with \(minimize), then open a new window in any app, such as an email reply."),
             ]),
-            TourPage(title: "Any zone as the destination", scene: "replace", blocks: [
-                .paragraph("Hold \(gestureKeys) and click a zone to make it the destination, even if a window is in it. The next window replaces that window, which is minimized."),
-                .tryIt("Hold \(gestureKeys) and click a window, then open a new window, such as an email reply."),
-            ]),
             TourPage(title: "Finding windows", scene: "finding", blocks: [
                 .points([
                     Point(lead: "Launcher (\(shortcutKeys(.showLauncher))):", text: "type to find any app or window. \(keys("Tab")) lists an app's windows."),
@@ -37,19 +32,11 @@ extension TourPage {
                 ]),
                 .tryIt("Hover over a running app's Dock icon."),
             ]),
-            TourPage(title: "Moving and resizing", scene: "moving", blocks: [
-                .paragraph("Drag a window onto another zone to move it there. A window already there swaps places."),
-                .paragraph("To resize zones, hover between two zones and drag the bar that appears. Resizing a window by its own edge lasts only until you switch windows."),
-                .paragraph("A window too big for its zone slides fully into view while you use it."),
-                .tryIt("Drag a window onto another zone."),
-            ]),
             TourPage(title: "More to discover", blocks: [
                 .points([
                     Point(lead: "Floating Zone Bar (bottom edge):", text: "click it to float the next window above the tiles, or drop a window on it."),
                     Point(lead: "Drag a Dock icon, notification, file, link, or email", text: "onto an empty zone, a New Zone Bar, or the Floating Zone Bar to open it there."),
                     Point(lead: "Hold \(keys("Option"))", text: "while choosing an app in the Launcher, or dragging its Dock icon onto a zone, to open a new window of that app."),
-                    Point(lead: "Hold \(gestureKeys) while dragging", text: "to float a tiled window or drop a floating window onto an occupied tiling zone."),
-                    Point(lead: "Hold \(gestureKeys) before dragging", text: "to drag a window by any part, as if by its title bar."),
                 ]),
                 .heading("Zonogy menu"),
                 .callouts([
