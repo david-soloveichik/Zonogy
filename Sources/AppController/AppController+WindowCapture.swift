@@ -105,7 +105,8 @@ extension AppController: WindowCapturePipelineDelegate {
     }
 
     /// Puts a window restored from deferred-prune state back into the zone it held, if that zone
-    /// still exists and is empty. Returns false to leave the window to normal placement.
+    /// still exists and is empty. A window that left a floating zone and now fills that display
+    /// takes the display over instead. Returns false to leave the window to normal placement.
     private func placeRestoredDeferredPruneWindowIfPossible(
         _ window: ManagedWindow,
         restored entry: PendingPrunedWindowStore.Entry
@@ -120,7 +121,7 @@ extension AppController: WindowCapturePipelineDelegate {
         // back where it left (the restore has just re-read its frame), on the display it is booked on
         // (displays may have been rearranged meanwhile). One that came back elsewhere, such as Zoom's
         // pre-meeting window turned into the meeting window at the last meeting's frame, is placed
-        // like any arriving window instead.
+        // like any arriving window instead, unless it now fills the display and takes it over.
         if case .floating = destination {
             guard let stagedFrame = entry.frame,
                   let frame = window.cachedFrame,
@@ -129,7 +130,7 @@ extension AppController: WindowCapturePipelineDelegate {
                 Logger.debug(
                     "Skipping deferred-prune floating restore for window \(window.windowId): it left at \(entry.frame.map { "\($0)" } ?? "nil") on \(screenContextStore.logDescription(for: destination.screenId)) and came back at \(window.cachedFrame.map { "\($0)" } ?? "nil")"
                 )
-                return false
+                return collapseToOneZoneIfReturningWindowFillsDisplay(window, on: destination.screenId)
             }
         }
 

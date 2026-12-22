@@ -206,6 +206,8 @@ extension AppController {
         }
 
         for managed in uniqueWindows {
+            // Ends any drag of the window, whose mouse-up would otherwise place it again.
+            terminateManualGestureState(for: managed.windowId)
             assignmentCleanup(managed)
         }
 

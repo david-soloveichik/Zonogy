@@ -383,8 +383,9 @@ extension AppController {
     // MARK: - Collapse Promoting a Floating Window (Control-Cmd-0 variant)
 
     /// Collapses `screenId` to a single tiling zone holding `floatingWindow`, that display's
-    /// floating-zone occupant, and minimizes its tiled windows: Control-Cmd-0 with the floating
-    /// window active, and the reaction to a floating window filling its display.
+    /// floating-zone occupant (or a former one that just came back, not placed yet), and minimizes
+    /// its tiled windows: Control-Cmd-0 with the floating window active, and the reaction to a
+    /// floating window filling its display.
     internal func collapseToOneZone(promoting floatingWindow: ManagedWindow, on screenId: CGDirectDisplayID, reason: String) {
         guard let context = screenContexts[screenId] else {
             return
