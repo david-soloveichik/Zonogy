@@ -6,11 +6,11 @@ Zonogy is an open source (MIT license), opinionated, zone-based window manager f
 
 Zonogy divides each display into persistent tiling zones plus a floating zone. At any time, at most one zone is the destination for the next window. A keyboard-driven Launcher and hover-over DockMenus let you quickly find any window. Window arrangements can be snapshotted and restored to switch working contexts.
 
+[<img src="docs/images/tour-button.svg" alt="Take the Zonogy tour" height="46" align="absmiddle" />](docs/tour.md)&nbsp; (also in the app, under Help > Zonogy Tour...)
+
 <img src="docs/images/hero-animation.svg" alt="Animation on two displays: minimizing a window, on either display, leaves its zone in place with the Launcher open there, and a window picked in the Launcher fills it; then a window dragged from a Dock icon's DockMenu across both displays replaces the window in a zone." width="580" />
 
-<img src="docs/images/activefit-winshot-animation.svg" alt="Animation: a window too wide for its zone slides into view while focused (ActiveFit) and back when another window is focused; then holding Control-Command and tapping Tab opens the WinShot chooser, a timeline of automatically saved window arrangements; releasing the keys restores the selected one, zones and windows, and switching back works the same way." width="580" />
-
-**[Take the Zonogy tour →](docs/tour.md)** (also in the app, under Help > Zonogy Tour...)
+<img src="docs/images/activefit-winshot-animation.svg" alt="Animation: a window too wide for its zone slides into view while focused (ActiveFit) and snaps back when another window is focused; then holding Control-Command and tapping Tab opens the WinShot chooser, a timeline of automatically saved window arrangements; releasing the keys restores the selected one, zones and windows, and switching back works the same way." width="580" />
 
 ## Contents
 
@@ -37,15 +37,15 @@ Zonogy rethinks multiple aspects of the operating system UI, including window ma
 
 > **Comparison with auto-tiling window managers (e.g., yabai, Amethyst, AeroSpace):** Automatic tiling can feel twitchy because every time you open, close, or minimize a window, the entire layout reflows to fill the display. These tools also force all available space to be filled, even when windows have a natural maximum size. Instead, Zonogy "reserves space" for additional windows.
 
-**Virtual desktops**: Virtual desktops like macOS's built-in Spaces have a limitation that a window can only belong to one space, yet the same window often belongs to more than one task. With Zonogy's **WinShot snapshots**, you can save and restore different window arrangements that could share the same windows.
+**Virtual desktops**: macOS Spaces only lets a window belong to one space, even when you need the same window across tasks. **WinShot snapshots** let you save and restore layouts that share windows.
 
-**Application/window launching and switching:** Most launchers and Spotlight let you switch to an *application*, or a specific *document*, but not a specific *window.* Zonogy's **CmdTab** replacement allows fast switching between recent windows across all applications. **DockMenus** lets you hover over any Dock icon to pick a specific window of that app, or just click the Dock icon to open the app's "main" or most recently used window. The **Launcher** lets you search for any app or any specific window with a few keystrokes. The Launcher also allows general shortcuts to files and folders with optional aliases (search keywords), and learns over time.
+**Application/window launching and switching:** Most launchers and Spotlight let you switch to an *application*, or a specific *document*, but not a specific *window.* Zonogy's **CmdTab** switches directly between recent windows across all apps. **DockMenus** lets you hover over any Dock icon to pick a specific window of that app, or just click the Dock icon to open the app's "main" or most recently used window. The **Launcher** searches across all apps and windows, supports file and folder shortcuts with optional aliases, and learns what you pick over time.
 
-Drag and drop is woven throughout: Windows can be dragged between zones. An app can be dragged from the Dock to a zone to open it there, and similarly for documents or URLs. Items can be dragged onto the New Zone Bar or Floating Zone Bar (along display edges) to place them in a new tiling zone or the floating zone.
+Drag and drop works almost everywhere: Windows can be dragged between zones. An app can be dragged from the Dock to a zone to open it there, and similarly for documents or URLs. Items can be dragged onto the New Zone Bar or Floating Zone Bar (along display edges) to place them in a new tiling zone or the floating zone.
 
-Multi-display setups are first-class and each display gets its own independent set of zones and snapshots. Zonogy also handles native macOS tabs and full-screen windows.
+Multiple displays work independently: each display gets its own zones and snapshots. Zonogy also handles native macOS tabs and full-screen windows.
 
-Zonogy lives in the macOS menu bar. Click the Zonogy icon <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-icon-dark.png"><img src="docs/images/menubar-icon.png" alt="Zonogy menu bar icon" height="18" /></picture> to open Preferences or to quit Zonogy.
+Click the Zonogy icon <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-icon-dark.png"><img src="docs/images/menubar-icon.png" alt="Zonogy menu bar icon" height="18" /></picture> in the menu bar to open Preferences or quit.
 
 ## Core Concepts
 
@@ -53,7 +53,7 @@ Zonogy lives in the macOS menu bar. Click the Zonogy icon <picture><source media
 
 Each display has 1–4 **tiling zones** that form the main layout, plus a **floating zone** for floating a single window above the tiles. Empty tiling zones show a "placeholder" so you can see the structure of your layout and drag content into them. Tiling zones can be resized by dragging the separator between them (which appears on mouse hover), and the windows adjust automatically. See [Resizing Zones vs. Windows](docs/resizing-zones-vs-windows.md) for more detail.
 
-At most one zone is the **destination** at any moment, indicated by a glowing indicator. New or unminimized windows are placed into the destination zone. When no zone is the destination, they go into the floating zone of the display with the focused window.
+At most one zone is the **destination** at any moment, marked by a glowing indicator. New or unminimized windows open in the destination zone. When no zone is the destination, they go to the floating zone on whichever display has focus.
 
 <img src="docs/images/zone-layouts.svg" alt="Two zone layouts: two tiling zones, the empty one showing a placeholder and marked as the destination; and three tiling zones with a window in the floating zone above them." width="580" />
 
@@ -65,19 +65,19 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 
 <img src="docs/images/launcher.png" alt="Launcher" width="499" /><img src="docs/images/launcher-preferences.png" alt="Launcher Preferences window" width="580" />
 
-- **CmdTab** (`Cmd-Tab`) — a fast window chooser replacing the macOS app switcher. Hold Cmd and tap Tab to cycle windows ordered by recency. The chooser appears directly in the destination zone where the window will appear.
+- **CmdTab** (`Cmd-Tab`) — replaces the macOS app switcher with a window switcher. Hold Cmd and tap Tab to cycle windows ordered by recency. The switcher appears directly in the destination zone where the window will appear.
 
 <img src="docs/images/cmdtab.png" alt="CmdTab" width="425" />
 
-- **WinShot Snapshots** (`Control-Cmd-/` to save, `Control-Cmd-Tab` to browse) — save and restore entire window arrangements and zone layouts; snapshots can also be saved automatically (configurable in Preferences). A visual timeline chooser lets you scrub through past snapshots. Drag a thumbnail to another display to open the arrangement there.
+- **WinShot Snapshots** (`Control-Cmd-/` to save, `Control-Cmd-Tab` to browse) — save and restore entire window arrangements and zone layouts; snapshots can also be saved automatically (configurable in Preferences). A visual timeline chooser lets you restore a past snapshot. Drag a thumbnail to another display to open the arrangement there.
 
 <img src="docs/images/winshot-chooser.png" alt="WinShot Chooser" width="1174" />
 
-- **DockMenus** — hover over any Dock icon to see a compact panel of that app's windows. Click to activate, or drag the icon or a window entry onto a zone to place it there. Shift-click bypasses Zonogy for normal Dock behavior.
+- **DockMenus** — hover over any Dock icon to see a list of that app's windows. Click to activate, or drag the icon or a window entry onto a zone to place it there. Shift-click bypasses Zonogy for normal Dock behavior.
 
 <img src="docs/images/dockmenus.png" alt="DockMenus" width="356" />
 
-- **ActiveFit** — windows that can't shrink to fit their tiling zone are automatically shifted into view when focused (outside of their zone's bounds), then slide back when you move on.
+- **ActiveFit** — windows that can't shrink to fit their tiling zone are automatically shifted into view when focused (outside of their zone's bounds), then snap back when you move on.
 - **Floating zones** — a window in the floating zone stays on top of tiling zone windows: it auto-minimizes when a tiling window it overlaps is focused. If an overlapping tiling zone empties, the floating window is promoted into it. Drop a window onto the floating zone to put it in that spot.
 - **UnderCovers mode** — reveal the desktop and unmanaged windows.
 - **Keyboard Zone Navigation** — the geometric arrangement of zones makes navigation of zones and windows unambiguous via keyboard.
@@ -92,14 +92,14 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 | Click Floating Zone Bar (on bottom edge of each display) | Set the floating zone as destination; click again (or double-click) to open the Launcher there |
 | `Control-Cmd`-click anywhere in a tiling zone (even if occupied) or on a floating window | Set that zone as destination |
 | `Control-Cmd`-double-click a window | Focus it and collapse its display to one tiling zone |
-| Drag resize bar between tiling zones (appears on hover) | Adjust zone proportions live |
+| Drag resize bar between tiling zones (appears on hover) | Resize adjacent zones |
 | Drag window → tiling zone | Move it there, swapping if occupied |
 | Drag window → New Zone Bar | Add a tiling zone and place the window in it |
 | Drag window → floating zone (its window or bar) | Float it there, swapping if occupied |
 | Tap `Control-Cmd` during a window drag | Switch the drag mode between tiling and floating: a tiled window floats, or a floating window can replace a tiled one |
 | `Control-Cmd`-drag any part of a window | Drag it as if by its title bar. To switch the drag mode, release `Control-Cmd` and tap it |
 | Drag file or URL → empty tiling zone, New Zone Bar, or Floating Zone Bar | Open it there in the default app |
-| Hold `Control-Cmd` during file or URL drag | Replace zone occupant with the dragged item opened in default app |
+| Hold `Control-Cmd` during file or URL drag | Open the file or URL in that zone, replacing the window already there |
 | Hold `Shift` during file or URL drag | Drop onto the desktop behind an empty tiling zone (e.g. to move a desktop icon) |
 | Drag Dock icon or DockMenu window → zone | Place that window there (or launch the app) |
 | Hold `Option` while dragging a Dock icon, DockMenu window, or Launcher app row | Drop on a zone opens a new document/window of that app there (as if `Cmd-N` pressed) |
@@ -123,7 +123,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 | `Control-Cmd-Return` | Move focused window to destination (swapping if occupied) |
 | `Control-Cmd-\` | Toggle destination with the focused window's zone |
 | `Control-Cmd-Space` | Open Launcher in destination zone |
-| `Control-Cmd-Escape` | Clear zones on active display (optionally automatically saving snapshot). Pressing twice (or holding once) resets to one tiling zone. |
+| `Control-Cmd-Escape` | Clear zones on the active display (saving a snapshot first, if enabled). Pressing twice (or holding once) resets to one tiling zone. |
 
 ## Installation
 
@@ -135,7 +135,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 
 - **macOS** — Sequoia (15) or later; tested on Sequoia 15.7.3+, Tahoe 26.3+, and Golden Gate 27.0
 - **Accessibility Permissions** (called *System & App Protection Override* in macOS 27.3 and later) — required for window management (moving, resizing, and reading window properties via the Accessibility API) and for global keyboard/mouse event monitoring (CmdTab's Cmd-Tab override, shortcuts, and clicking a zone to set the destination)
-- **Screen Recording Permissions** — only needed for the WinShot snapshot feature, which captures screenshot thumbnails for the snapshot chooser.
+- **Screen Recording Permissions** — only needed for WinShot, to capture thumbnails for the snapshot chooser.
 - **Automation Permissions** — needed to open web links in a new browser window when URLs are dropped onto zones. macOS will prompt you to grant Automation access for each browser individually. This applies to Safari, Chrome, and Edge (which use AppleScript). Firefox uses direct process launching instead and does not require this permission.
 
 ## Limitations
@@ -163,12 +163,12 @@ Apps don't expose enough information for Zonogy to always make the right choices
 
 ## Performance
 
-Zonogy is designed to add negligible CPU cost and not to delay other apps:
+Zonogy is built to stay lightweight and avoid slowing down other apps:
 
-- **Mouse and keyboard input does not wait on Zonogy.** Zonogy's event taps, which macOS consults before delivering each keystroke or click, answer on dedicated threads to avoid delaying input to other apps while Zonogy's main thread is busy.
-- **Sparing use of the Accessibility API.** Every window query is unavoidably a round trip to the target app, waking it. To minimize impact, Zonogy caches what it has recently learned, and skips queries whose answer cannot matter.
-- **High-frequency events are throttled.** Mouse drags, zone resizing, and bursts of display and window notifications are batched rather than handled event by event, so Zonogy's work stays bounded no matter how fast the events arrive.
-- **Cheap logging.** Zonogy logs through the macOS efficient unified logging system.
+- **Mouse and keyboard input doesn't wait on Zonogy.** Its event taps run on dedicated threads so keystrokes and clicks pass straight through even when Zonogy's main thread is busy.
+- **Sparing use of the Accessibility API.** Every window query has to wake the target app for a round trip, so Zonogy caches recent results and skips queries it doesn't need.
+- **High-frequency events are throttled.** Mouse drags, zone resizing, and bursts of window or display notifications are batched instead of processed one by one.
+- **Cheap logging.** Zonogy uses macOS's unified logging system.
 
 ## Privacy
 
