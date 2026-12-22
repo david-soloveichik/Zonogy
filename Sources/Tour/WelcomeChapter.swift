@@ -18,7 +18,7 @@ extension TourPage {
                 .permission(.accessibility),
             ] + setup),
             TourPage(title: "Zones", scene: "zones", blocks: [
-                .paragraph("Zonogy divides each display into zones, each either empty or holding a window. When you minimize or close a window, the Launcher opens in the newly empty zone."),
+                .paragraph("Zonogy divides each display into zones that are either empty or hold one window. When you minimize or close a window, the Launcher opens in that empty zone."),
                 .tryIt("Drag this tour aside, then click the yellow minimize button on a tiled window. In the Launcher, click › next to the app's name and pick the window you minimized."),
             ]),
             TourPage(title: "The destination zone", scene: "destination", blocks: [

@@ -27,7 +27,7 @@ extension TourPage {
     private static let recommendedSettings = [
         RecommendedSetting(lead: "Minimize windows using:", text: "Scale Effect. It minimizes windows faster.",
                            isSet: { setting("mineffect", in: dock) as? String == "scale" }),
-        RecommendedSetting(lead: "Minimize windows into application icon:", text: "on, so minimized windows do not fill the Dock.",
+        RecommendedSetting(lead: "Minimize windows into application icon:", text: "on, so minimized windows don't fill the Dock.",
                            isSet: { setting("minimize-to-application", in: dock) as? Bool == true }),
         RecommendedSetting(lead: "Drag windows to left or right edge of screen to tile:", text: "off. It interferes with dropping windows on a New Zone Bar.",
                            isSet: { setting("EnableTilingByEdgeDrag", in: windowManager) as? Bool == false }),

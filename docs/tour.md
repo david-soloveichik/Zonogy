@@ -12,7 +12,7 @@ Zonogy shows this tour the first time you open the app. You can change the defau
 
 <img src="images/tour/zones.svg" alt="Zones in Zonogy. Two windows sit side by side. When you minimize the window on the right, the Launcher opens in the empty zone. The window you choose fills that zone. The window on the left stays put." width="580" />
 
-Zonogy divides each display into zones, each either empty or holding a window. When you minimize or close a window, the Launcher opens in the newly empty zone.
+Zonogy divides each display into zones that are either empty or hold one window. When you minimize or close a window, the Launcher opens in that empty zone.
 
 > **Try it:** Drag this tour aside, then click the yellow minimize button on a tiled window. In the Launcher, click › next to the app's name and pick the window you minimized.
 

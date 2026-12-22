@@ -80,10 +80,10 @@ Review the recommended Desktop & Dock settings. For example, Zonogy extensively 
 
 Scene captions (`zones`):
 - Label: Launcher
-- Caption: Minimize a window and its zone stays in place
+- Caption: Minimizing a window leaves its zone empty
 - Caption: Pick any window in the Launcher to fill the zone
 
-Zonogy divides each display into zones, each either empty or holding a window. When you minimize or close a window, the Launcher opens in the newly empty zone.
+Zonogy divides each display into zones that are either empty or hold one window. When you minimize or close a window, the Launcher opens in that empty zone.
 
 > Try it: Drag this tour aside, then click the yellow minimize button on a tiled window. In the Launcher, click › next to the app's name and pick the window you minimized.
 
@@ -314,7 +314,7 @@ Check these options in System Settings > Desktop & Dock.
 ✓ Set, ✗ Not set
 
 - **Minimize windows using:** Scale Effect. It minimizes windows faster.
-- **Minimize windows into application icon:** on, so minimized windows do not fill the Dock.
+- **Minimize windows into application icon:** on, so minimized windows don't fill the Dock.
 - **Drag windows to left or right edge of screen to tile:** off. It interferes with dropping windows on a New Zone Bar.
 - **Displays have separate Spaces:** on (the macOS default).
 - **Stage Manager:** off. Zonogy takes its place.

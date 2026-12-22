@@ -19,7 +19,7 @@ TITLE = (
     "opens in the empty zone. The window you choose fills that zone. The window on the left stays put."
 )
 CAPTIONS = (
-    ("Minimize a window and its zone stays in place", .3, 3.8),
+    ("Minimizing a window leaves its zone empty", .3, 3.8),
     ("Pick any window in the Launcher to fill the zone", 4.1, 7.1),
 )
 
