@@ -348,6 +348,12 @@ extension AppController {
         recentUserMinimizeTracker.recordUserMinimize(windowId: managed.windowId)
         optimisticallyShowLauncherForMinimize(managed, reason: optimisticReason)
         windowController.minimizeWindow(managed)
+        // The window keeps its zone until that notification. Restart the display's WinShot settle
+        // delay: one ending before then would save the window partway into the Dock.
+        if let screenId = managed.screenDisplayId {
+            winShotAutoSaveScheduler.forget(screenId)
+            evaluateWinShotAutoSave()
+        }
     }
 
     /// Minimizes the currently active/key window using Cmd-M shortcut override.
