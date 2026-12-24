@@ -1,0 +1,65 @@
+# Settings for zonogy.com, which GitHub Pages builds from this repository's Markdown files:
+# what search results and shared links show for each page, and which pages the sitemap lists.
+
+title: Zonogy
+tagline: Zone-based window manager for Mac
+description: >-
+  Zonogy is a free, open source window manager for macOS. It divides each display into zones
+  and adds a launcher, a window switcher, and saved window layouts.
+url: https://zonogy.com
+
+plugins:
+  - jekyll-sitemap
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      image:
+        path: /docs/images/share.png
+        width: 1200
+        height: 630
+        alt: Zonogy on two displays, with the Launcher open in an empty zone
+
+  - scope:
+      path: docs/tour.md
+    values:
+      description: >-
+        An animated tour of Zonogy: zones and the destination zone, mouse gestures,
+        keyboard shortcuts, and WinShot snapshots of window arrangements.
+  - scope:
+      path: docs/resizing-zones-vs-windows.md
+    values:
+      description: >-
+        Zonogy has two kinds of resizing: dragging the bar between zones changes the layout,
+        and dragging a window's edge lasts only until you switch windows.
+  - scope:
+      path: docs/preferences-exceptions.md
+    values:
+      description: >-
+        How to set per-app exceptions in Zonogy: which of an app's windows to manage,
+        and how to place and resize them.
+  - scope:
+      path: docs/karabiner-elements.md
+    values:
+      description: >-
+        Karabiner-Elements rules that turn Caps Lock into Control-Cmd for Zonogy's shortcuts
+        and put three frequent shortcuts on single keys.
+
+  # Developer documents: on the site, but not in the sitemap.
+  - scope:
+      path: specs
+    values:
+      sitemap: false
+      description: Part of the specification of Zonogy, a zone-based window manager for macOS.
+  - scope:
+      path: Native/DockPatch
+    values:
+      sitemap: false
+      description: >-
+        How Zonogy's optional Dock patch turns off minimize and restore animations
+        and keeps floating zone windows above tiled ones.
+  - scope:
+      path: TestTools
+    values:
+      sitemap: false

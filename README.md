@@ -1,4 +1,4 @@
-# <img src="Resources/icon.png" alt="" height="48" align="middle" hspace="4" />Zonogy
+# <img src="docs/images/icon.png" alt="" height="48" align="middle" hspace="4" />Zonogy
 
 Zonogy is an open source (MIT license), opinionated, zone-based window manager for macOS that also rethinks app launching, virtual desktops, and more. The name draws on Greek roots to suggest "the formation of zones."
 
@@ -63,19 +63,19 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 
 - **Launcher** (`Control-Cmd-Space`) — a searchable overlay for switching windows, launching apps, and opening folders or documents. Fuzzy matching with smart ranking: it learns which items you pick for each query and prioritizes them next time. Supports optional short aliases for quick access. The Launcher appears directly in the destination zone where the window will appear — including automatically when a tiling zone is emptied, so you can immediately place the next window there. Hold `Option` while selecting an app row to open a new window of that app instead of activating the existing one.
 
-<img src="docs/images/launcher.png" alt="Launcher" width="499" /><img src="docs/images/launcher-preferences.png" alt="Launcher Preferences window" width="580" />
+<img src="docs/images/launcher.webp" alt="Launcher" width="499" /><img src="docs/images/launcher-preferences.webp" alt="Launcher Preferences window" width="580" />
 
 - **CmdTab** (`Cmd-Tab`) — replaces the macOS app switcher with a window switcher. Hold Cmd and tap Tab to cycle windows ordered by recency. The switcher appears directly in the destination zone where the window will appear.
 
-<img src="docs/images/cmdtab.png" alt="CmdTab" width="425" />
+<img src="docs/images/cmdtab.webp" alt="CmdTab" width="425" />
 
 - **WinShot Snapshots** (`Control-Cmd-/` to save, `Control-Cmd-Tab` to browse) — save and restore entire window arrangements and zone layouts; snapshots can also be saved automatically (configurable in Preferences). A visual timeline chooser lets you restore a past snapshot. Drag a thumbnail to another display to open the arrangement there.
 
-<img src="docs/images/winshot-chooser.png" alt="WinShot Chooser" width="1174" />
+<img src="docs/images/winshot-chooser.webp" alt="WinShot Chooser" width="1174" />
 
 - **DockMenus** — hover over any Dock icon to see a list of that app's windows. Click to activate, or drag the icon or a window entry onto a zone to place it there. Shift-click bypasses Zonogy for normal Dock behavior.
 
-<img src="docs/images/dockmenus.png" alt="DockMenus" width="356" />
+<img src="docs/images/dockmenus.webp" alt="DockMenus" width="356" />
 
 - **ActiveFit** — windows that can't shrink to fit their tiling zone are automatically shifted into view when focused (outside of their zone's bounds), then snap back when you move on.
 - **Floating zones** — a window in the floating zone stays on top of tiling zone windows: it auto-minimizes when a tiling window it overlaps is focused. If an overlapping tiling zone empties, the floating zone window is promoted into it. Drop a window onto the floating zone to put it in that spot.
@@ -181,7 +181,7 @@ Zonogy has no analytics, telemetry, or accounts.
 
 ## Development
 
-Zonogy is developed with [Claude Code](https://claude.ai/claude-code) and [Codex](https://openai.com/index/codex/), following a specification-driven approach. The `SPECIFICATION*.md` files in the [`specs`](specs/) directory serve as the user-facing source of truth for behavior and double as detailed documentation — see them for a much more extensive description of Zonogy's functionality than this README covers.
+Zonogy is developed with [Claude Code](https://claude.com/product/claude-code) and [Codex](https://openai.com/codex/), following a specification-driven approach. The `SPECIFICATION*.md` files in the [`specs`](https://github.com/david-soloveichik/Zonogy/tree/main/specs) directory serve as the user-facing source of truth for behavior and double as detailed documentation — see them for a much more extensive description of Zonogy's functionality than this README covers.
 
 `swift build` builds Zonogy, and `.build/debug/Zonogy --self-test` runs its guardrail tests. The Dock patch's native tools in [`Native/DockPatch`](Native/DockPatch/) are not part of the Swift package: after changing them, run `bash scripts/build-dock-patch.sh` and their native tests (see [that folder's README](Native/DockPatch/README.md)). `scripts/build.sh`, which packages the app, builds them into the bundle itself.
 
