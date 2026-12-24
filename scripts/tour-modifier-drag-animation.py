@@ -24,13 +24,13 @@ T_STILL = 5.25  # frame shown where CSS animations don't run: the window floatin
 TITLE = (
     "Dragging with modifier keys in Zonogy. Hold the modifier keys and drag a tiled window from the middle. "
     "Keep dragging as you release the keys and tap them again. The window floats, leaving its zone empty. "
-    "Repeat with the floating window to drop it onto an occupied zone. Zonogy minimizes the window it "
-    "replaces."
+    "Repeat with the floating zone window to drop it onto an occupied zone. Zonogy minimizes the window "
+    "it replaces."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
     ("Hold the modifier keys and drag from anywhere in the window", .3, 2.6),
     ("Release the keys, then tap them to make the window float", 2.85, 5.45),
-    ("Repeat with a floating window to drop it onto an occupied zone", 5.75, 9.9),
+    ("Repeat with a floating zone window to drop it onto an occupied zone", 5.75, 9.9),
 )
 KEYS = (("{gesture keys}", 80, "kgest"),)
 

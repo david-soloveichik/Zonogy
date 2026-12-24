@@ -8,14 +8,18 @@ extension TourPage {
         return [
             TourPage(title: "Moving and resizing", scene: "moving", blocks: [
                 .paragraph("Drag a tiled window to another zone. If that zone is occupied, the windows swap places."),
-                .paragraph("Drag a floating window onto a New Zone Bar to give it its own zone."),
+                .paragraph("Drag a floating zone window onto a New Zone Bar to place it in a new tiling zone."),
                 .paragraph("To resize two zones, hover between them and drag the bar that appears. If you resize a window by its edge, it snaps back when you switch windows."),
             ]),
             TourPage(title: "Dragging from the Dock", scene: "dock-drag", blocks: [
                 .paragraph("Drag an app's Dock icon onto a zone to open its main or last-used window there."),
                 .paragraph("To choose a specific window, hover over the Dock icon and drag the window's name from the menu."),
-                .paragraph("Drop the Dock icon or the window's name on a New Zone Bar to open the window in a new zone."),
                 .paragraph("Hold \(keys("Shift")) for the usual Dock actions (e.g., to rearrange Dock icons)."),
+            ]),
+            TourPage(title: "More ways to drag from the Dock", scene: "dock-drag-more", blocks: [
+                .paragraph("Drop a Dock icon or window on a New Zone Bar to open it in a new zone."),
+                .paragraph("Or on a floating zone window to replace it at the same size and position."),
+                .paragraph("Hold \(keys("Option")) while dragging to open a new window of the app instead."),
             ]),
             TourPage(title: "Choosing a destination zone", scene: "replace", blocks: [
                 .paragraph("Zonogy uses Control-Command (\(keys("⌃⌘"))) for many shortcuts and mouse gestures (configurable)."),

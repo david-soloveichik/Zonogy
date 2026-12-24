@@ -18,11 +18,11 @@ Zonogy divides each display into zones that are either empty or hold one window.
 
 ### The destination zone
 
-<img src="images/tour/destination.svg" alt="The destination zone in Zonogy. An email reply opens in the zone marked by a glow. The glow moves to another empty zone, where the next reply opens. Once all the zones are occupied, a third reply floats above the tiles." width="580" />
+<img src="images/tour/destination.svg" alt="The destination zone in Zonogy. An email reply opens in the zone marked by a glow. The glow moves to another empty zone, where the next reply opens. Once all the zones are occupied, a third reply opens in the floating zone, above the tiles." width="580" />
 
 The destination zone is marked with a 'glow', indicating where the next opened window will be placed.
 
-When every zone is occupied, the new window floats above the tiles.
+When every zone is occupied, the new window opens in the floating zone, above the tiles.
 
 ### Changing the layout
 
@@ -52,21 +52,29 @@ If Zonogy ignores a window by mistake or tiles one it shouldn't, choose Inspect 
 
 Drag a tiled window to another zone. If that zone is occupied, the windows swap places.
 
-Drag a floating window onto a New Zone Bar to give it its own zone.
+Drag a floating zone window onto a New Zone Bar to place it in a new tiling zone.
 
 To resize two zones, hover between them and drag the bar that appears. If you resize a window by its edge, it snaps back when you switch windows.
 
 ### Dragging from the Dock
 
-<img src="images/tour/dock-drag.svg" alt="Dragging from the Dock in Zonogy. Drag an app&#x27;s Dock icon onto a zone to open its main or last-used window there. To choose a specific window, hover over the Dock icon and drag the window&#x27;s name from the list. If the zone is occupied, Zonogy minimizes the previous window. Drop a Dock icon on a New Zone Bar to open the app&#x27;s window in a new zone below the existing one." width="580" />
+<img src="images/tour/dock-drag.svg" alt="Dragging from the Dock in Zonogy. Drag an app&#x27;s Dock icon onto a zone to open its main or last-used window there. To choose a specific window, hover over the Dock icon and drag the window&#x27;s name from the list. If the zone is occupied, Zonogy minimizes the previous window." width="580" />
 
 Drag an app's Dock icon onto a zone to open its main or last-used window there.
 
 To choose a specific window, hover over the Dock icon and drag the window's name from the menu.
 
-Drop the Dock icon or the window's name on a New Zone Bar to open the window in a new zone.
-
 Hold `Shift` for the usual Dock actions (e.g., to rearrange Dock icons).
+
+### More ways to drag from the Dock
+
+<img src="images/tour/dock-drag-more.svg" alt="More ways to drag from the Dock in Zonogy. Drop a Dock icon on a New Zone Bar to open the app&#x27;s window in a new zone below the existing one. Drop one on a floating zone window to replace it at the same size and position. Zonogy minimizes the previous window." width="580" />
+
+Drop a Dock icon or window on a New Zone Bar to open it in a new zone.
+
+Or on a floating zone window to replace it at the same size and position.
+
+Hold `Option` while dragging to open a new window of the app instead.
 
 ### Choosing a destination zone
 
@@ -82,7 +90,7 @@ Click the Floating Zone Bar at the bottom of the display to make the next window
 
 ### Dragging with modifier keys
 
-<img src="images/tour/modifier-drag.svg" alt="Dragging with modifier keys in Zonogy. Hold the modifier keys and drag a tiled window from the middle. Keep dragging as you release the keys and tap them again. The window floats, leaving its zone empty. Repeat with the floating window to drop it onto an occupied zone. Zonogy minimizes the window it replaces." width="580" />
+<img src="images/tour/modifier-drag.svg" alt="Dragging with modifier keys in Zonogy. Hold the modifier keys and drag a tiled window from the middle. Keep dragging as you release the keys and tap them again. The window floats, leaving its zone empty. Repeat with the floating zone window to drop it onto an occupied zone. Zonogy minimizes the window it replaces." width="580" />
 
 Hold `⌃⌘` and drag anywhere inside a window to move it.
 

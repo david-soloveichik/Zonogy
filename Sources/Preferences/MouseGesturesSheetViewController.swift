@@ -28,7 +28,7 @@ final class MouseGesturesSheetViewController: ModifierCombinationSheetViewContro
             .steps([
                 Walkthrough.Step(
                     trigger: .gesture("click"),
-                    detail: "Make a tiling zone, or a floating window's zone, the destination"),
+                    detail: "Make a tiling zone, or the floating zone, the destination"),
                 Walkthrough.Step(
                     trigger: .gesture("double-click a window"),
                     detail: "Focus it and collapse its display to one tiling zone"),
@@ -44,7 +44,7 @@ final class MouseGesturesSheetViewController: ModifierCombinationSheetViewContro
                     trigger: .gesture("a tiled window"),
                     detail: "Tap them to move it into the floating zone"),
                 Walkthrough.Step(
-                    trigger: .gesture("a floating window"),
+                    trigger: .gesture("a floating zone window"),
                     detail: "Tap them to drop it into an occupied zone, replacing that window"),
                 Walkthrough.Step(
                     trigger: .gesture("from another app"),

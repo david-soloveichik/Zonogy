@@ -577,14 +577,26 @@ def dockmenu(origin, app, rows, selected):
     return "\n".join(s)
 
 
+def zone_overlay(z, **attrs):
+    return rect(z[0] + 3, z[1] + 3, z[2] - 6, z[3] - 6, 7, fill=ZBLUE, **attrs)
+
+
+def overlay(cls, zones):
+    """The faint overlay (class `cls`) that a drag shows on each of `zones`, the places it can drop."""
+    return "\n".join([f'<g class="{cls}">',
+                      *(zone_overlay(z, fill_opacity=".1", stroke=ZBLUE, stroke_opacity=".55", stroke_width="1.5")
+                        for z in zones), "</g>"])
+
+
+def highlight(cls, z):
+    """The brighter overlay (class `cls`) on zone z while a drag's pointer is over it."""
+    return f'<g class="{cls}">' + zone_overlay(z, fill_opacity=".28", stroke=ZBLUE, stroke_width="2.2") + "</g>"
+
+
 def overlays(zones):
     """Zone overlays for a drag: a faint one on every zone (class `ov`), plus a highlight per zone (`hot0`,
     `hot1`, ...) for when the pointer is over it."""
-    zone = lambda z, **a: rect(z[0] + 3, z[1] + 3, z[2] - 6, z[3] - 6, 7, fill=ZBLUE, **a)
-    return "\n".join(['<g class="ov">'] + [zone(z, fill_opacity=".1", stroke=ZBLUE, stroke_opacity=".55", stroke_width="1.5")
-                                           for z in zones] + ["</g>"] +
-                     [f'<g class="hot{i}">' + zone(z, fill_opacity=".28", stroke=ZBLUE, stroke_width="2.2") + "</g>"
-                      for i, z in enumerate(zones)])
+    return "\n".join([overlay("ov", zones), *(highlight(f"hot{i}", z) for i, z in enumerate(zones))])
 
 
 TW, TH = 150, 94  # a thumbnail in the WinShot chooser

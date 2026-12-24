@@ -26,7 +26,7 @@ final class ExperimentalPreferencesViewController: NSViewController {
         let floatingOnTop = NSButton(checkboxWithTitle: "Keep floating zone windows always on top",
                                      target: self, action: #selector(floatingOnTopToggled(_:)))
         floatingOnTopCheckbox = floatingOnTop
-        let floatingOnTopHint = makeHint("A floating window also won’t automatically move into an empty tiling zone "
+        let floatingOnTopHint = makeHint("A floating zone window also won’t automatically move into an empty tiling zone "
             + "it overlaps. You can still drag it there.")
         // Indented to line up with the checkbox's title.
         let floatingOnTopHintRow = NSStackView(views: [floatingOnTopHint])

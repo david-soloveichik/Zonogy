@@ -78,7 +78,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 <img src="docs/images/dockmenus.png" alt="DockMenus" width="356" />
 
 - **ActiveFit** — windows that can't shrink to fit their tiling zone are automatically shifted into view when focused (outside of their zone's bounds), then snap back when you move on.
-- **Floating zones** — a window in the floating zone stays on top of tiling zone windows: it auto-minimizes when a tiling window it overlaps is focused. If an overlapping tiling zone empties, the floating window is promoted into it. Drop a window onto the floating zone to put it in that spot.
+- **Floating zones** — a window in the floating zone stays on top of tiling zone windows: it auto-minimizes when a tiling window it overlaps is focused. If an overlapping tiling zone empties, the floating zone window is promoted into it. Drop a window onto the floating zone to put it in that spot.
 - **UnderCovers mode** — reveal the desktop and unmanaged windows.
 - **Keyboard Zone Navigation** — the geometric arrangement of zones makes navigation of zones and windows unambiguous via keyboard.
 - **Restores straight into zones** — macOS has no API to place a window before it unminimizes, so with most window managers a restored window first appears in its old spot and then jumps into place. Zonogy instead moves the window into the destination zone before it appears whenever you reopen it through Zonogy (the Launcher, CmdTab, or a Dock click, which DockMenus intercepts) or from its app's notification banner or alert.
@@ -90,13 +90,13 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 | --- | --- |
 | Click New Zone Bar (on the left or right display edge, per the zone layout) | Add a tiling zone on that side |
 | Click Floating Zone Bar (on bottom edge of each display) | Set the floating zone as destination; click again (or double-click) to open the Launcher there |
-| `Control-Cmd`-click anywhere in a tiling zone (even if occupied) or on a floating window | Set that zone as destination |
+| `Control-Cmd`-click anywhere in a tiling zone (even if occupied) or on a floating zone window | Set that zone as destination |
 | `Control-Cmd`-double-click a window | Focus it and collapse its display to one tiling zone |
 | Drag resize bar between tiling zones (appears on hover) | Resize adjacent zones |
 | Drag window → tiling zone | Move it there, swapping if occupied |
 | Drag window → New Zone Bar | Add a tiling zone and place the window in it |
 | Drag window → floating zone (its window or bar) | Float it there, swapping if occupied |
-| Tap `Control-Cmd` during a window drag | Switch the drag mode between tiling and floating: a tiled window floats, or a floating window can replace a tiled one |
+| Tap `Control-Cmd` during a window drag | Switch the drag mode between tiling and floating: a tiled window floats, or a floating zone window can replace a tiled one |
 | `Control-Cmd`-drag any part of a window | Drag it as if by its title bar. To switch the drag mode, release `Control-Cmd` and tap it |
 | Drag file or URL → empty tiling zone, New Zone Bar, or Floating Zone Bar | Open it there in the default app |
 | Hold `Control-Cmd` during file or URL drag | Open the file or URL in that zone, replacing the window already there |

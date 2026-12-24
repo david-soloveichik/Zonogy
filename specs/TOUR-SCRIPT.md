@@ -48,7 +48,7 @@ The tour's web page, `docs/tour.md` (linked from the README), is built from this
 ## What limits the wording
 
 - **Window height.** The tallest page sets the window height for the whole tour. With the default shortcuts, Choosing a destination zone and Shortcuts for the selected zone are the tallest pages at 583 points. Stepping between zones is two points shorter. A line of body text is about 16 points and holds about 88 characters. A scene takes 378 points on a one-display page, 407 on one with keycaps under the display, and 258 on a two-display page.
-- **Captions** sit on one line under the picture. The longest is 66 characters. Much longer captions may not fit.
+- **Captions** sit on one line under the picture. The longest is 72 characters. Much longer captions may not fit.
 - **Labels** are placed by hand around the picture. Keep them about as short as they are.
 - **Shared text.** Four things here are also used elsewhere, so changing them changes that place too unless you say otherwise:
   - The banners and the lines below them are also shown in Preferences > General.
@@ -93,11 +93,11 @@ Scene captions (`destination`):
 - Label: Reply
 - Caption: The email reply opens in the destination zone
 - Caption: The glow moves to the next empty zone
-- Caption: When every zone is occupied, the new window floats above the tiles
+- Caption: When every zone is occupied, the new window opens in the floating zone
 
 The destination zone is marked with a 'glow', indicating where the next opened window will be placed.
 
-When every zone is occupied, the new window floats above the tiles.
+When every zone is occupied, the new window opens in the floating zone, above the tiles.
 
 ### 4. Changing the layout
 
@@ -138,28 +138,38 @@ Scene captions (`moving`):
 
 Drag a tiled window to another zone. If that zone is occupied, the windows swap places.
 
-Drag a floating window onto a New Zone Bar to give it its own zone.
+Drag a floating zone window onto a New Zone Bar to place it in a new tiling zone.
 
 To resize two zones, hover between them and drag the bar that appears. If you resize a window by its edge, it snaps back when you switch windows.
 
 ### 2. Dragging from the Dock
 
 Scene captions (`dock-drag`):
-- Label: New Zone Bar
 - Caption: Drag a Dock icon to open the app's main or last-used window
 - Caption: Hover over a Dock icon to see the window list
 - Caption: Drag the window you want from the list onto a zone
-- Caption: Drop the icon or the window's name on a New Zone Bar
 
 Drag an app's Dock icon onto a zone to open its main or last-used window there.
 
 To choose a specific window, hover over the Dock icon and drag the window's name from the menu.
 
-Drop the Dock icon or the window's name on a New Zone Bar to open the window in a new zone.
-
 Hold `Shift` for the usual Dock actions (e.g., to rearrange Dock icons).
 
-### 3. Choosing a destination zone
+### 3. More ways to drag from the Dock
+
+Scene captions (`dock-drag-more`):
+- Label: New Zone Bar
+- Label: Floating zone window
+- Caption: Drop a Dock icon or window on a New Zone Bar
+- Caption: Or on a floating zone window to replace it at the same size and position
+
+Drop a Dock icon or window on a New Zone Bar to open it in a new zone.
+
+Or on a floating zone window to replace it at the same size and position.
+
+Hold `Option` while dragging to open a new window of the app instead.
+
+### 4. Choosing a destination zone
 
 Scene captions (`replace`):
 - Keycap: {gesture click}
@@ -175,13 +185,13 @@ Drop a file on an empty zone or a New Zone Bar to open it there.
 
 Click the Floating Zone Bar at the bottom of the display to make the next window float above the tiles. You can also drop windows and other items on the bar.
 
-### 4. Dragging with modifier keys
+### 5. Dragging with modifier keys
 
 Scene captions (`modifier-drag`):
 - Keycap: {gesture keys}
 - Caption: Hold the modifier keys and drag from anywhere in the window
 - Caption: Release the keys, then tap them to make the window float
-- Caption: Repeat with a floating window to drop it onto an occupied zone
+- Caption: Repeat with a floating zone window to drop it onto an occupied zone
 
 Hold {gesture keys} and drag anywhere inside a window to move it.
 
@@ -349,13 +359,14 @@ Welcome shows the Accessibility banner, WinShot shows the Screen Recording banne
 ### Scene descriptions (read by VoiceOver, never shown)
 
 - `zones`: Zones in Zonogy. Two windows sit side by side. When you minimize the window on the right, the Launcher opens in the empty zone. The window you choose fills that zone. The window on the left stays put.
-- `destination`: The destination zone in Zonogy. An email reply opens in the zone marked by a glow. The glow moves to another empty zone, where the next reply opens. Once all the zones are occupied, a third reply floats above the tiles.
+- `destination`: The destination zone in Zonogy. An email reply opens in the zone marked by a glow. The glow moves to another empty zone, where the next reply opens. Once all the zones are occupied, a third reply opens in the floating zone, above the tiles.
 - `layout`: Changing the layout in Zonogy. Click a New Zone Bar on either side of the display to add a zone on that side. The Launcher opens in the empty zone. Click the zone's close button to remove it.
 - `finding`: Finding windows in Zonogy. CmdTab lists windows, most recent first. The window you choose fills the empty destination zone. You can also hover over a Dock icon and choose one of the app's windows.
 - `moving`: Moving and resizing in Zonogy. Drag one tiled window onto another to swap them. Drag the bar between zones to resize them. A window too wide for its zone extends past the edge of the display. It slides into view when you click it.
-- `dock-drag`: Dragging from the Dock in Zonogy. Drag an app's Dock icon onto a zone to open its main or last-used window there. To choose a specific window, hover over the Dock icon and drag the window's name from the list. If the zone is occupied, Zonogy minimizes the previous window. Drop a Dock icon on a New Zone Bar to open the app's window in a new zone below the existing one.
+- `dock-drag`: Dragging from the Dock in Zonogy. Drag an app's Dock icon onto a zone to open its main or last-used window there. To choose a specific window, hover over the Dock icon and drag the window's name from the list. If the zone is occupied, Zonogy minimizes the previous window.
+- `dock-drag-more`: More ways to drag from the Dock in Zonogy. Drop a Dock icon on a New Zone Bar to open the app's window in a new zone below the existing one. Drop one on a floating zone window to replace it at the same size and position. Zonogy minimizes the previous window.
 - `replace`: Choosing a destination zone in Zonogy. All the zones are occupied. Hold the modifier keys and click a window to make its zone the destination. An email reply opens there and Zonogy minimizes the previous window. If you choose Mail's own zone, the next reply replaces the main Mail window.
-- `modifier-drag`: Dragging with modifier keys in Zonogy. Hold the modifier keys and drag a tiled window from the middle. Keep dragging as you release the keys and tap them again. The window floats, leaving its zone empty. Repeat with the floating window to drop it onto an occupied zone. Zonogy minimizes the window it replaces.
+- `modifier-drag`: Dragging with modifier keys in Zonogy. Hold the modifier keys and drag a tiled window from the middle. Keep dragging as you release the keys and tap them again. The window floats, leaving its zone empty. Repeat with the floating zone window to drop it onto an occupied zone. Zonogy minimizes the window it replaces.
 - `keyboard-zones`: Adding and removing zones with the keyboard in Zonogy. The Launcher opens in a new zone. Choose a window, then minimize it. The Launcher reopens in the same zone. Press the minimize shortcut again to remove the zone.
 - `keyboard-one-zone`: Keeping one zone in Zonogy. The focused window fills the display. Zonogy minimizes the other windows and removes their zones.
 - `keyboard-clear`: Clearing a display in Zonogy. The first press minimizes every window on the display and leaves the zones in place. The Launcher opens in one of the empty zones. A second press resets the display to one zone.

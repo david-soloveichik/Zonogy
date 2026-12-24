@@ -23,7 +23,7 @@ extension TourPage {
             ]),
             TourPage(title: "The destination zone", scene: "destination", blocks: [
                 .paragraph("The destination zone is marked with a 'glow', indicating where the next opened window will be placed."),
-                .paragraph("When every zone is occupied, the new window floats above the tiles."),
+                .paragraph("When every zone is occupied, the new window opens in the floating zone, above the tiles."),
             ]),
             TourPage(title: "Changing the layout", scene: "layout", blocks: [
                 .paragraph("Click a New Zone Bar at the side of the display to add a zone. (The bar isn't shown when that side is full.)"),

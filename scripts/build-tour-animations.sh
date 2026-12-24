@@ -10,7 +10,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 mkdir -p Resources/Tour
 
 python3 scripts/activefit-winshot-animation.py Resources/Tour/winshot-switching.svg --tour
-for scene in zones destination layout finding moving dock-drag replace modifier-drag keyboard-zones keyboard-one-zone keyboard-clear \
+for scene in zones destination layout finding moving dock-drag dock-drag-more replace modifier-drag keyboard-zones keyboard-one-zone keyboard-clear \
              keyboard-stepping keyboard-acting winshot-display; do
     python3 "scripts/tour-$scene-animation.py" "Resources/Tour/$scene.svg"
 done

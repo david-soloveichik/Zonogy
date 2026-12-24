@@ -68,9 +68,12 @@ def new_zone_bar(side, cls=""):
     return f'<g class="{cls}">{pill}</g>' if cls else pill
 
 
-def floating_zone_bar(screen=S):
-    """The Floating Zone Bar, on the bottom edge of the display (under the Dock)."""
+def floating_zone_bar(screen=S, lit=""):
+    """The Floating Zone Bar, on the bottom edge of the display (under the Dock). Given a class in `lit`, it is
+    the thicker bar shown while a drag is over it or over the window in the floating zone."""
     x, y, w, h = screen[0] + screen[2] / 3, screen[1] + screen[3] - 5, screen[2] / 3, 4
+    if lit:
+        return f'<g class="{lit}">' + rect(x, y - h, w, 2 * h, h, fill=ZBLUE, stroke=ZBLUE) + "</g>"
     return rect(x, y, w, h, h / 2, fill=ZBLUE, fill_opacity=".45", stroke=ZBLUE, stroke_opacity=".8", stroke_width=".8")
 
 
@@ -132,6 +135,12 @@ def circle_runs(tl, cls, runs):
 def shown(tl, cls, start, end, fade_in=.2, fade_out=.2):
     """Class `cls` is visible from `start` to `end`, fading in and out."""
     tl.track(cls, [(start, opacity(0)), (start + fade_in, opacity(1)), (end, opacity(1)), (end + fade_out, opacity(0))])
+
+
+def during(tl, cls, *spans):
+    """Class `cls`, part of what a drag shows, is visible over each (start, end) span, fading quickly in and out."""
+    tl.track(cls, [point for start, end in spans for point in (
+        (start, opacity(0)), (start + .08, opacity(1)), (end, opacity(1)), (end + .12, opacity(0)))])
 
 
 def hidden(tl, cls, start, end, fade=.12):

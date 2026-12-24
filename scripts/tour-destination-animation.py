@@ -21,13 +21,13 @@ DUR = 10.6  # loop length, seconds, before PAUSES lengthens its still stretches
 T_STILL = .8  # frame shown where CSS animations don't run: the opening arrangement, the top zone glowing
 TITLE = (
     "The destination zone in Zonogy. An email reply opens in the zone marked by a glow. The glow moves to "
-    "another empty zone, where the next reply opens. Once all the zones are occupied, a third reply floats above "
-    "the tiles."
+    "another empty zone, where the next reply opens. Once all the zones are occupied, a third reply opens in "
+    "the floating zone, above the tiles."
 )
 CAPTIONS = (  # (text, shown from, fading out at)
     ("The email reply opens in the destination zone", .3, 3.0),
     ("The glow moves to the next empty zone", 3.3, 5.9),
-    ("When every zone is occupied, the new window floats above the tiles", 6.2, 9.3),
+    ("When every zone is occupied, the new window opens in the floating zone", 6.2, 9.3),
 )
 
 TOP, BOTTOM = top_half(RIGHT), bottom_half(RIGHT)  # the empty zones; the top one is the destination at first
