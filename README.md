@@ -1,4 +1,4 @@
-# <img src="docs/images/icon.png" alt="" height="48" align="middle" hspace="4" />Zonogy
+# <img src="docs/images/icon.png" alt="" height="48" align="absmiddle" hspace="4" />Zonogy
 
 Zonogy is an open source (MIT license), opinionated, zone-based window manager for macOS that also rethinks app launching, virtual desktops, and more. The name draws on Greek roots to suggest "the formation of zones."
 
