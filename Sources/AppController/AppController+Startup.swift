@@ -101,9 +101,11 @@ extension AppController {
 
     /// Focus the window seeded into tiling zone 1 on the primary display, if there is one, so
     /// launching Zonogy leaves a predictable window active. A primary display paused for full
-    /// screen is left alone rather than interrupted.
+    /// screen is left alone rather than interrupted. A tour that opens at launch takes the focus
+    /// instead, and raising a window would cover it.
     internal func focusStartupWindow() {
-        guard !isScreenPausedForFullScreen(primaryScreenId),
+        guard TourProgressStore.chapterAtLaunch == nil,
+              !isScreenPausedForFullScreen(primaryScreenId),
               let occupant = occupant(of: .tiled(ZoneKey(screenId: primaryScreenId, index: 1))) else {
             return
         }

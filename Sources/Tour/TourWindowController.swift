@@ -128,7 +128,9 @@ final class TourWindowController: NSWindowController, NSWindowDelegate {
         self.chapter = isTrusted ? chapter : .welcome
         showPage(isTrusted ? page : 0)
         window.makeKeyAndOrderFront(nil)
-        NSApp.activate()
+        // When the tour opens at launch, another application is active. A plain `activate()` gives way to it,
+        // which would leave the tour behind that application's windows.
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     /// Shows a page of the chapter, written anew, so that what it says of the shortcuts, permissions and
