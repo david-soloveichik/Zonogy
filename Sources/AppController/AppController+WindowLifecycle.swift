@@ -312,19 +312,24 @@ extension AppController: WindowControllerDelegate, ValidationRetryManagerDelegat
             return
         }
         Logger.debug("Window \(windowId) did miniaturize")
-        clearOnScreenTracking(ofMinimizedWindow: windowId)
         // This notification fires once the minimize animation completes and the window has
         // left the on-screen window list; a pass-through refresh that ran during the
         // animation punched a hole over the window that is now stale. Must precede the
         // suppression return below: programmatic minimizes suppress this event and skip
         // the sync whose refresh would otherwise heal the hole.
         schedulePlaceholderPassThroughRefresh(reason: "window-miniaturized")
-        let managed = windowController.window(withId: windowId)
 
-        if let managed, isEventSuppressed(windowId: managed.windowId, event: .miniaturized) {
+        let isSuppressed = isEventSuppressed(windowId: windowId, event: .miniaturized)
+        if !isSuppressed, let managed = windowController.window(withId: windowId),
+           isOutdatedReport(of: managed, minimized: true) {
+            return
+        }
+        clearOnScreenTracking(ofMinimizedWindow: windowId)
+
+        if isSuppressed {
             // Zonogy's own minimize request already dropped any pending focus request. A restore
             // requested since (a quick Cmd-H then Cmd-Tab) has made a new one, which must survive.
-            Logger.debug("Miniaturize notification suppressed for window \(managed.windowId)")
+            Logger.debug("Miniaturize notification suppressed for window \(windowId)")
             return
         }
         pendingExplicitUnminimizeFocusWindowIds.remove(windowId)
@@ -343,6 +348,17 @@ extension AppController: WindowControllerDelegate, ValidationRetryManagerDelegat
 
         clearRevealModeForWindow(windowId: windowId, transitionToRest: false, reason: "miniaturize")
         activeFitClearSuppressionForWindow(windowId)
+    }
+
+    /// Whether a report that `managed` was minimized (or unminimized) no longer holds. An application
+    /// still animating earlier requests reports them late, after quick WinShot switches for one, when
+    /// newer requests have already changed the window again. Acting on such a report would undo them.
+    private func isOutdatedReport(of managed: ManagedWindow, minimized: Bool) -> Bool {
+        guard let isMinimized = managed.minimizedStatePerAccessibility, isMinimized != minimized else {
+            return false
+        }
+        Logger.debug("Ignoring an outdated report that window \(managed.windowId) was \(minimized ? "minimized" : "unminimized")")
+        return true
     }
 
     /// Forgets what Zonogy tracks only for a window on screen: its frontmost-window record, a
@@ -378,6 +394,10 @@ extension AppController: WindowControllerDelegate, ValidationRetryManagerDelegat
             }
             return
         }
+        let managed = windowController.window(withId: windowId)
+        if let managed, isOutdatedReport(of: managed, minimized: false) {
+            return
+        }
         // A non-suppressed deminiaturize for a window we just programmatically minimized
         // is the signal of a placement-driven minimize/unminimize loop (e.g., a launching
         // app re-unminimizing windows from its own queue). Feed the guard so subsequent
@@ -387,7 +407,7 @@ extension AppController: WindowControllerDelegate, ValidationRetryManagerDelegat
                 "Minimize loop suspected: routing future programmatic minimizes through deferred queue for ~3s (triggered by window \(windowId))"
             )
         }
-        guard let managed = windowController.window(withId: windowId) else {
+        guard let managed else {
             focusExplicitlyUnminimizedWindowIfNeeded(
                 originalWindowId: windowId,
                 resolvedWindowId: windowId,

@@ -105,6 +105,11 @@ class ManagedWindow {
         ManagedWindow.isMinimizedPerAccessibility(backing.element)
     }
 
+    /// The same, but nil when it cannot be read.
+    var minimizedStatePerAccessibility: Bool? {
+        ManagedWindow.minimizedStatePerAccessibility(backing.element)
+    }
+
     /// Whether the window's application lets Accessibility set its size: false for a window that
     /// cannot be resized, such as Safari's Settings window (true when the query fails). This asks
     /// the window's application.
@@ -117,10 +122,14 @@ class ManagedWindow {
     /// Whether `element` is minimized according to the Accessibility API (false when the
     /// attribute cannot be read).
     static func isMinimizedPerAccessibility(_ element: AXUIElement) -> Bool {
+        minimizedStatePerAccessibility(element) ?? false
+    }
+
+    private static func minimizedStatePerAccessibility(_ element: AXUIElement) -> Bool? {
         var value: CFTypeRef?
         guard AXCall.copyAttribute(element, kAXMinimizedAttribute as CFString, &value) == .success else {
-            return false
+            return nil
         }
-        return (value as? NSNumber)?.boolValue ?? false
+        return (value as? NSNumber)?.boolValue
     }
 }
