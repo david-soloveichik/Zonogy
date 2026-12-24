@@ -12,27 +12,27 @@ ZBLUE = "#4a9eff"  # Zonogy's highlight blue
 FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 
 APPS = {  # Dock order: (icon, icon highlight)
-    "purple": ("#7a5af5", "#a58dff"),
-    "blue": ("#2d7ff9", "#66a8ff"),
+    "slate": ("#20262b", "#4c5862"),
+    "blue": ("#1b87e0", "#5eb5f7"),
     "orange": ("#f39c1d", "#ffc566"),
     "green": ("#1db45c", "#62da91"),
     "amber": ("#e0a800", "#ffd23f"),
-    "pink": ("#e64590", "#ff8cc0"),
+    "pink": ("#e2476a", "#ff8fa5"),
     "teal": ("#0fa39b", "#52d6cc"),
 }
-TINTS = {  # window body colors, deliberately uneven in hue and lightness
-    "purple": "#3b3458",
-    "blue": "#c9dcf8",
+TINTS = {  # window body colors, deliberately uneven in hue and lightness, and distinct from the wallpapers
+    "slate": "#171b1f",
+    "blue": "#c8e0f2",
     "orange": "#f3cf9f",
     "green": "#b9e0c3",
     "amber": "#f1e19a",
-    "pink": "#f5cadc",
+    "pink": "#f6cac8",
     "teal": "#2f5d5a",
     "mail": "#e9edf4",  # Mail and its replies have no Dock icon: only the tour's destination scene shows them
     "reply": "#e9edf4",
 }
 GLYPHS = {
-    "purple": '<path d="M20 17l-8 8 8 8M30 17l8 8-8 8"/>',
+    "slate": '<path d="M20 17l-8 8 8 8M30 17l8 8-8 8"/>',
     "blue": '<circle cx="25" cy="25" r="12"/><path d="M13 25h24M25 13c-6 5-6 19 0 24M25 13c6 5 6 19 0 24"/>',
     "orange": '<path d="M16 18h18M16 25h18M16 32h11"/>',
     "green": '<rect x="14" y="14" width="22" height="22" rx="3"/><path d="M14 25h22M25 14v22"/>',
@@ -41,8 +41,8 @@ GLYPHS = {
     "teal": '<path d="M15 19a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-7l-6 5v-5a3 3 0 0 1-3-3z"/>',
 }
 WALLPAPERS = (  # gradient stops, one wallpaper per display
-    '<stop offset="0" stop-color="#151b33"/><stop offset=".6" stop-color="#232a52"/><stop offset="1" stop-color="#3b2a5e"/>',
-    '<stop offset="0" stop-color="#132335"/><stop offset=".6" stop-color="#1b3550"/><stop offset="1" stop-color="#2a3a68"/>',
+    '<stop offset="0" stop-color="#1a2026"/><stop offset=".6" stop-color="#27313a"/><stop offset="1" stop-color="#3b4955"/>',
+    '<stop offset="0" stop-color="#1d252c"/><stop offset=".6" stop-color="#2b3843"/><stop offset="1" stop-color="#40515e"/>',
 )
 
 # A display is its screen rectangle (x, y, w, h) inside a black glass bezel and an aluminum rim.
@@ -133,12 +133,12 @@ def defs(screens):
          '<stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient>',
          '<filter id="dshadow" x="-10%" y="-10%" width="120%" height="135%">'
          '<feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".6"/></filter>',
-         '<linearGradient id="stage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121729"/>'
-         '<stop offset="1" stop-color="#0b0f1c"/></linearGradient>']
+         '<linearGradient id="stage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14181c"/>'
+         '<stop offset="1" stop-color="#0b0e11"/></linearGradient>']
     s += [f'<linearGradient id="wall{i + 1}" x1="0" y1="0" x2="1" y2="1">{stops}</linearGradient>'
           for i, stops in enumerate(WALLPAPERS[:len(screens)])]
-    s.append('<radialGradient id="wallGlow" cx=".78" cy=".1" r=".7"><stop offset="0" stop-color="#5b7fe0" stop-opacity=".3"/>'
-             '<stop offset="1" stop-color="#5b7fe0" stop-opacity="0"/></radialGradient>')
+    s.append('<radialGradient id="wallGlow" cx=".78" cy=".1" r=".7"><stop offset="0" stop-color="#86a6c4" stop-opacity=".3"/>'
+             '<stop offset="1" stop-color="#86a6c4" stop-opacity="0"/></radialGradient>')
     for app, (base, light) in APPS.items():
         s.append(f'<linearGradient id="g-{app}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{light}"/>'
                  f'<stop offset="1" stop-color="{base}"/></linearGradient>')
@@ -239,7 +239,7 @@ def editor_lines(x, y, w, h):
                 ww = rnd.randint(22, 92)
                 if xx + ww > x + 360:
                     break
-                marks.append(bar(xx, ly, ww, 6, rnd.choice(("#c4b5fd", "#7dd3c0", "#fcd34d", "#e5e7eb", "#e5e7eb")), .75))
+                marks.append(bar(xx, ly, ww, 6, rnd.choice(("#f59e7d", "#7dd3c0", "#fcd34d", "#e5e7eb", "#e5e7eb")), .75))
                 xx += ww + 8
         lines.append("".join(marks))
         ly += 17
@@ -252,13 +252,13 @@ def browser(x, y, w, h):
     cw, cy = (w - 24 - (count - 1) * 10) / count, y + 44 + min(70, (h - 40) * .32)
     ch = y + h - 12 - cy
     s = [rect(x + w * .3, y + 5, w * .4, 12, 6, fill="#fff", fill_opacity=".7"),
-         rect(x + 12, y + 32, w - 24, bh, 6, fill="#2d7ff9", fill_opacity=".5"),
+         rect(x + 12, y + 32, w - 24, bh, 6, fill="#1b87e0", fill_opacity=".5"),
          bar(x + 26, y + 32 + bh * .3, min(150, w * .4), 9, "#fff", .9),
          bar(x + 26, y + 32 + bh * .3 + 16, min(100, w * .26), 6, "#fff", .7)]
     for i in range(count):
         cx = x + 12 + i * (cw + 10)
         s += [rect(cx, cy, cw, ch, 5, fill="#fff", fill_opacity=".6"),
-              rect(cx + 8, cy + 8, cw - 16, ch * .45, 4, fill="#2d7ff9", fill_opacity=".2"),
+              rect(cx + 8, cy + 8, cw - 16, ch * .45, 4, fill="#1b87e0", fill_opacity=".2"),
               bar(cx + 8, cy + ch * .45 + 18, cw * .7, 6, "#5b6475", .5),
               bar(cx + 8, cy + ch * .45 + 30, cw * .5, 5, "#8b93a2", .45)]
     return s
@@ -317,7 +317,7 @@ def calendar(x, y, w, h):
             span = rnd.choice((1, 1, 2))
             start = rnd.randint(0, max(0, rows - span))
             s.append(rect(gx + i * cw + 3, gy + start * 26 + 2, cw - 6, span * 26 - 4, 4,
-                          fill=rnd.choice(("#e0a800", "#2d7ff9", "#e64590", "#1db45c")), fill_opacity=".45"))
+                          fill=rnd.choice(("#e0a800", "#1b87e0", "#e2476a", "#1db45c")), fill_opacity=".45"))
     return s
 
 
@@ -343,7 +343,7 @@ def photos(x, y, w, h):
     cols, rows = max(2, int((w - 20 + gap) / (size + gap))), max(1, int((h - 40 + gap) / (size + gap)))
     ox = x + (w - cols * size - (cols - 1) * gap) / 2
     return [rect(ox + c * (size + gap), y + 32 + r * (size + gap), size, size, 4, fill_opacity=".8",
-                 fill=rnd.choice(("#f8a5c2", "#f7d794", "#a29bfe", "#81ecec", "#fab1a0", "#74b9ff")))
+                 fill=rnd.choice(("#f492a2", "#f7d794", "#4fcf78", "#81ecec", "#fab1a0", "#35c9b0")))
             for r in range(rows) for c in range(cols)]
 
 
@@ -396,7 +396,7 @@ def mail(x, y, w, h):
               bar(x + 24, ry + 28, rnd.uniform(.55, .9) * (lw - 32), 4.5, "#8b93a2", .45),
               rect(x + 24, ry + MAIL_ROW_H - 1, lw - 26, .8, fill="#5b6475", fill_opacity=".18")]
     px, pw = x + lw + 18, w - lw - 30
-    s += [f'<circle cx="{n(px + 11)}" cy="{n(y + 65)}" r="11" fill="#2d7ff9" fill-opacity=".45"/>',
+    s += [f'<circle cx="{n(px + 11)}" cy="{n(y + 65)}" r="11" fill="#1b87e0" fill-opacity=".45"/>',
           bar(px + 30, y + 57, min(110, pw * .55), 7, "#3b4252", .7),
           bar(px + 30, y + 69, min(70, pw * .35), 4.5, "#8b93a2", .55),
           bar(px, y + 92, min(190, pw * .85), 8, "#3b4252", .65),
@@ -428,7 +428,7 @@ def reply(x, y, w, h):
     return s
 
 
-CONTENT = {"purple": editor_lines, "blue": browser, "orange": notes, "green": sheet, "amber": calendar,
+CONTENT = {"slate": editor_lines, "blue": browser, "orange": notes, "green": sheet, "amber": calendar,
            "teal": chat, "pink": photos, "mail": mail, "reply": reply}
 
 
@@ -654,8 +654,8 @@ def keycaps(keys, center_x, y):
     x, s = center_x - total / 2, ['<g class="keys">']
     for label, w, cls in keys:
         size = 18 if len(label) == 1 else 14  # as the tour sizes keys it puts in place of a token
-        s += [rect(x, y + 3, w, 34, 7, fill="#0b0e15"),
-              f'<g class="{cls}">' + rect(x, y, w, 34, 7, fill="#20263a", stroke="#3b4357")
+        s += [rect(x, y + 3, w, 34, 7, fill="#0b0e11"),
+              f'<g class="{cls}">' + rect(x, y, w, 34, 7, fill="#20272d", stroke="#3b4650")
               + f'<g class="{cls}hi">' + rect(x, y, w, 34, 7, fill=ZBLUE, fill_opacity=".6") + "</g>"
               + f'<text x="{n(x + w / 2)}" y="{n(y + 23)}" text-anchor="middle" font-family="{FONT}" '
                 f'font-size="{size}" font-weight="500" fill="#e6eaf2">{label}</text></g>']
@@ -667,7 +667,7 @@ def keycaps(keys, center_x, y):
 def drag_pill(title_w):
     """Drag preview for a DockMenu or Launcher window row: a dark pill with a window glyph and the title,
     below-right of the pointer."""
-    return ('<g class="pill">' + rect(9, 14, 112, 20, 6, fill="#262a33", fill_opacity=".92", filter="url(#cshadow)")
+    return ('<g class="pill">' + rect(9, 14, 112, 20, 6, fill="#22292d", fill_opacity=".92", filter="url(#cshadow)")
             + rect(16, 20, 10, 8, 2, fill="none", stroke="#c3c8d2", stroke_width="1.3")
             + '<path d="M16 23h10" stroke="#c3c8d2" stroke-width="1.3"/>'
             + bar(31, 21, title_w, 6, "#e6e9ef", .85) + "</g>")

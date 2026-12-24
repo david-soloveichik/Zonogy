@@ -46,7 +46,7 @@ Z4 = (_l2, _t2, _w2, _h2)
 Z5 = (_r2, _t2, _w2, _h2)
 ZONES = (Z1, Z2, Z3, Z4, Z5)
 # Windows that stay put (Z2 and Z5 change hands): (app, zone, resize class of the body, of the traffic lights).
-STATIC = (("purple", Z1, "rzA", ""), ("orange", Z3, "rzR", "rzL"), ("teal", Z4, "", ""))
+STATIC = (("slate", Z1, "rzA", ""), ("orange", Z3, "rzR", "rzL"), ("teal", Z4, "", ""))
 RESIZE_DX = -112  # the opening drag of the bar between the main display's columns, out and back
 CONTENT_OPACITY = .5  # window content stays subtle here
 BAR = (Z1[0] + Z1[2] + GAP / 2, Z1[1] + Z1[3] / 2)  # where the pointer grabs that bar

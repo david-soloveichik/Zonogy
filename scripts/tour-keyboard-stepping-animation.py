@@ -57,7 +57,7 @@ def build(path):
 
     x, y, w, h = EMPTY
     content = [
-        window(LEFT, "purple"), window(WINDOW, "blue"),
+        window(LEFT, "slate"), window(WINDOW, "blue"),
         inactive_lights("leftoff", LEFT), inactive_lights("rightoff", WINDOW),
         new_zone_bar("left"),
         placeholder("ph", EMPTY), destination_indicator(EMPTY),

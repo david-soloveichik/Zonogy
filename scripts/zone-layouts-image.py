@@ -50,7 +50,7 @@ def build(path):
         wallpapers((S1, S2)), floating_zone_bar(S1), floating_zone_bar(S2),
         placeholder("ph", empty), destination_indicator(empty),
         full_window(right1, "blue", CONTENT_OPACITY),
-        full_window(left2, "purple", CONTENT_OPACITY),
+        full_window(left2, "slate", CONTENT_OPACITY),
         full_window(top_half(right2), "green", CONTENT_OPACITY),
         full_window(bottom_half(right2), "orange", CONTENT_OPACITY),
         # A floating window casts a shadow on the tiles under it.

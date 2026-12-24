@@ -64,7 +64,7 @@ def build(path):
     tl.track("roff", [(OPEN + .1, opacity(0)), (OPEN + .2, opacity(1)), (REMOVE + .3, opacity(1)), (REMOVE + .4, opacity(0))])
 
     content = [
-        window(LEFT, "purple"), inactive_lights("loff", LEFT),
+        window(LEFT, "slate"), inactive_lights("loff", LEFT),
         resizable_window(RIGHT, "blue", "split", "", CONTENT_OPACITY), inactive_lights("roff", RIGHT),
         new_zone_bar("left"), new_zone_bar("right", "nzbar"),
         f'<g class="empty">\n{placeholder("ph", ADDED, "tgt")}\n<g class="tgt">{destination_indicator(ADDED)}</g>\n</g>',

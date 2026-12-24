@@ -95,7 +95,7 @@ def label(cls, text, pos, target=None, k=1):
     return "\n".join([
         f'<g class="{cls}">',
         *line_to,
-        rect(x - w / 2, y - h / 2, w, h, 16 * k, fill="#0b1020", fill_opacity=".88", stroke="#fff", stroke_opacity=".55"),
+        rect(x - w / 2, y - h / 2, w, h, 16 * k, fill="#0d1216", fill_opacity=".88", stroke="#fff", stroke_opacity=".55"),
         *(f'<text x="{n(x)}" y="{n(y + (i - (len(lines) - 1) / 2) * lh + 6.5 * k)}" text-anchor="middle" '
           f'font-family="{FONT}" font-size="{n(19 * k)}" font-weight="500" fill="#fff">{line}</text>'
           for i, line in enumerate(lines)),

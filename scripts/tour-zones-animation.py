@@ -50,7 +50,7 @@ def build(path):
 
     x, y = center(RIGHT)[0], launcher_origin(RIGHT)[1]
     content = [
-        window(LEFT, "purple"), inactive_lights("inactive", LEFT),
+        window(LEFT, "slate"), inactive_lights("inactive", LEFT),
         f'<g class="original">{window(RIGHT, "blue")}</g>',
         f'<g class="empty">{placeholder("ph", RIGHT)}{destination_indicator(RIGHT)}</g>',
         new_zone_bar("left"), new_zone_bar("right"),

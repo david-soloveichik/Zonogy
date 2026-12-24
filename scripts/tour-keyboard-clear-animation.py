@@ -30,7 +30,7 @@ CAPTIONS = (  # (text, shown from, fading out at)
 KEYS = (("{clear}", 80, "kclear"),)
 
 TOP, BOTTOM = top_half(RIGHT), bottom_half(RIGHT)
-ROWS = (("purple", 96, 52), ("blue", 116, 62), ("orange", 86, 48), ("green", 104, 56))  # the Launcher's: the windows just minimized first
+ROWS = (("slate", 96, 52), ("blue", 116, 62), ("orange", 86, 48), ("green", 104, 56))  # the Launcher's: the windows just minimized first
 CLEAR, RESET = 1.5, 4.9  # the two presses
 RESTART = 8.3  # the picture is covered from here, and returns to its opening arrangement (see write_scene)
 OPENING = RESTART + RESTART_COVER / 2  # when it does, unseen
@@ -55,7 +55,7 @@ def build(path):
     tl.track("nzbar", [(RESET + .2, opacity(0)), (RESET + .4, opacity(1)), (OPENING, opacity(1)), (OPENING + .001, opacity(0))])
 
     content = [
-        '<g class="wins">', window(LEFT, "purple"), window(TOP, "blue"), window(BOTTOM, "orange"), "</g>",
+        '<g class="wins">', window(LEFT, "slate"), window(TOP, "blue"), window(BOTTOM, "orange"), "</g>",
         new_zone_bar("left"), new_zone_bar("right", "nzbar"),
         '<g class="three">', placeholder("ph1", LEFT), destination_indicator(LEFT), placeholder("ph2", TOP, "never"),
         placeholder("ph3", BOTTOM, "never"), "</g>",

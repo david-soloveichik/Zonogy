@@ -29,7 +29,7 @@ CAPTIONS = (  # (text, shown from, fading out at)
 )
 
 ZONE = bottom_half(RIGHT)  # the empty zone, the destination
-WINDOWS = (("purple", 104, True), ("blue", 122, True), ("teal", 92, False), ("green", 112, False))  # CmdTab's
+WINDOWS = (("slate", 104, True), ("blue", 122, True), ("teal", 92, False), ("green", 112, False))  # CmdTab's
 #   rows, most recent first: (app, title width, in a zone?). The third is chosen.
 CT_H = 34 + len(WINDOWS) * ROW_H + 8  # CmdTab: a header over its rows
 CT = (ZONE[0] + (ZONE[2] - LW) / 2, ZONE[1] + (ZONE[3] - CT_H) / 2)
@@ -90,7 +90,7 @@ def build(path):
                        (OPENING, opacity(0)), (OPENING + .001, opacity(1))])
 
     content = [
-        window(LEFT, "purple"), window(top_half(RIGHT), "blue"), new_zone_bar("left"),
+        window(LEFT, "slate"), window(top_half(RIGHT), "blue"), new_zone_bar("left"),
         f'<g class="empty">\n{placeholder("ph", ZONE)}\n{destination_indicator(ZONE)}\n</g>',
         arriving_window("chosen", ZONE, "teal"), arriving_window("picked", ZONE, "pink"),
         cmdtab(), menu,

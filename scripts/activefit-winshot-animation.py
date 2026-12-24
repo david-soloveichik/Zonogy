@@ -64,9 +64,9 @@ NOW, EARLIER, OLDER = (zone_frames(FULL, .64, None, .5), zone_frames(FULL, .62),
 B_REST = NOW[1] if TOUR else (NOW[1][0], NOW[1][1], 430, NOW[1][3])
 FIT_SHIFT = S[0] + S[2] - MARGIN - B_REST[2] - B_REST[0]
 ARRANGEMENTS = {  # windows in zone order: (app, frame, floating?)
-    "now": (("purple", NOW[0], False), ("blue", B_REST, False), ("orange", NOW[2], False)),
+    "now": (("slate", NOW[0], False), ("blue", B_REST, False), ("orange", NOW[2], False)),
     "earlier": (("green", EARLIER[0], False), ("pink", EARLIER[1], False)),
-    "older": (("teal", OLDER[0], False), ("amber", OLDER[1], False), ("purple", OLDER[2], False),
+    "older": (("teal", OLDER[0], False), ("amber", OLDER[1], False), ("slate", OLDER[2], False),
               ("green", OLDER[3], False)),
     "oldest": (("blue", FULL, False), ("pink", FLOAT, True)),
 }
@@ -86,7 +86,7 @@ WS = -1.0 if TOUR else 4.0  # WinShot starts (its first second and a half are id
 TAPS = tuple(WS + t for t in (2.1, 3.3, 7.55))  # Tab presses; Control-Command is held around them
 HELD = ((WS + 1.9, WS + 4.2), (WS + 7.35, WS + 8.45))
 R1, R2 = WS + 4.25, WS + 8.5  # restores: the older arrangement, then back to the opening one
-SHARED_FROM, SHARED_TO = NOW[0], OLDER[2]  # the purple window, in both arrangements
+SHARED_FROM, SHARED_TO = NOW[0], OLDER[2]  # the slate window, in both arrangements
 
 
 def motion():
@@ -140,13 +140,13 @@ def motion():
 
 def build():
     motion()
-    body, band, lights, outline = window_parts(SHARED_FROM, "purple")
+    body, band, lights, outline = window_parts(SHARED_FROM, "slate")
     lines, kept = editor_lines(*SHARED_FROM), len(editor_lines(*SHARED_TO))
     only = lambda key, skip: "\n".join(full_window(z, app) for app, z, _ in ARRANGEMENTS[key] if app not in skip)
     screen = [
         thumbnail_defs(ARRANGEMENTS, FULL), wallpapers((S,)), menubar(S),
-        f'<g class="olderonly">\n{only("older", ("purple",))}\n</g>',
-        f'<g class="nowonly">\n{only("now", ("purple", "blue"))}\n</g>',
+        f'<g class="olderonly">\n{only("older", ("slate",))}\n</g>',
+        f'<g class="nowonly">\n{only("now", ("slate", "blue"))}\n</g>',
         f'<g class="pbody">\n{body}\n{outline}\n</g>', f'<g class="pband">\n{band}\n</g>',
         f'<g class="plights">\n{lights}\n' + "\n".join(lines[:kept]) + "\n</g>",
         '<g class="plights"><g class="pmore">\n' + "\n".join(lines[kept:]) + "\n</g></g>",

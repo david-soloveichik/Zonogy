@@ -56,7 +56,7 @@ def build(path):
     tl.track("nzbar", [(GROW + .3, opacity(0)), (GROW + .5, opacity(1)), (OPENING, opacity(1)), (OPENING + .001, opacity(0))])
 
     content = [
-        '<g class="others">', window(LEFT, "purple"), inactive_lights("off", LEFT), window(BOTTOM, "orange"),
+        '<g class="others">', window(LEFT, "slate"), inactive_lights("off", LEFT), window(BOTTOM, "orange"),
         inactive_lights("off", BOTTOM), "</g>",
         f'<g class="small">\n{window(TOP, "blue")}\n</g>',
         f'<g class="grow"><g class="large">\n{window(FULL, "blue")}\n</g></g>',

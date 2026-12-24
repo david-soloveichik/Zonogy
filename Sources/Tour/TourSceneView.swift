@@ -9,7 +9,7 @@ import WebKit
 
 final class TourSceneView: NSView, WKNavigationDelegate {
     /// The scenes' stage color, shown until a scene has drawn.
-    private static let stageColor = NSColor(srgbRed: 0x0e / 255.0, green: 0x12 / 255.0, blue: 0x21 / 255.0, alpha: 1)
+    private static let stageColor = NSColor(srgbRed: 0x10 / 255.0, green: 0x13 / 255.0, blue: 0x17 / 255.0, alpha: 1)
 
     /// The web view that plays the scenes, kept from page to page until the tour closes.
     private static var webView: WKWebView?

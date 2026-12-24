@@ -67,10 +67,10 @@ def build(path):
     content = [
         window(BOTTOM, "orange"), inactive_lights("off", BOTTOM),
         # Before the move: the focused window on the left, the other in the top-right zone.
-        '<g class="before">', window(LEFT, "purple"), window(TOP, "blue"), inactive_lights("off", TOP), "</g>",
+        '<g class="before">', window(LEFT, "slate"), window(TOP, "blue"), inactive_lights("off", TOP), "</g>",
         # After it: they have traded places, and the focused window is still the focused one.
         '<g class="after">', resizable_window(LEFT, "blue", "split", "", CONTENT_OPACITY), inactive_lights("off", LEFT),
-        window(TOP, "purple"), "</g>",
+        window(TOP, "slate"), "</g>",
         new_zone_bar("left", "nzbar"),
         f'<g class="empty">\n{placeholder("ph", ADDED)}\n{destination_indicator(ADDED)}\n</g>',
         launcher("lc", ADDED, ROWS),

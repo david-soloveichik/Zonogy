@@ -32,9 +32,9 @@ FULL1, FULL2 = (_l1, _t1, 2 * _w1 + GAP, _h1), (_l2, _t2, 2 * _w2 + GAP, _h2)  #
 
 NOW, EARLIER, OLDER = zone_frames(FULL1, .5, None, .5), zone_frames(FULL1, .56), zone_frames(FULL1, .4)
 ARRANGEMENTS = {  # the main display's snapshots, windows in zone order: (app, frame, floating?)
-    "now": (("purple", NOW[0], False), ("blue", NOW[1], False), ("orange", NOW[2], False)),
+    "now": (("slate", NOW[0], False), ("blue", NOW[1], False), ("orange", NOW[2], False)),
     "earlier": (("green", EARLIER[0], False), ("pink", EARLIER[1], False)),
-    "older": (("amber", OLDER[0], False), ("purple", OLDER[1], False)),
+    "older": (("amber", OLDER[0], False), ("slate", OLDER[1], False)),
 }
 ORDER, GAPS = ("now", "earlier", "older"), (24, 64)  # the chooser's timeline; "earlier" is dragged
 FITTED = zone_frames(FULL2, .56)  # that arrangement's zones on the smaller display

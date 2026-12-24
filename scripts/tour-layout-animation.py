@@ -62,7 +62,7 @@ def build(path):
 
     mid = NEW[1] + NEW[3] / 2
     content = [
-        resizable_window(LEFT, "purple", "split", "", CONTENT_OPACITY),
+        resizable_window(LEFT, "slate", "split", "", CONTENT_OPACITY),
         window(RIGHT, "blue"),
         new_zone_bar("left", "nzbar"), new_zone_bar("right"),
         f'<g class="empty">\n{placeholder("ph", NEW)}\n{destination_indicator(NEW)}\n</g>',

@@ -114,7 +114,7 @@ def build(path):
                      (OPENING + .001, home)])
 
     content = [
-        resizable_window(LEFT, "purple", "rzA", "", CONTENT_OPACITY),
+        resizable_window(LEFT, "slate", "rzA", "", CONTENT_OPACITY),
         right_window(BOTTOM, "orange", "omv"), overlays(ZONES), right_window(TOP, "blue", "bmv", "fit"),  # carried on top
         new_zone_bar("left"), resize_bar(BAR_X, LEFT[1], LEFT[3]),
         pointer.svg(),

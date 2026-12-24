@@ -114,7 +114,7 @@ def build(path):
 
     x, y, w, h = TOP
     content = [
-        window(LEFT, "purple"),
+        window(LEFT, "slate"),
         f'<g class="orange">\n{window(BOTTOM, "orange")}\n</g>',
         placeholder("ph", TOP, "tgt"), f'<g class="tgt">{destination_indicator(TOP)}</g>',
         '<g class="flash">' + rect(x, y, w, h, 8, fill=ZBLUE, fill_opacity=".3", stroke=ZBLUE, stroke_width="4") + "</g>",

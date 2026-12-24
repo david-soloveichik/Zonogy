@@ -57,14 +57,14 @@ def build(path):
     during(tl, "hot0", (pointer.crossing(MENU_DRAG, LEFT), MENU_DROP))
 
     # Each original window fades as its replacement grows into the zone.
-    for cls, drop in (("orange", ICON_DROP), ("purple", MENU_DROP)):
+    for cls, drop in (("orange", ICON_DROP), ("slate", MENU_DROP)):
         tl.track(cls, [(drop, opacity(1)), (drop + .35, opacity(0)), (OPENING, opacity(0)),
                        (OPENING + .001, opacity(1))])
     arriving(tl, "green", RIGHT, center(RIGHT), ICON_DROP, OPENING, .001)
     arriving(tl, "pink", LEFT, center(LEFT), MENU_DROP, OPENING, .001)
 
     content = [
-        f'<g class="purple">{window(LEFT, "purple")}</g>',
+        f'<g class="slate">{window(LEFT, "slate")}</g>',
         f'<g class="orange">{window(RIGHT, "orange")}</g>',
         new_zone_bar("left"), new_zone_bar("right"),
         arriving_window("green", RIGHT, "green"), arriving_window("pink", LEFT, "pink"),
