@@ -2,8 +2,8 @@
 """Generates Resources/Tour/dock-drag-more.svg, the Mouse chapter's More ways to drag from the Dock scene.
 
 It opens as the previous page's scene (scripts/tour-dock-drag-animation.py) ended, with a window added in the
-floating zone. Dropping the blue app's Dock icon on a New Zone Bar opens its window below the pink one. Dropping
-the amber app's icon on the floating zone window replaces it at the same size and position.
+floating zone. Dropping the blue app's Dock icon on a New Zone Bar opens its window below the photo window.
+Dropping the amber app's icon on the floating zone window replaces it at the same size and position.
 
 Usage: python3 scripts/tour-dock-drag-more-animation.py Resources/Tour/dock-drag-more.svg
 """

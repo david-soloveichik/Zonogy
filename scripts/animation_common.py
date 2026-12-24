@@ -12,7 +12,7 @@ ZBLUE = "#4a9eff"  # Zonogy's highlight blue
 FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 
 APPS = {  # Dock order: (icon, icon highlight)
-    "slate": ("#20262b", "#4c5862"),
+    "slate": ("#1b2024", "#363f47"),
     "blue": ("#1b87e0", "#5eb5f7"),
     "orange": ("#f39c1d", "#ffc566"),
     "green": ("#1db45c", "#62da91"),
@@ -26,7 +26,7 @@ TINTS = {  # window body colors, deliberately uneven in hue and lightness, and d
     "orange": "#f3cf9f",
     "green": "#b9e0c3",
     "amber": "#f1e19a",
-    "pink": "#f6cac8",
+    "pink": "#ebe7e0",  # not pink itself: Zonogy's blue overlay would turn it lavender
     "teal": "#2f5d5a",
     "mail": "#e9edf4",  # Mail and its replies have no Dock icon: only the tour's destination scene shows them
     "reply": "#e9edf4",
@@ -213,13 +213,16 @@ def window_parts(z, app):
     x, y, w, h = z
     r, tb = 8, 22
     tint = TINTS[app]
-    shade = 'fill="#fff" fill-opacity=".08"' if is_dark(tint) else 'fill="#0b1020" fill-opacity=".06"'
+    dark = is_dark(tint)
+    shade = 'fill="#fff" fill-opacity=".08"' if dark else 'fill="#0b1020" fill-opacity=".06"'
+    # A dark window's outline is light, as on macOS, so that its edges show on the dark wallpaper.
+    edge = {"stroke": "#fff", "stroke_opacity": ".2"} if dark else {"stroke": "#070a14", "stroke_opacity": ".45"}
     band = (f'<path d="M{n(x)} {n(y + tb)}V{n(y + r)}a{r} {r} 0 0 1 {r}-{r}H{n(x + w - r)}a{r} {r} 0 0 1 {r} {r}'
             f'V{n(y + tb)}z" {shade}/>')
     lights = "\n".join(f'<circle cx="{n(x + 13 + 13 * i)}" cy="{n(y + 11)}" r="4" fill="{c}"/>'
                        for i, c in enumerate(("#ff5f57", "#febc2e", "#28c840")))
     return (rect(x, y, w, h, r, fill=tint), band, lights,
-            rect(x + .5, y + .5, w - 1, h - 1, r - .5, fill="none", stroke="#070a14", stroke_opacity=".45"))
+            rect(x + .5, y + .5, w - 1, h - 1, r - .5, fill="none", **edge))
 
 
 def window(z, app):
@@ -248,17 +251,18 @@ def editor_lines(x, y, w, h):
 
 def browser(x, y, w, h):
     """A web page: address field, a banner, and cards."""
+    blue = APPS["blue"][0]
     bh, count = min(70, (h - 40) * .32), 3 if w > 320 else 2
     cw, cy = (w - 24 - (count - 1) * 10) / count, y + 44 + min(70, (h - 40) * .32)
     ch = y + h - 12 - cy
     s = [rect(x + w * .3, y + 5, w * .4, 12, 6, fill="#fff", fill_opacity=".7"),
-         rect(x + 12, y + 32, w - 24, bh, 6, fill="#1b87e0", fill_opacity=".5"),
+         rect(x + 12, y + 32, w - 24, bh, 6, fill=blue, fill_opacity=".5"),
          bar(x + 26, y + 32 + bh * .3, min(150, w * .4), 9, "#fff", .9),
          bar(x + 26, y + 32 + bh * .3 + 16, min(100, w * .26), 6, "#fff", .7)]
     for i in range(count):
         cx = x + 12 + i * (cw + 10)
         s += [rect(cx, cy, cw, ch, 5, fill="#fff", fill_opacity=".6"),
-              rect(cx + 8, cy + 8, cw - 16, ch * .45, 4, fill="#1b87e0", fill_opacity=".2"),
+              rect(cx + 8, cy + 8, cw - 16, ch * .45, 4, fill=blue, fill_opacity=".2"),
               bar(cx + 8, cy + ch * .45 + 18, cw * .7, 6, "#5b6475", .5),
               bar(cx + 8, cy + ch * .45 + 30, cw * .5, 5, "#8b93a2", .45)]
     return s
@@ -266,12 +270,12 @@ def browser(x, y, w, h):
 
 def notes(x, y, w, h):
     """Notes: a list of notes beside the open one."""
-    rnd, lw = random.Random(2), min(150, w * .34)
+    rnd, lw, orange = random.Random(2), min(150, w * .34), APPS["orange"][0]
     s, yy = [rect(x + 6, y + 28, lw - 6, h - 34, 6, fill="#fff", fill_opacity=".25")], y + 36
     while yy + 24 <= y + h - 10:
         if yy == y + 36:
-            s.append(rect(x + 10, yy - 5, lw - 14, 30, 5, fill="#f39c1d", fill_opacity=".28"))
-        s += [f'<circle cx="{n(x + 20)}" cy="{n(yy + 5)}" r="3.5" fill="#f39c1d"/>',
+            s.append(rect(x + 10, yy - 5, lw - 14, 30, 5, fill=orange, fill_opacity=".28"))
+        s += [f'<circle cx="{n(x + 20)}" cy="{n(yy + 5)}" r="3.5" fill="{orange}"/>',
               bar(x + 30, yy + 1.5, rnd.uniform(.45, .8) * (lw - 36), 6, "#5b6475", .55),
               bar(x + 30, yy + 12, rnd.uniform(.3, .65) * (lw - 36), 4.5, "#8b93a2", .5)]
         yy += 38
@@ -284,22 +288,22 @@ def notes(x, y, w, h):
 
 def sheet(x, y, w, h):
     """A spreadsheet: toolbar, header row, cells, and a selected range."""
-    rnd = random.Random(3)
+    rnd, green = random.Random(3), APPS["green"][0]
     cols, rows = max(3, int((w - 16) / 60)), max(3, int((h - 58) / 22))
     gx, gy, gw, gh = x + 8, y + 50, w - 16, h - 58
     cw, rh = gw / cols, gh / rows
     s = [rect(x + 6, y + 27, w - 12, 16, 4, fill="#fff", fill_opacity=".35")]
     s += [rect(x + 12 + i * 20, y + 31, 12, 8, 2, fill="#5b6475", fill_opacity=".3") for i in range(min(8, int((w - 24) / 20)))]
-    s.append(rect(gx, gy, gw, rh, fill="#1db45c", fill_opacity=".28"))
+    s.append(rect(gx, gy, gw, rh, fill=green, fill_opacity=".28"))
     for r in range(rows):
         for c in range(cols):
             if r == 0 or rnd.random() < .6:
                 s.append(bar(gx + c * cw + 6, gy + r * rh + rh / 2 - 2.5, rnd.uniform(.3, .7) * cw, 5,
-                             "#1db45c" if r == 0 else "#5b6475", .55 if r == 0 else .4))
+                             green if r == 0 else "#5b6475", .55 if r == 0 else .4))
     grid = "".join(f"M{n(gx)} {n(gy + r * rh)}H{n(gx + gw)}" for r in range(rows + 1))
     grid += "".join(f"M{n(gx + c * cw)} {n(gy)}V{n(gy + gh)}" for c in range(cols + 1))
     s += [f'<path d="{grid}" stroke="#fff" stroke-opacity=".7" stroke-width=".8" fill="none"/>',
-          rect(gx + cw, gy + rh, 2 * cw, 2 * rh, fill="#1db45c", fill_opacity=".15", stroke="#1db45c", stroke_width="1.5")]
+          rect(gx + cw, gy + rh, 2 * cw, 2 * rh, fill=green, fill_opacity=".15", stroke=green, stroke_width="1.5")]
     return s
 
 
@@ -317,7 +321,7 @@ def calendar(x, y, w, h):
             span = rnd.choice((1, 1, 2))
             start = rnd.randint(0, max(0, rows - span))
             s.append(rect(gx + i * cw + 3, gy + start * 26 + 2, cw - 6, span * 26 - 4, 4,
-                          fill=rnd.choice(("#e0a800", "#1b87e0", "#e2476a", "#1db45c")), fill_opacity=".45"))
+                          fill=APPS[rnd.choice(("amber", "blue", "pink", "green"))][0], fill_opacity=".45"))
     return s
 
 
@@ -329,7 +333,7 @@ def chat(x, y, w, h):
         if yy + bh > y + h - 44:
             break
         bw = rnd.uniform(.3, .62) * (w - 24)
-        s.append(rect(x + w - 12 - bw if mine else x + 12, yy, bw, bh, 9, fill="#52d6cc" if mine else "#fff",
+        s.append(rect(x + w - 12 - bw if mine else x + 12, yy, bw, bh, 9, fill=APPS["teal"][1] if mine else "#fff",
                       fill_opacity=".5" if mine else ".14"))
         yy += bh + 10
         mine = (not mine) if rnd.random() > .3 else mine
@@ -343,7 +347,7 @@ def photos(x, y, w, h):
     cols, rows = max(2, int((w - 20 + gap) / (size + gap))), max(1, int((h - 40 + gap) / (size + gap)))
     ox = x + (w - cols * size - (cols - 1) * gap) / 2
     return [rect(ox + c * (size + gap), y + 32 + r * (size + gap), size, size, 4, fill_opacity=".8",
-                 fill=rnd.choice(("#f492a2", "#f7d794", "#4fcf78", "#81ecec", "#fab1a0", "#35c9b0")))
+                 fill=rnd.choice(("#f2a35e", "#f7d794", "#4fcf78", "#81ecec", "#f9dc5c", "#35c9b0")))
             for r in range(rows) for c in range(cols)]
 
 
@@ -382,7 +386,7 @@ def mail_row_center(z, i):
 
 def mail(x, y, w, h):
     """Mail: a toolbar over the message list, beside the open message."""
-    rnd, lw = random.Random(7), mail_list_width(w)
+    rnd, lw, blue = random.Random(7), mail_list_width(w), APPS["blue"][0]
     s = [rect(x + 6, y + 26, w - 12, 18, 5, fill="#fff", fill_opacity=".55"),
          *(toolbar_glyph(name, mail_button((x, y, w, h), name), "#4d5566") for name in MAIL_TOOLBAR),
          rect(x + 6, y + 48, lw, h - 54, 6, fill="#fff", fill_opacity=".45")]
@@ -396,7 +400,7 @@ def mail(x, y, w, h):
               bar(x + 24, ry + 28, rnd.uniform(.55, .9) * (lw - 32), 4.5, "#8b93a2", .45),
               rect(x + 24, ry + MAIL_ROW_H - 1, lw - 26, .8, fill="#5b6475", fill_opacity=".18")]
     px, pw = x + lw + 18, w - lw - 30
-    s += [f'<circle cx="{n(px + 11)}" cy="{n(y + 65)}" r="11" fill="#1b87e0" fill-opacity=".45"/>',
+    s += [f'<circle cx="{n(px + 11)}" cy="{n(y + 65)}" r="11" fill="{blue}" fill-opacity=".45"/>',
           bar(px + 30, y + 57, min(110, pw * .55), 7, "#3b4252", .7),
           bar(px + 30, y + 69, min(70, pw * .35), 4.5, "#8b93a2", .55),
           bar(px, y + 92, min(190, pw * .85), 8, "#3b4252", .65),

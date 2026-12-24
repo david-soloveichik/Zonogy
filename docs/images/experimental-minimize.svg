@@ -9,7 +9,7 @@
 <linearGradient id="wall1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a2026"/><stop offset=".6" stop-color="#27313a"/><stop offset="1" stop-color="#3b4955"/></linearGradient>
 <linearGradient id="wall2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d252c"/><stop offset=".6" stop-color="#2b3843"/><stop offset="1" stop-color="#40515e"/></linearGradient>
 <radialGradient id="wallGlow" cx=".78" cy=".1" r=".7"><stop offset="0" stop-color="#86a6c4" stop-opacity=".3"/><stop offset="1" stop-color="#86a6c4" stop-opacity="0"/></radialGradient>
-<linearGradient id="g-slate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c5862"/><stop offset="1" stop-color="#20262b"/></linearGradient>
+<linearGradient id="g-slate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#363f47"/><stop offset="1" stop-color="#1b2024"/></linearGradient>
 <linearGradient id="g-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5eb5f7"/><stop offset="1" stop-color="#1b87e0"/></linearGradient>
 <linearGradient id="g-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc566"/><stop offset="1" stop-color="#f39c1d"/></linearGradient>
 <linearGradient id="g-green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#62da91"/><stop offset="1" stop-color="#1db45c"/></linearGradient>

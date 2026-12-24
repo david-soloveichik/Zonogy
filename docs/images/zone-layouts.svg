@@ -9,7 +9,7 @@
 <linearGradient id="wall1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a2026"/><stop offset=".6" stop-color="#27313a"/><stop offset="1" stop-color="#3b4955"/></linearGradient>
 <linearGradient id="wall2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d252c"/><stop offset=".6" stop-color="#2b3843"/><stop offset="1" stop-color="#40515e"/></linearGradient>
 <radialGradient id="wallGlow" cx=".78" cy=".1" r=".7"><stop offset="0" stop-color="#86a6c4" stop-opacity=".3"/><stop offset="1" stop-color="#86a6c4" stop-opacity="0"/></radialGradient>
-<linearGradient id="g-slate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c5862"/><stop offset="1" stop-color="#20262b"/></linearGradient>
+<linearGradient id="g-slate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#363f47"/><stop offset="1" stop-color="#1b2024"/></linearGradient>
 <linearGradient id="g-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5eb5f7"/><stop offset="1" stop-color="#1b87e0"/></linearGradient>
 <linearGradient id="g-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc566"/><stop offset="1" stop-color="#f39c1d"/></linearGradient>
 <linearGradient id="g-green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#62da91"/><stop offset="1" stop-color="#1db45c"/></linearGradient>
@@ -97,7 +97,7 @@
 <circle cx="679" cy="65" r="4" fill="#ff5f57"/>
 <circle cx="692" cy="65" r="4" fill="#febc2e"/>
 <circle cx="705" cy="65" r="4" fill="#28c840"/>
-<rect x="666.5" y="54.5" width="255" height="317" rx="7.5" fill="none" stroke="#070a14" stroke-opacity=".45"/>
+<rect x="666.5" y="54.5" width="255" height="317" rx="7.5" fill="none" stroke="#fff" stroke-opacity=".2"/>
 <rect x="930" y="54" width="256" height="155" rx="8" fill="#b9e0c3"/>
 <path d="M930 76V62a8 8 0 0 1 8-8H1178a8 8 0 0 1 8 8V76z" fill="#0b1020" fill-opacity=".06"/>
 <g opacity="0.5">
@@ -166,7 +166,7 @@
 <circle cx="794" cy="124" r="4" fill="#ff5f57"/>
 <circle cx="807" cy="124" r="4" fill="#febc2e"/>
 <circle cx="820" cy="124" r="4" fill="#28c840"/>
-<rect x="781.5" y="113.5" width="289" height="189" rx="7.5" fill="none" stroke="#070a14" stroke-opacity=".45"/>
+<rect x="781.5" y="113.5" width="289" height="189" rx="7.5" fill="none" stroke="#fff" stroke-opacity=".2"/>
 </g>
 <g class="emptyname">
 <rect x="71.61" y="175.26" width="220.77" height="75.48" rx="21.57" fill="#0d1216" fill-opacity=".88" stroke="#fff" stroke-opacity=".55"/>
