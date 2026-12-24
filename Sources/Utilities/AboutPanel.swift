@@ -15,7 +15,6 @@ enum AboutPanel {
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.identifier = windowIdentifier
-        window.isReleasedWhenClosed = false
         // Floats like Preferences, so that it never opens behind it.
         window.level = .floating
         return window
