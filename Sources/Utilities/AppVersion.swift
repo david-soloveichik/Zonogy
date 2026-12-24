@@ -4,34 +4,41 @@ import Foundation
 enum AppVersion {
     /// Marketing version shown to users, e.g. "1.0" (or a pre-release like "1.0-beta.1"). Only the packaged
     /// app has one: `swift build` runs have no app bundle.
-    static var marketingVersion: String {
+    private static var marketingVersion: String {
         infoString("CFBundleShortVersionString") ?? "development build"
     }
 
-    /// Build detail like "805 · ef8f4d6". When scripts/build.sh assembles the app,
-    /// it stamps the commit count and short git hash into the bundle's Info.plist.
-    /// A plain `swift build` has no stamped hash, so omit the placeholder build number.
-    static var buildDetail: String? {
-        guard let hash = infoString("ZonogyGitHash") else { return nil }
-        let build = infoString("CFBundleVersion")
-        return [build, hash].compactMap { $0 }.joined(separator: " · ")
+    /// Short git hash like "ef8f4d6", which scripts/build.sh stamps into the app bundle's Info.plist.
+    private static var gitHash: String? {
+        infoString("ZonogyGitHash")
+    }
+
+    /// Build number like "805": the commit count, stamped along with the hash. Without a hash, Info.plist
+    /// has only a placeholder.
+    private static var buildNumber: String? {
+        gitHash == nil ? nil : infoString("CFBundleVersion")
+    }
+
+    /// "Version 1.0 (805 · ef8f4d6)" for the About panel.
+    static var aboutDisplayString: String {
+        displayString(prefix: "Version", details: buildNumber, gitHash)
     }
 
     /// "Zonogy Window Manager 1.0 (805 · ef8f4d6)" for the General tab and logs.
     static var preferencesDisplayString: String {
-        displayString(prefix: "Zonogy Window Manager")
+        displayString(prefix: "Zonogy Window Manager", details: buildNumber, gitHash)
     }
 
-    /// "Zonogy 1.0 (805 · ef8f4d6)" for the menu bar's inactive title item.
+    /// "Zonogy 1.0 (805)" for the menu bar's inactive title item. The About panel has the git hash.
     static var menuBarDisplayString: String {
-        displayString(prefix: "Zonogy")
+        displayString(prefix: "Zonogy", details: buildNumber)
     }
 
-    /// Joins a product-name prefix with the marketing version and optional build detail.
-    private static func displayString(prefix: String) -> String {
+    /// Joins a prefix with the marketing version and, in parentheses, the build details there are.
+    private static func displayString(prefix: String, details: String?...) -> String {
         let base = "\(prefix) \(marketingVersion)"
-        guard let detail = buildDetail else { return base }
-        return "\(base) (\(detail))"
+        let details = details.compactMap { $0 }
+        return details.isEmpty ? base : "\(base) (\(details.joined(separator: " · ")))"
     }
 
     /// Reads an Info.plist string, treating missing or blank values as absent.
