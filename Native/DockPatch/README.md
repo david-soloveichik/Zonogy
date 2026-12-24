@@ -1,19 +1,6 @@
 # Dock patch and helper
 
-The Dock patch ("Patch Dock" in Zonogy's preferences) disables window minimize and restore animations across all applications, and keeps floating windows above tiled windows, by injecting a payload into Dock. The implementation is based on [instantmini](https://github.com/Razboy20/instantmini), with its Mach injection technique adapted from [yabai](https://github.com/asmvik/yabai). It requires an Apple Silicon Mac running macOS 27.
-
-SIP must be partially disabled ([yabai’s SIP instructions](https://github.com/asmvik/yabai/wiki/Disabling-System-Integrity-Protection)):
-
-1. Turn computer off
-2. Press and hold the power button until "Loading startup options" appears.
-Click Options, then click Continue.
-3. In the menu bar, choose Utilities, then Terminal
-4. Disable Filesystem Protections, Debugging Restrictions and NVRAM Protection:
-`csrutil enable --without fs --without debug --without nvram`
-5. Reboot
-6. Enable non-Apple-signed arm64e binaries:
-`sudo nvram boot-args=-arm64e_preview_abi`
-7. Reboot again
+The Dock patch ("Patch Dock" in Zonogy's preferences) disables window minimize and restore animations across all applications, and keeps floating windows above tiled windows, by injecting a payload into Dock. The implementation is based on [instantmini](https://github.com/Razboy20/instantmini), with its Mach injection technique adapted from [yabai](https://github.com/asmvik/yabai). It requires an Apple Silicon Mac running macOS 27, with SIP partially disabled. For what the two features do and the setup steps, see [Experimental Features](../../docs/experimental-features.md).
 
 `Zonogy-helper` loads the payload into the current user's Dock (needs administrator approval). It verifies its target before loading, then returns a JSON report describing whether loading and verification succeeded and any errors. The helper uses the bundled Mach loader when the `-arm64e_preview_abi` boot argument is enabled. Otherwise, it uses LLDB, which requires Apple's Command Line Tools.
 

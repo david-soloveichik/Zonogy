@@ -62,7 +62,7 @@ final class ExperimentalPreferencesViewController: NSViewController {
             "Administrator approval when turning this on",
             "A “Developer Tools Access” prompt whenever Zonogy patches Dock",
         ], font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
-        let instructions = NSButton(title: "yabai SIP setup instructions", target: self, action: #selector(openSIPInstructions))
+        let instructions = NSButton(title: "Setup instructions", target: self, action: #selector(openSetupInstructions))
         instructions.isBordered = false
         instructions.alignment = .left
         instructions.attributedTitle = NSAttributedString(string: instructions.title, attributes: [
@@ -70,7 +70,7 @@ final class ExperimentalPreferencesViewController: NSViewController {
             .foregroundColor: NSColor.linkColor,
             .underlineStyle: NSUnderlineStyle.single.rawValue,
         ])
-        instructions.toolTip = AppLinks.yabaiSIPInstructions.absoluteString
+        instructions.toolTip = AppLinks.experimentalFeaturesSetup.absoluteString
 
         let page = NSStackView(views: [title, patchDockRow, controls, requirementsTitle, requirements, instructions])
         page.orientation = .vertical
@@ -128,8 +128,8 @@ final class ExperimentalPreferencesViewController: NSViewController {
         AppController.shared.setKeepDockPatchAfterQuitFromSettings(sender.state == .on)
     }
 
-    @objc private func openSIPInstructions() {
-        AppLinks.open(AppLinks.yabaiSIPInstructions)
+    @objc private func openSetupInstructions() {
+        AppLinks.open(AppLinks.experimentalFeaturesSetup)
     }
 
     @objc private func syncControls() {

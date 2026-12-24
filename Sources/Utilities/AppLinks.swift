@@ -11,6 +11,8 @@ enum AppLinks {
     static let repository = URL(string: "https://github.com/\(repositorySlug)")!
     /// The README's Additional Suggestions, linked from the Finish setting up page (a sheet in Preferences > General).
     static let additionalSuggestions = URL(string: "https://github.com/\(repositorySlug)#additional-suggestions")!
+    /// Setup steps on the Experimental Features page, linked from Preferences > Experimental.
+    static let experimentalFeaturesSetup = URL(string: "https://github.com/\(repositorySlug)/blob/main/docs/experimental-features.md#setup")!
     /// New issue form, for feedback the user is happy to file in public.
     static let feedbackIssue = URL(string: "https://github.com/\(repositorySlug)/issues/new")!
     /// New message to the maintainer, for feedback the user would rather keep private.
@@ -18,9 +20,6 @@ enum AppLinks {
 
     /// System Settings' Desktop & Dock pane, where the tour's recommended settings are.
     static let desktopAndDockSettings = URL(string: "x-apple.systempreferences:com.apple.Desktop-Settings.extension")!
-
-    /// SIP setup shared by yabai's scripting addition and Zonogy's Dock patch.
-    static let yabaiSIPInstructions = URL(string: "https://github.com/asmvik/yabai/wiki/Disabling-System-Integrity-Protection")!
 
     /// Hands a link to whichever app the user has chosen for it (browser, email client, ...).
     /// Nothing can be done about a refusal beyond noting it.

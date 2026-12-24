@@ -1,6 +1,6 @@
-"""Layout, drawing and motion shared by the scenes of the tour's chapters (scripts/tour-*.py): one
-display with two columns of zones, Zonogy's edge bars, labels, the pointer, and the file each scene writes.
-The drawing itself is in animation_common.py.
+"""Layout, drawing and motion shared by the scenes of the tour's chapters (scripts/tour-*.py) and of the
+Experimental Features page (scripts/experimental-*.py): a display with two columns of zones, Zonogy's edge
+bars, labels, the pointer, and the file each scene writes. The drawing itself is in animation_common.py.
 
 A tour plays a scene in a web view above a page's text. Shortcuts are the user's to change, so a scene's
 captions and labels name no keys, and a keycap for keys the user can change carries a token of

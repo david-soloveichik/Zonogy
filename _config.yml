@@ -40,6 +40,12 @@ defaults:
         How to set per-app exceptions in Zonogy: which of an app's windows to manage,
         and how to place and resize them.
   - scope:
+      path: docs/experimental-features.md
+    values:
+      description: >-
+        Two experimental features of Zonogy: no minimize and restore animations, and floating
+        zone windows that always stay on top. What they do and how to set them up.
+  - scope:
       path: docs/karabiner-elements.md
     values:
       description: >-
