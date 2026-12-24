@@ -499,7 +499,7 @@ Zonogy updates itself with Sparkle, the widely used update framework for Mac app
 
 ## Patching Dock (Experimental feature)
 
-Patching Dock requires partially disabling System Integrity Protection (SIP), with the same setup as yabai, on a compatible Apple Silicon Mac running macOS 27. The "Experimental" Preferences tab links to the [setup steps](../docs/experimental-features.md#setup).
+Patching Dock requires partially disabling System Integrity Protection (SIP), with the same setup as yabai, on a compatible Apple Silicon Mac running macOS 27. The "Experimental" Preferences tab links to a page that explains the [features](../docs/experimental-features.md) and their [setup](../docs/experimental-features.md#setup).
 
 By patching the Dock process, Zonogy offers two features, each a sub-option of "Patch Dock" in the "Experimental" Preferences tab:
 

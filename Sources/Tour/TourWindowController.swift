@@ -2,7 +2,7 @@
 /// with Back and Continue, which go on into the chapter before or after. The Welcome chapter opens by
 /// itself on the first launch. A restart while granting a permission returns to the page that asked for it. Otherwise
 /// the menu bar's Help menu reopens the tour where it was left, and a button on some Preferences panes opens the
-/// chapter about the pane (see TourChapterButton). Except on pages asking for permissions, the window floats
+/// chapter about the pane (see PaneTitleButton). Except on pages asking for permissions, the window floats
 /// above Zonogy's own panels too, so the user can try things on the windows beside it.
 import AppKit
 import ApplicationServices

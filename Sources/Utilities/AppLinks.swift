@@ -11,8 +11,10 @@ enum AppLinks {
     static let repository = URL(string: "https://github.com/\(repositorySlug)")!
     /// The README's Additional Suggestions, linked from the Finish setting up page (a sheet in Preferences > General).
     static let additionalSuggestions = URL(string: "https://github.com/\(repositorySlug)#additional-suggestions")!
-    /// Setup steps on the Experimental Features page, linked from Preferences > Experimental.
-    static let experimentalFeaturesSetup = URL(string: "https://github.com/\(repositorySlug)/blob/main/docs/experimental-features.md#setup")!
+    /// The Experimental Features page (docs/experimental-features.md) and its setup steps, linked from Preferences >
+    /// Experimental. On Zonogy's own site, which shows the page without GitHub's interface around it.
+    static let experimentalFeatures = URL(string: "https://zonogy.com/docs/experimental-features.html")!
+    static let experimentalFeaturesSetup = URL(string: "#setup", relativeTo: experimentalFeatures)!.absoluteURL
     /// New issue form, for feedback the user is happy to file in public.
     static let feedbackIssue = URL(string: "https://github.com/\(repositorySlug)/issues/new")!
     /// New message to the maintainer, for feedback the user would rather keep private.

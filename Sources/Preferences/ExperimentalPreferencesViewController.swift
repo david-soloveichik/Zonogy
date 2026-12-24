@@ -90,6 +90,7 @@ final class ExperimentalPreferencesViewController: NSViewController {
             page.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
             page.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
         ])
+        PaneTitleButton.place([.page(AppLinks.experimentalFeatures)], besideTitle: title, in: container)
         view = container
         NotificationCenter.default.addObserver(self, selector: #selector(syncControls),
                                                name: .dockPatchStatusChanged, object: nil)
