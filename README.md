@@ -1,4 +1,4 @@
-# <img src="docs/images/icon.png" alt="" height="48" align="absmiddle" hspace="4" />Zonogy
+# <img src="docs/images/icon.png" alt="" height="48" align="absmiddle" hspace="4" /> Zonogy
 
 Zonogy is an open source (MIT license), opinionated, zone-based window manager for macOS that also rethinks app launching, virtual desktops, and more. The name draws on Greek roots to suggest "the formation of zones."
 
@@ -181,7 +181,7 @@ Zonogy has no analytics, telemetry, or accounts.
 
 ## Development
 
-Zonogy is developed with [Claude Code](https://claude.com/product/claude-code) and [Codex](https://openai.com/codex/), following a specification-driven approach. The `SPECIFICATION*.md` files in the [`specs`](https://github.com/david-soloveichik/Zonogy/tree/main/specs) directory serve as the user-facing source of truth for behavior and double as detailed documentation — see them for a much more extensive description of Zonogy's functionality than this README covers.
+Zonogy is developed with [Claude Code](https://claude.com/product/claude-code) and [Codex](https://openai.com/codex/). The code and the specification (the `SPECIFICATION*.md` files in the [`specs`](https://github.com/david-soloveichik/Zonogy/tree/main/specs) directory) evolve together, with changes going both ways. The goal is a specification so clear that it is effectively the high-level code for the program. In the spirit of Knuth's [literate programming](https://www-cs-faculty.stanford.edu/~knuth/lp.html), it is written for people to read, with its language polished by hand. It also serves as detailed documentation, covering much more of Zonogy's functionality than this README.
 
 `swift build` builds Zonogy, and `.build/debug/Zonogy --self-test` runs its guardrail tests. The Dock patch's native tools in [`Native/DockPatch`](Native/DockPatch/) are not part of the Swift package: after changing them, run `bash scripts/build-dock-patch.sh` and their native tests (see [that folder's README](Native/DockPatch/README.md)). `scripts/build.sh`, which packages the app, builds them into the bundle itself.
 
