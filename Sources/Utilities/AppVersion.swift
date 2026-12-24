@@ -2,9 +2,10 @@
 import Foundation
 
 enum AppVersion {
-    /// Marketing version shown to users, e.g. "1.0" (or a pre-release like "1.0-beta.1").
+    /// Marketing version shown to users, e.g. "1.0" (or a pre-release like "1.0-beta.1"). Only the packaged
+    /// app has one: `swift build` runs have no app bundle.
     static var marketingVersion: String {
-        infoString("CFBundleShortVersionString") ?? "1.0"
+        infoString("CFBundleShortVersionString") ?? "development build"
     }
 
     /// Build detail like "805 · ef8f4d6". When scripts/build.sh assembles the app,
