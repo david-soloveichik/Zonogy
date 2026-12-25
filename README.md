@@ -1,6 +1,6 @@
 # <img src="docs/images/icon.png" alt="" height="48" align="absmiddle" hspace="4" /> Zonogy
 
-Zonogy is an open source (MIT license), opinionated, zone-based window manager for macOS that also rethinks app launching, virtual desktops, and more. The name draws on Greek roots to suggest "the formation of zones."
+Zonogy is an opinionated, zone-based window manager for macOS that also rethinks app launching, virtual desktops, and more. It is open source (MIT license).
 
 **[View Zonogy on GitHub →](https://github.com/david-soloveichik/Zonogy)**
 
@@ -27,21 +27,21 @@ Zonogy divides each display into persistent tiling zones plus a floating zone. A
 - [Performance](#performance)
 - [Privacy](#privacy)
 - [Development](#development)
-- [History](#history)
+- [History and Philosophy](#history-and-philosophy)
 
 ## Overview
 
 Zonogy rethinks multiple aspects of the operating system UI, including window management, virtual desktops, application/window launching, and interacting with the Dock.
 
-**Window management:** To tame window clutter, Zonogy defines non-overlapping tiling zones for holding windows. Zones persist even when empty, so the layout stays stable. An additional floating zone on each display can float a window above others without disrupting the tiling zones.
+**Window management:** To avoid window clutter, Zonogy defines non-overlapping tiling zones for holding windows. Zones persist even when empty, so the layout stays stable. An additional floating zone on each display can float a window above others without disrupting the tiling zones.
 
-> **Comparison with auto-tiling window managers (e.g., yabai, Amethyst, AeroSpace):** Automatic tiling can feel twitchy because every time you open, close, or minimize a window, the entire layout reflows to fill the display. These tools also force all available space to be filled, even when windows have a natural maximum size. Instead, Zonogy "reserves space" for additional windows.
+> **Comparison with auto-tiling window managers (e.g., yabai, Amethyst, AeroSpace):** Automatic tiling can feel "twitchy" because every time you open, close, or minimize a window, the entire layout reflows to fill the display. These tools also force all available space to be filled, even when windows have a natural maximum size. Instead, Zonogy "reserves space" for additional windows.
 
 **Virtual desktops**: macOS Spaces only lets a window belong to one space, even when you need the same window across tasks. **WinShot snapshots** let you save and restore layouts that share windows.
 
-**Application/window launching and switching:** Most launchers and Spotlight let you switch to an *application*, or a specific *document*, but not a specific *window.* Zonogy's **CmdTab** switches directly between recent windows across all apps. **DockMenus** lets you hover over any Dock icon to pick a specific window of that app, or just click the Dock icon to open the app's "main" or most recently used window. The **Launcher** searches across all apps and windows, supports file and folder shortcuts with optional aliases, and learns what you pick over time.
+**Application/window launching and switching:** Most launchers and Spotlight let you switch to an *application* or a specific *document*, but not a specific *window.* Zonogy's **CmdTab** switches directly between recent windows across all apps. **DockMenus** lets you hover over any Dock icon to pick a specific window of that app, or just click the icon to open the app's "main" or most recently used window. The **Launcher** searches across all apps and windows, supports file and folder shortcuts with optional aliases, and learns from your usage over time.
 
-Drag and drop works almost everywhere: Windows can be dragged between zones. An app can be dragged from the Dock to a zone to open it there, and similarly for documents or URLs. Items can be dragged onto the New Zone Bar or Floating Zone Bar (along display edges) to place them in a new tiling zone or the floating zone.
+Drag and drop works intuitively, though differently from native macOS and most window managers: Drag apps from the Dock — along with documents and URLs — directly into a zone to open them there, or drop items onto the New Zone Bar or Floating Zone Bar along the display edges to place them in a new tiling zone or the floating zone. You can also swap windows between zones.
 
 Multiple displays work independently: each display gets its own zones and snapshots. Zonogy also handles native macOS tabs and full-screen windows.
 
@@ -51,9 +51,9 @@ Click the Zonogy icon <picture><source media="(prefers-color-scheme: dark)" srcs
 
 ### Zones
 
-Each display has 1–4 **tiling zones** that form the main layout, plus a **floating zone** for floating a single window above the tiles. Empty tiling zones show a "placeholder" so you can see the structure of your layout and drag content into them. Tiling zones can be resized by dragging the separator between them (which appears on mouse hover), and the windows adjust automatically. See [Resizing Zones vs. Windows](docs/resizing-zones-vs-windows.md) for more detail.
+Each display has 1–4 **tiling zones** that form the main layout, plus a **floating zone** for a single window above the tiles. Empty tiling zones show a placeholder so you can see the structure of your layout and drag content into them. Tiling zones can be resized by dragging the separator between them (which appears on mouse hover), and the windows adjust automatically. See [Resizing Zones vs. Windows](docs/resizing-zones-vs-windows.md) for more detail.
 
-At most one zone is the **destination** at any moment, marked by a glowing indicator. New or unminimized windows open in the destination zone. When no zone is the destination, they go to the floating zone on whichever display has focus.
+At most one zone is the **destination** at any moment, marked by a glowing indicator. New or unminimized windows open in the destination zone. When no zone is the destination, they are placed into the floating zone on whichever display has focus.
 
 <img src="docs/images/zone-layouts.svg" alt="Two zone layouts: two tiling zones, the empty one showing a placeholder and marked as the destination; and three tiling zones with a window in the floating zone above them." width="580" />
 
@@ -79,7 +79,7 @@ Filling the destination zone advances it to the next empty tiling zone (if avail
 
 - **ActiveFit** — windows that can't shrink to fit their tiling zone are automatically shifted into view when focused (outside of their zone's bounds), then snap back when you move on.
 - **Floating zones** — a window in the floating zone stays on top of tiling zone windows: it auto-minimizes when a tiling window it overlaps is focused. If an overlapping tiling zone empties, the floating zone window is promoted into it. Drop a window onto the floating zone to put it in that spot.
-- **UnderCovers mode** — reveal the desktop and unmanaged windows.
+- **UnderCovers mode** — reveal the desktop and unmanaged windows. Empty zone placeholders always allow click-through to any desktop icons or unmanaged windows underneath.
 - **Keyboard Zone Navigation** — the geometric arrangement of zones makes navigation of zones and windows unambiguous via keyboard.
 - **Restores straight into zones** — macOS has no API to place a window before it unminimizes, so with most window managers a restored window first appears in its old spot and then jumps into place. Zonogy instead moves the window into the destination zone before it appears whenever you reopen it through Zonogy (the Launcher, CmdTab, or a Dock click, which DockMenus intercepts) or from its app's notification banner or alert.
 - **Two experimental features** — disable minimize and restore animations across all apps, and keep floating zone windows always on top. Enable in Preferences > Experimental. Both require Apple Silicon, macOS 27, and partially disabled SIP. See [Experimental Features](docs/experimental-features.md) for more detail.
@@ -181,10 +181,14 @@ Zonogy has no analytics, telemetry, or accounts.
 
 ## Development
 
-Zonogy is developed with [Claude Code](https://claude.com/product/claude-code) and [Codex](https://openai.com/codex/). The code and the specification (the `SPECIFICATION*.md` files in the [`specs`](https://github.com/david-soloveichik/Zonogy/tree/main/specs) directory) evolve together, with changes going both ways. The goal is a specification so clear that it is effectively the high-level code for the program. In the spirit of Knuth's [literate programming](https://www-cs-faculty.stanford.edu/~knuth/lp.html), it is written for people to read, with its language polished by hand. It also serves as detailed documentation, covering much more of Zonogy's functionality than this README.
+Zonogy is developed with [Claude Code](https://claude.com/product/claude-code) and [Codex](https://openai.com/codex/). The goal is a specification (the `SPECIFICATION*.md` files in the [`specs`](https://github.com/david-soloveichik/Zonogy/tree/main/specs) directory) so clear that it is effectively the high-level code for the program. In the spirit of Knuth's [literate programming](https://www-cs-faculty.stanford.edu/~knuth/lp.html), the specification is written for people to read, with its language polished by hand. It also serves as detailed documentation, covering much more of Zonogy's functionality than this README.
 
 `swift build` builds Zonogy, and `.build/debug/Zonogy --self-test` runs its guardrail tests. The Dock patch's native tools in [`Native/DockPatch`](Native/DockPatch/) are not part of the Swift package: after changing them, run `bash scripts/build-dock-patch.sh` and their native tests (see [that folder's README](Native/DockPatch/README.md)). `scripts/build.sh`, which packages the app, builds them into the bundle itself.
 
-## History
+## History and Philosophy
 
-My day job is [teaching and research at UT Austin](https://www.solo-group.link/), but better UI is a passionate hobby. I originally built Zonogy for myself and decided to share it in case others find it useful. The project is unapologetically *opinionated* and reflects how I work. Of course, Zonogy is open source, and contributions, experiments, and personal forks are all welcome.
+My day job is [teaching and research at UT Austin](https://www.solo-group.link/), but better UI is a long-standing interest. I originally built Zonogy for my own use, and it runs continuously on my machines. The project is unapologetically *opinionated* and reflects how I work. Of course, Zonogy is open source, and contributions, experiments, and personal forks are all welcome.
+
+Beyond giving frustrated Mac users a better option, Zonogy is also a small push against how stagnant window management has become in modern operating systems. For a sharp critique of that inertia, see Scott Jenson's [Are we really going to use the same Desktop UX forever?](https://www.youtube.com/watch?v=V7AfAcQwLW0).
+
+For the curious, the name Zonogy is derived from Greek roots to suggest "the formation of zones."
